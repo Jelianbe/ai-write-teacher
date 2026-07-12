@@ -66,6 +66,9 @@ export const useChatStore = create<ChatState & ChatActions>((set, get) => ({
           set({ isStreaming: false, streamingContent: '' });
         },
         onError: (error) => {
+          // 用户消息已在 sendMessage 内 addMessage 写入 DB，
+          // 需刷新消息列表以显示用户消息（AI 回复失败不写入）
+          get().loadMessages();
           set({ isStreaming: false, streamingContent: '', error });
         },
       },
