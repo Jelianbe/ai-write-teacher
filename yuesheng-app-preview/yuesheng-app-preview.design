@@ -1,0 +1,180 @@
+{
+  "data": [
+    {
+      "id": "page-bookshelf",
+      "title": "书架",
+      "type": "page",
+      "version": 1,
+      "createdAt": 1752258000000,
+      "canvasData": {
+        "x": 0,
+        "y": 0,
+        "group": 0
+      },
+      "devMetadata": {
+        "htmlSrc": "pages/bookshelf.html",
+        "interactions": [
+          {
+            "domId": "book-card-1",
+            "targetPageId": "page-project-detail",
+            "transitionLabel": "进入项目"
+          },
+          {
+            "domId": "tab-chats",
+            "targetPageId": "page-chat-list",
+            "hideEdge": true,
+            "transitionLabel": "切换Tab"
+          },
+          {
+            "domId": "tab-apps",
+            "targetPageId": "page-apps",
+            "hideEdge": true,
+            "transitionLabel": "切换Tab"
+          }
+        ]
+      }
+    },
+    {
+      "id": "page-project-detail",
+      "title": "项目详情",
+      "type": "page",
+      "version": 1,
+      "createdAt": 1752258000000,
+      "canvasData": {
+        "x": 420,
+        "y": 0,
+        "group": 0
+      },
+      "devMetadata": {
+        "htmlSrc": "pages/project-detail.html",
+        "interactions": [
+          {
+            "domId": "nav-back",
+            "targetPageId": "page-bookshelf",
+            "hideEdge": true,
+            "transitionLabel": "返回书架"
+          },
+          {
+            "domId": "project-chat-1",
+            "targetPageId": "page-chat-detail",
+            "transitionLabel": "进入对话"
+          },
+          {
+            "domId": "tab-bookshelf",
+            "targetPageId": "page-bookshelf",
+            "hideEdge": true,
+            "transitionLabel": "切换Tab"
+          },
+          {
+            "domId": "tab-chats",
+            "targetPageId": "page-chat-list",
+            "hideEdge": true,
+            "transitionLabel": "切换Tab"
+          },
+          {
+            "domId": "tab-apps",
+            "targetPageId": "page-apps",
+            "hideEdge": true,
+            "transitionLabel": "切换Tab"
+          }
+        ]
+      }
+    },
+    {
+      "id": "page-chat-list",
+      "title": "对话列表",
+      "type": "page",
+      "version": 1,
+      "createdAt": 1752258000000,
+      "canvasData": {
+        "x": 420,
+        "y": 590,
+        "group": 0
+      },
+      "devMetadata": {
+        "htmlSrc": "pages/chat-list.html",
+        "interactions": [
+          {
+            "domId": "chat-card-1",
+            "targetPageId": "page-chat-detail",
+            "transitionLabel": "进入对话"
+          },
+          {
+            "domId": "tab-bookshelf",
+            "targetPageId": "page-bookshelf",
+            "hideEdge": true,
+            "transitionLabel": "切换Tab"
+          },
+          {
+            "domId": "tab-apps",
+            "targetPageId": "page-apps",
+            "hideEdge": true,
+            "transitionLabel": "切换Tab"
+          }
+        ]
+      }
+    },
+    {
+      "id": "page-chat-detail",
+      "title": "对话详情",
+      "type": "page",
+      "version": 1,
+      "createdAt": 1752258000000,
+      "canvasData": {
+        "x": 840,
+        "y": 0,
+        "group": 0
+      },
+      "devMetadata": {
+        "htmlSrc": "pages/chat-detail.html",
+        "interactions": [
+          {
+            "domId": "chat-back",
+            "targetPageId": "page-chat-list",
+            "hideEdge": true,
+            "transitionLabel": "返回对话列表"
+          }
+        ]
+      }
+    },
+    {
+      "id": "page-apps",
+      "title": "应用工作台",
+      "type": "page",
+      "version": 1,
+      "createdAt": 1752258000000,
+      "canvasData": {
+        "x": 0,
+        "y": 1227,
+        "group": 0
+      },
+      "devMetadata": {
+        "htmlSrc": "pages/apps.html",
+        "interactions": [
+          {
+            "domId": "tab-bookshelf",
+            "targetPageId": "page-bookshelf",
+            "hideEdge": true,
+            "transitionLabel": "切换Tab"
+          },
+          {
+            "domId": "tab-chats",
+            "targetPageId": "page-chat-list",
+            "hideEdge": true,
+            "transitionLabel": "切换Tab"
+          }
+        ]
+      }
+    }
+  ],
+  "config": {
+    "autoLayout": true,
+    "deviceType": "mobile",
+    "projectName": "月笙写作教练 App 前端预览",
+    "windowSize": {
+      "width": 800,
+      "height": 600
+    },
+    "showEdge": true
+  }
+}

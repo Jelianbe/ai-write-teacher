@@ -1,0 +1,1020 @@
+<!DOCTYPE html>
+<html lang="zh-CN" class="light">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>星辰之下 - 月笙写作教练</title>
+    <style id="theme-vars">
+/* 月笙写作教练 - Brand Design Tokens */
+:root {
+  /* ── Primary Color System ── */
+  --color-primary: #8A7A9E;
+  --color-primary-hover: #6E5E82;
+  --color-primary-light: #B8ADD0;
+  --color-primary-bg: #F3F0F7;
+  --color-primary-surface: rgba(138, 122, 158, 0.08);
+
+  /* ── Neutral Scale ── */
+  --color-bg-main: #F9F8FB;
+  --color-bg-card: #FFFFFF;
+  --color-bg-elevated: #FFFFFF;
+  --color-bg-inset: #F3F1F6;
+
+  --color-text-primary: #2D2A32;
+  --color-text-secondary: #5B5663;
+  --color-text-tertiary: #6B6878;
+  --color-text-disabled: #B0ADB5;
+  --color-text-inverse: #FFFFFF;
+
+  --color-border: #ECEAF0;
+  --color-border-strong: #D6D1DE;
+  --color-divider: #F0EDF4;
+
+  /* ── Semantic State Colors ── */
+  --state-success: #7BA089;
+  --state-warning: #B8956E;
+  --state-error: #D4645C;
+  --state-info: #7A93AC;
+
+  /* ── Severity Colors (Diagnosis) ── */
+  --severity-l3: #D4645C;
+  --severity-l2: #B8956E;
+  --severity-l1: #7BA089;
+
+  /* ── Functional Colors ── */
+  --color-blue: #7A93AC;
+  --color-gold: #B8956E;
+  --color-green: #7BA089;
+
+  /* ── Typography ── */
+  --font-sans: -apple-system, BlinkMacSystemFont, 'PingFang SC', 'Hiragino Sans GB', 'Microsoft YaHei', 'Noto Sans SC', sans-serif;
+  --font-serif: 'Noto Serif SC', 'Source Han Serif SC', 'STSong', Georgia, serif;
+
+  --text-xs: 10px;
+  --text-xs-lh: 14px;
+  --text-sm: 12px;
+  --text-sm-lh: 18px;
+  --text-base: 14px;
+  --text-base-lh: 22px;
+  --text-md: 15px;
+  --text-md-lh: 24px;
+  --text-lg: 17px;
+  --text-lg-lh: 26px;
+  --text-xl: 20px;
+  --text-xl-lh: 30px;
+  --text-2xl: 24px;
+  --text-2xl-lh: 34px;
+
+  --weight-normal: 400;
+  --weight-medium: 500;
+  --weight-semibold: 600;
+  --weight-bold: 700;
+
+  /* ── Spacing ── */
+  --space-xs: 4px;
+  --space-sm: 8px;
+  --space-md: 12px;
+  --space-lg: 16px;
+  --space-xl: 20px;
+  --space-2xl: 24px;
+  --space-3xl: 32px;
+  --space-4xl: 40px;
+
+  /* ── Radius ── */
+  --radius-sm: 4px;
+  --radius-md: 8px;
+  --radius-lg: 12px;
+  --radius-xl: 16px;
+  --radius-full: 9999px;
+
+  /* ── Surface & Depth ── */
+  --shadow-card: 0 1px 3px rgba(45, 42, 50, 0.04), 0 1px 2px rgba(45, 42, 50, 0.02);
+  --shadow-elevated: 0 4px 12px rgba(45, 42, 50, 0.05);
+  --shadow-float: 0 8px 24px rgba(45, 42, 50, 0.05);
+
+  /* ── Animation ── */
+  --duration-fast: 150ms;
+  --duration-normal: 250ms;
+  --duration-slow: 350ms;
+  --ease-default: cubic-bezier(0.4, 0, 0.2, 1);
+  --ease-in: cubic-bezier(0.4, 0, 1, 1);
+  --ease-out: cubic-bezier(0, 0, 0.2, 1);
+
+  /* ── Layout (Mobile First) ── */
+  --phone-width: 375px;
+  --phone-height: 812px;
+  --status-bar-height: 44px;
+  --navbar-height: 48px;
+  --bottom-nav-height: 54px;
+  --safe-area-bottom: 20px;
+}
+
+    </style>
+    <script src="https://cdn.jsdelivr.net/npm/@tailwindcss/browser@4.3.1/dist/index.global.js"></script>
+    <script src="https://unpkg.com/lucide@1.8.0/dist/umd/lucide.min.js"></script>
+    <style type="text/tailwindcss">
+  @theme inline {
+    --color-primary: var(--color-primary);
+    --color-border: var(--color-border);
+  }
+  @layer base {
+    body { background: var(--color-background); color: var(--color-text-primary); }
+    td, th { @apply break-words; word-break: break-all; word-break: auto-phrase; }
+    th { @apply whitespace-nowrap; }
+  }
+    </style>
+    <style>
+      .no-scrollbar::-webkit-scrollbar { display: none; }
+      .no-scrollbar { -ms-overflow-style: none; scrollbar-width: none; }
+      [data-icon] {
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+        -webkit-mask-size: contain;
+        mask-size: contain;
+        -webkit-mask-repeat: no-repeat;
+        mask-repeat: no-repeat;
+        -webkit-mask-position: center;
+        mask-position: center;
+        background-color: currentColor;
+      }
+    </style>
+</head>
+<body>
+  <div class="phone-frame">
+
+    <!-- Status Bar -->
+    <div class="status-bar">
+      <span class="time">9:41</span>
+      <div class="status-icons">
+        <!-- Signal -->
+        <svg viewBox="0 0 18 12" fill="none" xmlns="http://www.w3.org/2000/svg">
+          <rect x="0" y="8" width="3" height="4" rx="0.5" fill="#2D2A32"/>
+          <rect x="5" y="5" width="3" height="7" rx="0.5" fill="#2D2A32"/>
+          <rect x="10" y="2" width="3" height="10" rx="0.5" fill="#2D2A32"/>
+          <rect x="15" y="0" width="3" height="12" rx="0.5" fill="#2D2A32"/>
+        </svg>
+        <!-- WiFi -->
+        <svg viewBox="0 0 16 12" fill="none" xmlns="http://www.w3.org/2000/svg">
+          <path d="M8 10.5a1.5 1.5 0 100 3 1.5 1.5 0 000-3z" fill="#2D2A32"/>
+          <path d="M4.93 8.47a4.24 4.24 0 016.14 0" stroke="#2D2A32" stroke-width="1.3" stroke-linecap="round"/>
+          <path d="M2.4 5.93a7.28 7.28 0 0111.2 0" stroke="#2D2A32" stroke-width="1.3" stroke-linecap="round"/>
+          <path d="M0 3.4a10.32 10.32 0 0116 0" stroke="#2D2A32" stroke-width="1.3" stroke-linecap="round"/>
+        </svg>
+        <!-- Battery -->
+        <svg viewBox="0 0 27 13" fill="none" xmlns="http://www.w3.org/2000/svg">
+          <rect x="0.5" y="0.5" width="23" height="12" rx="2.5" stroke="#2D2A32" stroke-opacity="0.35"/>
+          <rect x="2" y="2" width="20" height="9" rx="1.5" fill="#2D2A32"/>
+          <path d="M25 4.5v4a1.5 1.5 0 000-4z" fill="#2D2A32" fill-opacity="0.4"/>
+        </svg>
+      </div>
+    </div>
+
+    <!-- Navbar -->
+    <div class="navbar">
+      <div class="nav-left">
+        <button class="nav-btn" data-dom-id="nav-back" aria-label="返回">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+            <polyline points="15 18 9 12 15 6"></polyline>
+          </svg>
+        </button>
+      </div>
+      <div class="nav-center">星辰之下</div>
+      <div class="nav-right">
+        <button class="nav-btn" aria-label="导入">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M21 15v4a2 2 0 01-2 2H5a2 2 0 01-2-2v-4"/>
+            <polyline points="7 10 12 15 17 10"/>
+            <line x1="12" y1="15" x2="12" y2="3"/>
+          </svg>
+        </button>
+        <button class="nav-btn" aria-label="更多">
+          <svg viewBox="0 0 24 24" fill="currentColor">
+            <circle cx="12" cy="5" r="1.5"/>
+            <circle cx="12" cy="12" r="1.5"/>
+            <circle cx="12" cy="19" r="1.5"/>
+          </svg>
+        </button>
+      </div>
+    </div>
+
+    <!-- Sub-tabs -->
+    <div class="sub-tabs">
+      <div class="sub-tab-item active">章节</div>
+      <div class="sub-tab-item">对话</div>
+      <div class="sub-tab-item">素材</div>
+    </div>
+
+    <!-- Filter Bar -->
+    <div class="filter-bar">
+      <div class="filter-chips">
+        <div class="filter-chip active">全部</div>
+        <div class="filter-chip">未诊断</div>
+        <div class="filter-chip">已诊断</div>
+      </div>
+      <button class="search-btn" aria-label="搜索">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+          <circle cx="11" cy="11" r="8"/>
+          <line x1="21" y1="21" x2="16.65" y2="16.65"/>
+        </svg>
+      </button>
+    </div>
+
+    <!-- Chapter List -->
+    <div class="chapter-list">
+
+      <!-- Volume 1: 启程 -->
+      <div class="volume-group">
+        <div class="volume-header" onclick="toggleVolume(this)">
+          <div class="volume-title">
+            <span>卷一 · 启程</span>
+            <span class="volume-label">4章</span>
+          </div>
+          <svg class="chevron-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+            <polyline points="6 9 12 15 18 9"></polyline>
+          </svg>
+        </div>
+        <div class="volume-chapters">
+
+          <!-- Chapter 1 -->
+          <div class="chapter-item">
+            <div class="chapter-info">
+              <div class="chapter-title-row">
+                <span class="chapter-num">第 1 章</span>
+                <span class="chapter-name">· 序幕</span>
+              </div>
+              <div class="chapter-meta">
+                <span class="chapter-status diagnosed">
+                  <span class="status-dot diagnosed"></span>
+                  已诊断
+                </span>
+              </div>
+            </div>
+            <div class="chapter-right">
+              <span class="chapter-word-count">2,340字</span>
+            </div>
+          </div>
+
+          <!-- Chapter 2 -->
+          <div class="chapter-item">
+            <div class="chapter-info">
+              <div class="chapter-title-row">
+                <span class="chapter-num">第 2 章</span>
+                <span class="chapter-name">· 启程</span>
+              </div>
+              <div class="chapter-meta">
+                <span class="chapter-status diagnosed">
+                  <span class="status-dot diagnosed"></span>
+                  已诊断
+                </span>
+              </div>
+            </div>
+            <div class="chapter-right">
+              <span class="chapter-word-count">3,210字</span>
+            </div>
+          </div>
+
+          <!-- Chapter 3 -->
+          <div class="chapter-item">
+            <div class="chapter-info">
+              <div class="chapter-title-row">
+                <span class="chapter-num">第 3 章</span>
+                <span class="chapter-name">· 夜雨来访</span>
+              </div>
+              <div class="chapter-meta">
+                <span class="chapter-status undiagnosed">
+                  <span class="status-dot undiagnosed"></span>
+                  未诊断
+                </span>
+              </div>
+            </div>
+            <div class="chapter-right">
+              <span class="chapter-word-count">2,890字</span>
+            </div>
+          </div>
+
+          <!-- Chapter 4 -->
+          <div class="chapter-item">
+            <div class="chapter-info">
+              <div class="chapter-title-row">
+                <span class="chapter-num">第 4 章</span>
+                <span class="chapter-name">· 告别</span>
+              </div>
+              <div class="chapter-meta">
+                <span class="chapter-status undiagnosed">
+                  <span class="status-dot undiagnosed"></span>
+                  未诊断
+                </span>
+              </div>
+            </div>
+            <div class="chapter-right">
+              <span class="chapter-word-count">1,760字</span>
+            </div>
+          </div>
+
+        </div>
+      </div>
+
+      <!-- Volume 2: 星海 -->
+      <div class="volume-group">
+        <div class="volume-header" onclick="toggleVolume(this)">
+          <div class="volume-title">
+            <span>卷二 · 星海</span>
+            <span class="volume-label">3章</span>
+          </div>
+          <svg class="chevron-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+            <polyline points="6 9 12 15 18 9"></polyline>
+          </svg>
+        </div>
+        <div class="volume-chapters">
+
+          <!-- Chapter 5 -->
+          <div class="chapter-item">
+            <div class="chapter-info">
+              <div class="chapter-title-row">
+                <span class="chapter-num">第 5 章</span>
+                <span class="chapter-name">· 穿越星云</span>
+              </div>
+              <div class="chapter-meta">
+                <span class="chapter-status undiagnosed">
+                  <span class="status-dot undiagnosed"></span>
+                  未诊断
+                </span>
+              </div>
+            </div>
+            <div class="chapter-right">
+              <span class="chapter-word-count">4,120字</span>
+            </div>
+          </div>
+
+          <!-- Chapter 6 -->
+          <div class="chapter-item">
+            <div class="chapter-info">
+              <div class="chapter-title-row">
+                <span class="chapter-num">第 6 章</span>
+                <span class="chapter-name">· 新世界</span>
+              </div>
+              <div class="chapter-meta">
+                <span class="chapter-status diagnosed">
+                  <span class="status-dot diagnosed"></span>
+                  已诊断
+                </span>
+              </div>
+            </div>
+            <div class="chapter-right">
+              <span class="chapter-word-count">3,560字</span>
+            </div>
+          </div>
+
+          <!-- Chapter 7 -->
+          <div class="chapter-item">
+            <div class="chapter-info">
+              <div class="chapter-title-row">
+                <span class="chapter-num">第 7 章</span>
+                <span class="chapter-name">· 异星文明</span>
+              </div>
+              <div class="chapter-meta">
+                <span class="chapter-word-count">2,980字</span>
+              </div>
+            </div>
+            <div class="chapter-right">
+              <span class="chapter-word-count"></span>
+            </div>
+          </div>
+
+        </div>
+      </div>
+
+    </div>
+
+    <!-- Bottom Navigation -->
+    <div class="bottom-nav">
+      <div class="bottom-nav-tabs">
+        <!-- 书架 tab -->
+        <a class="bottom-nav-tab" data-dom-id="tab-bookshelf" href="javascript:void(0)">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M4 19.5A2.5 2.5 0 016.5 17H20"/>
+            <path d="M4 4.5A2.5 2.5 0 016.5 2H20v20H6.5A2.5 2.5 0 014 19.5v-15z"/>
+            <line x1="8" y1="7" x2="16" y2="7"/>
+            <line x1="8" y1="11" x2="13" y2="11"/>
+          </svg>
+          <span>书架</span>
+        </a>
+        <!-- 对话 tab -->
+        <a class="bottom-nav-tab" data-dom-id="tab-chats" href="javascript:void(0)">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M21 15a2 2 0 01-2 2H7l-4 4V5a2 2 0 012-2h14a2 2 0 012 2z"/>
+          </svg>
+          <span>对话</span>
+        </a>
+        <!-- 应用 tab -->
+        <a class="bottom-nav-tab" data-dom-id="tab-apps" href="javascript:void(0)">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+            <rect x="3" y="3" width="7" height="7" rx="1.5"/>
+            <rect x="14" y="3" width="7" height="7" rx="1.5"/>
+            <rect x="3" y="14" width="7" height="7" rx="1.5"/>
+            <rect x="14" y="14" width="7" height="7" rx="1.5"/>
+          </svg>
+          <span>应用</span>
+        </a>
+      </div>
+
+      <!-- Project Chat Card -->
+      <div class="project-chat-card" data-dom-id="project-chat-1">
+        <div class="chat-avatar">
+          <svg viewBox="0 0 24 24" fill="currentColor">
+            <path d="M21 15a2 2 0 01-2 2H7l-4 4V5a2 2 0 012-2h14a2 2 0 012 2z"/>
+          </svg>
+        </div>
+        <div class="chat-info">
+          <span class="chat-title">星辰之下</span>
+          <span class="chat-subtitle">写作教练对话</span>
+        </div>
+      </div>
+    </div>
+
+  </div>
+
+  <script>
+    // Toggle volume collapse/expand
+    function toggleVolume(header) {
+      const isCollapsed = header.classList.toggle('collapsed');
+      const chapters = header.nextElementSibling;
+      chapters.classList.toggle('collapsed', isCollapsed);
+    }
+
+    // Sub-tab switching
+    document.querySelectorAll('.sub-tab-item').forEach(function(tab) {
+      tab.addEventListener('click', function() {
+        document.querySelectorAll('.sub-tab-item').forEach(function(t) {
+          t.classList.remove('active');
+        });
+        this.classList.add('active');
+      });
+    });
+
+    // Filter chip switching
+    document.querySelectorAll('.filter-chip').forEach(function(chip) {
+      chip.addEventListener('click', function() {
+        document.querySelectorAll('.filter-chip').forEach(function(c) {
+          c.classList.remove('active');
+        });
+        this.classList.add('active');
+      });
+    });
+  </script>
+
+    <style>
+    /* ── Reset & Base ── */
+    *, *::before, *::after {
+      margin: 0;
+      padding: 0;
+      box-sizing: border-box;
+    }
+
+    body {
+      background: #E8E6ED;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      min-height: 100vh;
+      font-family: -apple-system, BlinkMacSystemFont, 'PingFang SC', 'Microsoft YaHei', sans-serif;
+      -webkit-font-smoothing: antialiased;
+      -moz-osx-font-smoothing: grayscale;
+    }
+
+    /* ── Phone Frame ── */
+    .phone-frame {
+      width: 375px;
+      height: 812px;
+      border-radius: 36px;
+      overflow: hidden;
+      background: var(--color-bg-main);
+      position: relative;
+      display: flex;
+      flex-direction: column;
+      box-shadow: 0 20px 60px rgba(45, 42, 50, 0.18), 0 4px 16px rgba(45, 42, 50, 0.1);
+    }
+
+    /* ── Status Bar ── */
+    .status-bar {
+      height: 44px;
+      min-height: 44px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding: 0 24px;
+      background: var(--color-bg-main);
+      position: relative;
+      z-index: 10;
+    }
+
+    .status-bar .time {
+      font-size: var(--text-md);
+      font-weight: var(--weight-semibold);
+      color: var(--color-text-primary);
+      letter-spacing: 0.5px;
+    }
+
+    .status-bar .status-icons {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+    }
+
+    .status-bar .status-icons svg {
+      width: 16px;
+      height: 16px;
+    }
+
+    /* ── Navbar ── */
+    .navbar {
+      height: 48px;
+      min-height: 48px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding: 0 12px;
+      background: var(--color-bg-main);
+      position: relative;
+      z-index: 10;
+      border-bottom: 2px solid var(--color-primary);
+      box-shadow: 0 1px 6px rgba(138, 122, 158, 0.12);
+    }
+
+    .navbar .nav-left {
+      display: flex;
+      align-items: center;
+    }
+
+    .navbar .nav-center {
+      position: absolute;
+      left: 50%;
+      transform: translateX(-50%);
+      font-size: var(--text-lg);
+      font-weight: var(--weight-semibold);
+      color: var(--color-text-primary);
+      white-space: nowrap;
+    }
+
+    .navbar .nav-right {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+    }
+
+    .navbar .nav-btn {
+      width: 36px;
+      height: 36px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      border: none;
+      background: transparent;
+      cursor: pointer;
+      border-radius: var(--radius-md);
+      transition: background var(--duration-fast) var(--ease-default);
+    }
+
+    .navbar .nav-btn:active {
+      background: var(--color-primary-surface);
+    }
+
+    .navbar .nav-btn svg {
+      width: 22px;
+      height: 22px;
+      color: var(--color-text-primary);
+    }
+
+    /* ── Sub-tab Navigation ── */
+    .sub-tabs {
+      height: 44px;
+      min-height: 44px;
+      display: flex;
+      align-items: center;
+      justify-content: space-around;
+      background: var(--color-bg-main);
+      border-bottom: 1px solid var(--color-border);
+    }
+
+    .sub-tab-item {
+      flex: 1;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      height: 100%;
+      font-size: var(--text-base);
+      font-weight: var(--weight-normal);
+      color: var(--color-text-tertiary);
+      position: relative;
+      cursor: pointer;
+      transition: color var(--duration-fast) var(--ease-default);
+      user-select: none;
+    }
+
+    .sub-tab-item.active {
+      color: var(--color-primary);
+      font-weight: var(--weight-medium);
+    }
+
+    .sub-tab-item::after {
+      content: '';
+      position: absolute;
+      bottom: 0;
+      left: 50%;
+      transform: translateX(-50%) scaleX(0);
+      width: 32px;
+      height: 2px;
+      background: var(--color-primary);
+      border-radius: 1px;
+      transition: transform var(--duration-normal) var(--ease-default);
+    }
+
+    .sub-tab-item.active::after {
+      transform: translateX(-50%) scaleX(1);
+    }
+
+    /* ── Filter Bar ── */
+    .filter-bar {
+      height: 40px;
+      min-height: 40px;
+      display: flex;
+      align-items: center;
+      padding: 0 16px;
+      gap: 8px;
+      background: var(--color-bg-main);
+    }
+
+    .filter-chips {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      flex: 1;
+      overflow-x: auto;
+    }
+
+    .filter-chip {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      height: 28px;
+      padding: 0 14px;
+      border-radius: 10px;
+      font-size: var(--text-sm);
+      font-weight: var(--weight-normal);
+      border: 1px solid var(--color-border);
+      background: var(--color-bg-card);
+      color: var(--color-text-secondary);
+      cursor: pointer;
+      white-space: nowrap;
+      transition: all var(--duration-fast) var(--ease-default);
+      user-select: none;
+    }
+
+    .filter-chip.active {
+      background: var(--color-primary);
+      color: var(--color-text-inverse);
+      border-color: var(--color-primary);
+    }
+
+    .filter-chip:not(.active):active {
+      background: var(--color-primary-surface);
+    }
+
+    .filter-bar .search-btn {
+      width: 32px;
+      height: 32px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      border: none;
+      background: transparent;
+      cursor: pointer;
+      border-radius: var(--radius-md);
+      flex-shrink: 0;
+    }
+
+    .filter-bar .search-btn:active {
+      background: var(--color-primary-surface);
+    }
+
+    .filter-bar .search-btn svg {
+      width: 20px;
+      height: 20px;
+      color: var(--color-text-tertiary);
+    }
+
+    /* ── Chapter List (Scrollable) ── */
+    .chapter-list {
+      flex: 1;
+      overflow-y: auto;
+      -webkit-overflow-scrolling: touch;
+      background: var(--color-bg-main);
+    }
+
+    .chapter-list::-webkit-scrollbar {
+      width: 0;
+    }
+
+    /* ── Volume Group ── */
+    .volume-group {
+      margin-bottom: 0;
+    }
+
+    .volume-header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding: 10px 16px;
+      background: var(--color-bg-inset);
+      cursor: pointer;
+      user-select: none;
+      transition: background var(--duration-fast) var(--ease-default);
+    }
+
+    .volume-header:active {
+      background: #EBE9F0;
+    }
+
+    .volume-header .volume-title {
+      font-size: var(--text-sm);
+      font-weight: var(--weight-medium);
+      color: var(--color-text-secondary);
+      display: flex;
+      align-items: center;
+      gap: 6px;
+    }
+
+    .volume-header .volume-title .volume-label {
+      font-size: var(--text-xs);
+      color: var(--color-text-tertiary);
+      background: var(--color-primary-surface);
+      padding: 1px 6px;
+      border-radius: var(--radius-sm);
+    }
+
+    .volume-header .chevron-icon {
+      width: 18px;
+      height: 18px;
+      color: var(--color-text-tertiary);
+      transition: transform var(--duration-normal) var(--ease-default);
+      flex-shrink: 0;
+    }
+
+    .volume-header.collapsed .chevron-icon {
+      transform: rotate(-90deg);
+    }
+
+    .volume-chapters {
+      overflow: hidden;
+      transition: max-height var(--duration-slow) var(--ease-default);
+      max-height: 1000px;
+    }
+
+    .volume-chapters.collapsed {
+      max-height: 0;
+    }
+
+    /* ── Chapter Item ── */
+    .chapter-item {
+      display: flex;
+      align-items: center;
+      padding: 12px 16px 12px 24px;
+      border-bottom: 1px solid var(--color-divider);
+      cursor: pointer;
+      transition: background var(--duration-fast) var(--ease-default);
+      position: relative;
+    }
+
+    .chapter-item:active {
+      background: var(--color-primary-surface);
+    }
+
+    .chapter-item::before {
+      content: '';
+      position: absolute;
+      left: 16px;
+      top: 50%;
+      transform: translateY(-50%);
+      width: 3px;
+      height: 20px;
+      border-radius: 2px;
+      background: var(--color-border);
+    }
+
+    .chapter-info {
+      flex: 1;
+      display: flex;
+      flex-direction: column;
+      gap: 2px;
+      min-width: 0;
+    }
+
+    .chapter-title-row {
+      display: flex;
+      align-items: center;
+      gap: 4px;
+    }
+
+    .chapter-num {
+      font-size: var(--text-base);
+      font-weight: var(--weight-bold);
+      color: var(--color-text-primary);
+      flex-shrink: 0;
+    }
+
+    .chapter-name {
+      font-size: var(--text-base);
+      font-weight: var(--weight-normal);
+      color: var(--color-text-primary);
+      overflow: hidden;
+      text-overflow: ellipsis;
+      white-space: nowrap;
+    }
+
+    .chapter-meta {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+
+    .chapter-word-count {
+      font-size: var(--text-sm);
+      color: var(--color-text-tertiary);
+    }
+
+    .chapter-status {
+      font-size: var(--text-xs);
+      font-weight: var(--weight-medium);
+      display: flex;
+      align-items: center;
+      gap: 3px;
+    }
+
+    .chapter-status.diagnosed {
+      color: var(--color-green);
+    }
+
+    .chapter-status.undiagnosed {
+      color: var(--color-gold);
+    }
+
+    .status-dot {
+      width: 10px;
+      height: 10px;
+      border-radius: 50%;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      flex-shrink: 0;
+    }
+
+    .status-dot.diagnosed {
+      background: var(--color-green);
+    }
+
+    .status-dot.diagnosed::after {
+      content: '';
+      width: 5px;
+      height: 3px;
+      border-left: 1.5px solid #FFFFFF;
+      border-bottom: 1.5px solid #FFFFFF;
+      transform: rotate(-45deg) translateY(-0.5px);
+    }
+
+    .status-dot.undiagnosed {
+      background: var(--color-gold);
+    }
+
+    .chapter-right {
+      display: flex;
+      flex-direction: column;
+      align-items: flex-end;
+      gap: 2px;
+      flex-shrink: 0;
+      margin-left: 8px;
+    }
+
+    /* ── Bottom Navigation ── */
+    .bottom-nav {
+      height: 54px;
+      min-height: 54px;
+      display: flex;
+      align-items: center;
+      padding: 0 8px;
+      background: var(--color-bg-card);
+      border-top: 2px solid var(--color-primary);
+      position: relative;
+      z-index: 10;
+    }
+
+    .bottom-nav-tabs {
+      display: flex;
+      align-items: center;
+      gap: 4px;
+      flex-shrink: 0;
+    }
+
+    .bottom-nav-tab {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      width: 56px;
+      height: 40px;
+      gap: 2px;
+      border: none;
+      background: transparent;
+      cursor: pointer;
+      border-radius: var(--radius-md);
+      transition: all var(--duration-fast) var(--ease-default);
+      text-decoration: none;
+    }
+
+    .bottom-nav-tab:active {
+      background: var(--color-primary-surface);
+    }
+
+    .bottom-nav-tab svg {
+      width: 22px;
+      height: 22px;
+      color: var(--color-text-tertiary);
+    }
+
+    .bottom-nav-tab span {
+      font-size: var(--text-xs);
+      color: var(--color-text-tertiary);
+    }
+
+    .bottom-nav-tab.active svg {
+      color: var(--color-primary);
+    }
+
+    .bottom-nav-tab.active span {
+      color: var(--color-primary);
+      font-weight: var(--weight-medium);
+    }
+
+    /* Project chat card in bottom nav */
+    .project-chat-card {
+      flex: 1;
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      margin-left: 8px;
+      padding: 6px 12px;
+      background: var(--color-primary-bg);
+      border-radius: var(--radius-lg);
+      cursor: pointer;
+      transition: background var(--duration-fast) var(--ease-default);
+      min-width: 0;
+      max-width: 180px;
+    }
+
+    .project-chat-card:active {
+      background: var(--color-primary-surface);
+    }
+
+    .project-chat-card .chat-avatar {
+      width: 28px;
+      height: 28px;
+      border-radius: var(--radius-md);
+      background: var(--color-primary-light);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      flex-shrink: 0;
+    }
+
+    .project-chat-card .chat-avatar svg {
+      width: 16px;
+      height: 16px;
+      color: #FFFFFF;
+    }
+
+    .project-chat-card .chat-info {
+      display: flex;
+      flex-direction: column;
+      min-width: 0;
+      gap: 1px;
+    }
+
+    .project-chat-card .chat-title {
+      font-size: var(--text-sm);
+      font-weight: var(--weight-medium);
+      color: var(--color-text-primary);
+      overflow: hidden;
+      text-overflow: ellipsis;
+      white-space: nowrap;
+    }
+
+    .project-chat-card .chat-subtitle {
+      font-size: var(--text-xs);
+      color: var(--color-text-tertiary);
+      overflow: hidden;
+      text-overflow: ellipsis;
+      white-space: nowrap;
+    }
+  </style>
+</body>
+</html>

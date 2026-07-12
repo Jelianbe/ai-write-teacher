@@ -1,0 +1,62 @@
+import type { SQLiteDatabase } from 'expo-sqlite';
+import { SCHEMA_V1 } from './schema';
+
+/**
+ * 增量迁移机制（基于 PRAGMA user_version）
+ * - 每条迁移是 { version, up }，version 从 1 递增，不允许跳号/重排。
+ * - runMigrations 读取当前 user_version，只执行 > 当前版本的迁移，
+ *   每条迁移在独立事务内执行，执行成功后把 user_version 提到该版本。
+ * - 新增表/改字段一律追加新迁移，禁止改动已发布的历史迁移。
+ */
+
+export interface Migration {
+  version: number;
+  name: string;
+  up: (db: SQLiteDatabase) => Promise<void>;
+}
+
+export const MIGRATIONS: Migration[] = [
+  {
+    version: 1,
+    name: 'init_schema_v1_8tables',
+    up: async (db) => {
+      await db.execAsync(SCHEMA_V1);
+    },
+  },
+  // 后续示例（保留注释，别删已发布迁移）：
+  // {
+  //   version: 2,
+  //   name: 'add_xxx_column',
+  //   up: async (db) => { await db.execAsync(`ALTER TABLE ...`); },
+  // },
+];
+
+/** 目标版本 = 迁移表里最大的 version */
+export const TARGET_VERSION = MIGRATIONS.reduce((m, x) => Math.max(m, x.version), 0);
+
+export async function getUserVersion(db: SQLiteDatabase): Promise<number> {
+  const row = await db.getFirstAsync<{ user_version: number }>('PRAGMA user_version');
+  return row?.user_version ?? 0;
+}
+
+export async function runMigrations(db: SQLiteDatabase): Promise<void> {
+  let current = await getUserVersion(db);
+  const pending = MIGRATIONS.filter((m) => m.version > current).sort(
+    (a, b) => a.version - b.version,
+  );
+
+  for (const m of pending) {
+    // 校验连续性：不允许版本跳号
+    if (m.version !== current + 1) {
+      throw new Error(
+        `[db] 迁移版本不连续：期望 ${current + 1}，实际 ${m.version}（${m.name}）`,
+      );
+    }
+    await db.withTransactionAsync(async () => {
+      await m.up(db);
+      // user_version 不能用参数占位，必须拼字面量（值来自受控迁移表，安全）
+      await db.execAsync(`PRAGMA user_version = ${m.version}`);
+    });
+    current = m.version;
+  }
+}

@@ -1,0 +1,152 @@
+﻿import { getDb, uuid, nowSec } from '../index';
+import { addReference } from './reference-dao';
+import type { Manuscript, Chapter, SessionRow, Message, MessageRole } from '../../types/db';
+
+/**
+ * 基础 CRUD 骨架（manuscript / chapter / session / message）。
+ * 只放 P0 主路径用得到的方法，够跑通"新建作品→写章节→提交诊断→对话"即可。
+ * 多引用关系见 reference-dao.ts。
+ */
+
+// ---------- manuscripts ----------
+export async function createManuscript(
+  input: Partial<Pick<Manuscript, 'title' | 'description' | 'genre'>> = {},
+): Promise<string> {
+  const db = await getDb();
+  const id = uuid();
+  const now = nowSec();
+  await db.runAsync(
+    `INSERT INTO manuscripts (id, title, description, genre, status, sort_order, created_at, updated_at)
+     VALUES (?, ?, ?, ?, 'active', 0, ?, ?)`,
+    [id, input.title ?? '', input.description ?? '', input.genre ?? '', now, now],
+  );
+  return id;
+}
+
+export async function listManuscripts(): Promise<Manuscript[]> {
+  const db = await getDb();
+  return db.getAllAsync<Manuscript>(
+    `SELECT * FROM manuscripts WHERE status = 'active' ORDER BY sort_order, updated_at DESC`,
+  );
+}
+
+// ---------- chapters ----------
+export async function createChapter(manuscriptId: string, title = ''): Promise<string> {
+  const db = await getDb();
+  const id = uuid();
+  const now = nowSec();
+  await db.runAsync(
+    `INSERT INTO chapters (id, manuscript_id, title, content, word_count, sort_order, status, created_at, updated_at)
+     VALUES (?, ?, ?, '', 0, 0, 'draft', ?, ?)`,
+    [id, manuscriptId, title, now, now],
+  );
+  return id;
+}
+
+export async function saveChapterContent(chapterId: string, content: string): Promise<void> {
+  const db = await getDb();
+  await db.runAsync(
+    `UPDATE chapters SET content = ?, word_count = ?, updated_at = ? WHERE id = ?`,
+    [content, content.length, nowSec(), chapterId],
+  );
+}
+
+export async function listChapters(manuscriptId: string): Promise<Chapter[]> {
+  const db = await getDb();
+  return db.getAllAsync<Chapter>(
+    `SELECT * FROM chapters WHERE manuscript_id = ? ORDER BY sort_order`,
+    [manuscriptId],
+  );
+}
+
+// ---------- sessions ----------
+/**
+ * 取或建作品对应会话。P0 UI 是 1:1（一个作品看最近一个会话），
+ * 但表层是 M:N，所以新建时把该作品/章节写成会话的「主引用」（session_reference is_primary=1）。
+ * 后续在对话里可继续 addReference 挂更多书/章。
+ */
+export async function getOrCreateSessionForManuscript(
+  manuscriptId: string,
+  chapterId: string | null = null,
+): Promise<string> {
+  const db = await getDb();
+  const existing = await db.getFirstAsync<{ id: string }>(
+    `SELECT id FROM sessions WHERE manuscript_id = ? ORDER BY updated_at DESC LIMIT 1`,
+    [manuscriptId],
+  );
+  if (existing) return existing.id;
+
+  const id = uuid();
+  const now = nowSec();
+  await db.runAsync(
+    `INSERT INTO sessions (id, title, preview, manuscript_id, chapter_id, diagnosis_summary, created_at, updated_at)
+     VALUES (?, '新建会话', '', ?, ?, '{}', ?, ?)`,
+    [id, manuscriptId, chapterId, now, now],
+  );
+  // 同步建 teaching_state（1:1）
+  await db.runAsync(
+    `INSERT OR IGNORE INTO teaching_state (id, session_id, current_phase, updated_at)
+     VALUES (?, ?, 'P0_ENGAGE', ?)`,
+    [uuid(), id, now],
+  );
+  // 建主引用：给了章节就以章节为主引用，否则以作品为主引用
+  if (chapterId) {
+    await addReference(id, 'chapter', chapterId, { isPrimary: true });
+  } else {
+    await addReference(id, 'manuscript', manuscriptId, { isPrimary: true });
+  }
+  return id;
+}
+
+/** 新建一个空白对话（不预设引用），用于纯聊天入口 */
+export async function createBlankSession(title = '新建会话'): Promise<string> {
+  const db = await getDb();
+  const id = uuid();
+  const now = nowSec();
+  await db.runAsync(
+    `INSERT INTO sessions (id, title, preview, diagnosis_summary, created_at, updated_at)
+     VALUES (?, ?, '', '{}', ?, ?)`,
+    [id, title, now, now],
+  );
+  await db.runAsync(
+    `INSERT OR IGNORE INTO teaching_state (id, session_id, current_phase, updated_at)
+     VALUES (?, ?, 'P0_ENGAGE', ?)`,
+    [uuid(), id, now],
+  );
+  return id;
+}
+
+export async function listSessions(): Promise<SessionRow[]> {
+  const db = await getDb();
+  return db.getAllAsync<SessionRow>(`SELECT * FROM sessions ORDER BY updated_at DESC`);
+}
+
+// ---------- messages ----------
+export async function addMessage(
+  sessionId: string,
+  role: MessageRole,
+  content: string,
+): Promise<string> {
+  const db = await getDb();
+  const id = uuid();
+  const now = nowSec();
+  await db.withTransactionAsync(async () => {
+    await db.runAsync(
+      `INSERT INTO messages (id, session_id, role, content, timestamp) VALUES (?, ?, ?, ?, ?)`,
+      [id, sessionId, role, content, now],
+    );
+    await db.runAsync(
+      `UPDATE sessions SET preview = ?, updated_at = ? WHERE id = ?`,
+      [content.slice(0, 50), now, sessionId],
+    );
+  });
+  return id;
+}
+
+export async function listMessages(sessionId: string): Promise<Message[]> {
+  const db = await getDb();
+  return db.getAllAsync<Message>(
+    `SELECT * FROM messages WHERE session_id = ? ORDER BY timestamp`,
+    [sessionId],
+  );
+}

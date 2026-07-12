@@ -1,0 +1,2204 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>月笙写作教练 - 项目详情DEMO</title>
+<style>
+:root {
+  --accent: #8A7A9E;
+  --accent-hover: #6E5E82;
+  --bg-main: #F9F8FB;
+  --bg-card: #FFFFFF;
+  --text-primary: #2D2A32;
+  --text-secondary: #5B5663;
+  --text-tertiary: #6B6878;
+  --border: #ECEAF0;
+  --blue: #7A93AC;
+  --gold: #B8956E;
+  --green: #7BA089;
+}
+* { margin:0; padding:0; box-sizing:border-box; }
+body {
+  font-family: -apple-system, BlinkMacSystemFont, 'PingFang SC','Microsoft YaHei',sans-serif;
+  font-size:14px; background:#E8E5ED; display:flex; justify-content:center; align-items:flex-start;
+  min-height:100vh; padding:20px 0;
+}
+.phone {
+  width:375px; height:812px; background:var(--bg-main); border-radius:36px;
+  overflow:hidden; display:flex; flex-direction:column; box-shadow:0 20px 60px rgba(0,0,0,.15);
+}
+.status-bar {
+  height:44px; display:flex; justify-content:space-between; align-items:center;
+  padding:0 24px; font-size:12px; font-weight:600; color:var(--text-primary);
+  flex-shrink:0;
+}
+.status-bar .time { font-size:14px; }
+.status-icons { display:flex; gap:4px; align-items:center; }
+.page { display:none; flex-direction:column; flex:1; overflow:hidden; }
+.page.active { display:flex; }
+
+/* 导航栏 */
+.navbar {
+  height:48px; display:flex; align-items:center; padding:0 16px;
+  border-bottom:1px solid var(--border); background:var(--bg-card); flex-shrink:0;
+}
+.navbar.project-nav { border-bottom:2px solid var(--accent); box-shadow:0 1px 4px rgba(138,122,158,.12); }
+.navbar .title { font-size:17px; font-weight:600; color:var(--text-primary); flex:1; text-align:center; }
+.navbar .btn { width:36px; height:36px; display:flex; align-items:center; justify-content:center; cursor:pointer; border-radius:8px; color:var(--text-secondary); }
+.navbar .btn:hover { background:var(--border); }
+.navbar .btn svg { width:20px; height:20px; }
+.navbar-left { display:flex; min-width:60px; }
+.navbar-right { display:flex; min-width:60px; justify-content:flex-end; }
+.scroll-area { flex:1; overflow-y:auto; -webkit-overflow-scrolling:touch; padding-bottom:8px; }
+
+/* 底部导航 — 贴紧下边界，集成 Home Indicator */
+.bottom-nav {
+  height:54px; display:flex; border-top:1px solid var(--border); background:var(--bg-card);
+  flex-shrink:0; position:relative; align-items:center;
+}
+.bottom-nav.non-main { border-top:2px solid var(--accent); }
+.bottom-nav .indicator-bar {
+  position:absolute; top:calc(100% - 5px); left:50%; transform:translateX(-50%);
+  width:134px; height:5px; background:var(--text-primary); border-radius:3px; opacity:.2;
+}
+.bottom-nav .tab {
+  flex:1; display:flex; flex-direction:column; align-items:center; justify-content:center;
+  padding:8px 0; cursor:pointer; color:var(--text-tertiary); font-size:10px; gap:3px; transition:color .2s;
+}
+.bottom-nav .tab svg { width:22px; height:22px; }
+.bottom-nav .tab.active { color:var(--accent); font-weight:600; }
+
+/* 搜索栏 */
+.search-wrap { padding:0 16px; background:var(--bg-card); overflow:hidden; transition:max-height .35s ease,padding .35s ease; max-height:0; }
+.search-wrap.open { max-height:52px; padding:8px 16px; }
+.search-wrap input {
+  width:100%; height:36px; border-radius:18px; border:1px solid var(--border);
+  padding:0 16px; font-size:14px; background:var(--bg-main); outline:none; color:var(--text-primary);
+}
+.search-wrap input:focus { border-color:var(--accent); }
+
+/* 作品卡片 */
+.book-card {
+  display:flex; align-items:center; padding:14px 16px; background:var(--bg-card);
+  border-bottom:1px solid var(--border); cursor:pointer; gap:12px; transition:background .15s;
+}
+.book-card:hover { background:var(--bg-main); }
+.book-card .book-icon {
+  width:44px; height:44px; border-radius:10px; display:flex; align-items:center; justify-content:center;
+  flex-shrink:0;
+}
+.book-card .book-icon svg { width:24px; height:24px; color:#fff; }
+.book-info { flex:1; min-width:0; }
+.book-info .book-name { font-size:15px; font-weight:500; color:var(--text-primary); }
+.book-info .book-type { font-size:13px; color:var(--text-tertiary); margin-top:2px; }
+.book-card .more-btn { width:28px; height:28px; display:flex; align-items:center; justify-content:center; border-radius:6px; }
+.book-card .more-btn svg { width:16px; height:16px; color:var(--text-tertiary); }
+
+/* 对话卡片 */
+.chat-list { display:flex; flex-direction:column; gap:6px; padding:6px 0; }
+.chat-card {
+  padding:16px 16px; background:var(--bg-card); cursor:pointer; margin:0 8px; border-radius:10px;
+  border:1px solid var(--border);
+}
+.chat-card:hover { background:var(--bg-main); }
+.chat-card .chat-title { font-size:15px; font-weight:500; color:var(--text-primary); }
+.chat-card .chat-preview { font-size:13px; color:var(--text-tertiary); margin-top:4px; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
+.chat-card .chat-meta { display:flex; justify-content:space-between; align-items:center; margin-top:6px; }
+.chat-card .chat-date { font-size:12px; color:var(--text-tertiary); }
+.chat-card .chat-tag { font-size:10px; padding:2px 8px; border-radius:10px; font-weight:500; }
+.chat-tag.draft { background:#F0EDF4; color:var(--accent); }
+.chat-tag.done { background:#E8F0EB; color:var(--green); }
+
+/* 子Tab导航 */
+.subtab-nav {
+  display:flex; background:var(--bg-card); flex-shrink:0; padding-top:4px;
+  border-bottom:1px solid var(--border);
+}
+.subtab-nav .subtab {
+  flex:1; text-align:center; padding:11px 0; font-size:14px; color:var(--text-tertiary);
+  cursor:pointer; position:relative; transition:color .2s;
+}
+.subtab-nav .subtab.active { color:var(--accent); font-weight:600; }
+.subtab-nav .subtab.active::after {
+  content:''; position:absolute; bottom:0; left:50%; transform:translateX(-50%);
+  width:32px; height:4px; border-radius:2px; background:var(--accent);
+}
+
+/* 筛选条 */
+.filter-bar { display:flex; align-items:center; padding:10px 16px; gap:8px; background:var(--bg-card); border-bottom:1px solid var(--border); }
+.filter-btn {
+  padding:6px 14px; border-radius:14px; font-size:12px; border:1px solid var(--border);
+  background:var(--bg-card); color:var(--text-secondary); cursor:pointer; transition:all .15s;
+}
+.filter-btn:active { transform:scale(0.97); }
+.filter-btn.active { background:var(--accent); color:#fff; border-color:var(--accent); }
+.filter-bar .filter-search {
+  margin-left:auto; width:28px; height:28px; display:flex; align-items:center; justify-content:center; cursor:pointer; border-radius:6px; color:var(--text-tertiary);
+}
+.filter-bar .filter-search svg { width:16px; height:16px; }
+.filter-bar .filter-input { width:120px; height:28px; border-radius:14px; border:1px solid var(--border); padding:0 10px; font-size:12px; background:var(--bg-main); outline:none; display:none; }
+.filter-bar .filter-input.show { display:block; }
+
+/* 卷分组 */
+.volume-group { margin:8px 12px; }
+.volume-header {
+  display:flex; align-items:center; padding:10px 12px; background:var(--bg-main);
+  border-radius:10px; cursor:pointer; gap:8px; user-select:none;
+}
+.volume-header .expand-icon { width:20px; height:20px; transition:transform .35s ease; color:var(--text-tertiary); }
+.volume-header.collapsed .expand-icon { transform:rotate(-90deg); }
+.volume-header .volume-title { font-size:14px; font-weight:500; color:var(--text-primary); }
+.volume-header .volume-range { font-size:12px; color:var(--text-tertiary); margin-left:auto; }
+.volume-chapters { overflow:hidden; transition:max-height .35s ease; }
+.volume-chapters.collapsed { max-height:0 !important; }
+
+/* 章节项 */
+.chapter-item {
+  display:flex; align-items:center; padding:12px 12px; gap:10px; cursor:pointer;
+  border-bottom:1px solid var(--border); background:var(--bg-card); transition:background .12s;
+  user-select:none;
+}
+.chapter-item:active { background:var(--bg-main); }
+.chapter-num {
+  width:32px; height:32px; border-radius:50%; display:flex; align-items:center; justify-content:center;
+  font-size:12px; font-weight:600; flex-shrink:0; border:2px solid var(--border); color:var(--text-tertiary);
+}
+.chapter-num.diagnosed { background:var(--green); color:#fff; border-color:var(--green); }
+.chapter-info { flex:1; min-width:0; }
+.chapter-info .chapter-title { font-size:14px; color:var(--text-primary); white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
+.chapter-info .chapter-wordcount { font-size:12px; color:var(--text-tertiary); margin-top:2px; }
+.chapter-status { font-size:10px; padding:2px 8px; border-radius:8px; font-weight:500; flex-shrink:0; }
+.chapter-status.draft { background:#F0EDF4; color:var(--accent); }
+.chapter-status.diagnosed { background:#E8F0EB; color:var(--green); }
+
+/* 底部操作面板 */
+.action-sheet-overlay {
+  position:fixed; top:0; left:0; right:0; bottom:0; background:rgba(0,0,0,.4); z-index:100;
+  display:none; align-items:flex-end; justify-content:center;
+}
+.action-sheet-overlay.show { display:flex; }
+.action-sheet {
+  width:375px; background:var(--bg-card); border-radius:16px 16px 0 0; padding:20px 0; animation:slideUp .25s ease;
+}
+@keyframes slideUp { from { transform:translateY(100%); } to { transform:translateY(0); } }
+.action-sheet .sheet-title { font-size:13px; color:var(--text-tertiary); text-align:center; margin-bottom:12px; }
+.action-sheet .sheet-action {
+  display:flex; align-items:center; padding:14px 20px; font-size:15px; color:var(--text-primary);
+  cursor:pointer; gap:10px; transition:background .15s;
+}
+.action-sheet .sheet-action:active { background:var(--bg-main); }
+.action-sheet .sheet-action svg { width:20px; height:20px; }
+.action-sheet .sheet-action.danger { color:#D4645C; }
+.action-sheet .sheet-cancel {
+  margin:8px 12px 0; padding:12px; text-align:center; background:var(--bg-main);
+  border-radius:12px; font-size:15px; cursor:pointer; color:var(--text-secondary); font-weight:500;
+}
+
+/* 素材 */
+.material-item {
+  display:flex; align-items:center; padding:12px 16px; gap:10px; border-bottom:1px solid var(--border); background:var(--bg-card);
+}
+.material-icon { width:36px; height:36px; border-radius:8px; background:var(--bg-main); display:flex; align-items:center; justify-content:center; flex-shrink:0; }
+.material-icon svg { width:18px; height:18px; color:var(--accent); }
+.material-info { flex:1; min-width:0; }
+.material-info .mat-name { font-size:14px; color:var(--text-primary); }
+.material-info .mat-meta { font-size:12px; color:var(--text-tertiary); margin-top:2px; }
+
+/* 空态 */
+.empty-state { display:flex; flex-direction:column; align-items:center; justify-content:center; padding:60px 20px; color:var(--text-tertiary); }
+.empty-state svg { width:48px; height:48px; opacity:.3; margin-bottom:12px; }
+.empty-state .empty-text { font-size:14px; }
+
+/* 导入确认页 */
+.import-header { padding:16px; text-align:center; border-bottom:1px solid var(--border); background:var(--bg-card); }
+.import-header .import-count { font-size:20px; font-weight:700; color:var(--accent); }
+.import-header .import-sub { font-size:13px; color:var(--text-tertiary); margin-top:4px; }
+.import-toolbar { display:flex; padding:10px 16px; gap:6px; background:var(--bg-card); border-bottom:1px solid var(--border); }
+.import-toolbar .tool-btn {
+  padding:6px 12px; border-radius:14px; font-size:12px; border:1px solid var(--border);
+  background:var(--bg-card); cursor:pointer; color:var(--text-secondary); transition:all .2s;
+}
+.import-toolbar .tool-btn:hover { background:var(--bg-main); }
+.import-item {
+  display:flex; align-items:center; padding:10px 16px; gap:10px; border-bottom:1px solid var(--border); background:var(--bg-card);
+}
+.import-item input[type="checkbox"] { width:18px; height:18px; accent-color:var(--accent); flex-shrink:0; }
+.import-item .chap-num { font-size:13px; color:var(--text-tertiary); width:36px; flex-shrink:0; }
+.import-item .chap-title-input { flex:1; font-size:14px; border:none; background:transparent; color:var(--text-primary); outline:none; padding:4px 0; }
+.import-item .chap-title-input:focus { border-bottom:2px solid var(--accent); }
+.import-item .chap-wc { font-size:12px; color:var(--text-tertiary); flex-shrink:0; }
+.import-footer { padding:12px 16px; border-top:1px solid var(--border); background:var(--bg-card); flex-shrink:0; padding-bottom:12px; }
+.import-footer .confirm-btn {
+  width:100%; padding:14px; background:var(--accent); color:#fff; border:none;
+  border-radius:12px; font-size:16px; font-weight:600; cursor:pointer; transition:background .2s;
+}
+.import-footer .confirm-btn:hover { background:var(--accent-hover); }
+
+/* 成长报告卡片 */
+.report-card {
+  margin:12px 16px; padding:20px; background:linear-gradient(135deg,#ECE6F5,#F5F0FA);
+  border-radius:16px; display:flex; gap:20px;
+}
+.report-stat { text-align:center; }
+.report-stat .stat-num { font-size:28px; font-weight:700; color:var(--accent); }
+.report-stat .stat-label { font-size:12px; color:var(--text-tertiary); margin-top:2px; }
+.report-stat .stat-num.blue { color:var(--blue); }
+.report-stat .stat-num.gold { color:var(--gold); }
+
+/* 工具列表 */
+.tool-item {
+  display:flex; align-items:center; padding:14px 16px; gap:10px; background:var(--bg-card); border-bottom:1px solid var(--border); cursor:pointer;
+}
+.tool-item:first-of-type { border-top:1px solid var(--border); margin-top:12px; }
+.tool-item svg { width:22px; height:22px; color:var(--accent); }
+.tool-item .tool-name { font-size:14px; color:var(--text-primary); flex:1; }
+.tool-item .tool-arrow { color:var(--text-tertiary); }
+
+/* 章节标签 */
+.chapter-tag { font-size:10px; padding:2px 8px; border-radius:8px; background:#F0EDF4; color:var(--accent); white-space:nowrap; }
+
+/* 按钮 */
+.btn-new { background:var(--accent); color:#fff; border:none; padding:6px 14px; border-radius:16px; font-size:13px; cursor:pointer; font-weight:500; }
+
+/* 章节筛选输入行 */
+.filter-row { display:flex; align-items:center; gap:4px; }
+
+/* ========== 对话详情页 ========== */
+.chat-detail-wrap { display:flex; flex-direction:column; height:100%; }
+.chat-msg-area { flex:1; overflow-y:auto; padding:12px 12px 8px; display:flex; flex-direction:column; gap:8px; }
+
+/* 欢迎引导区 */
+.welcome-block { display:flex; flex-direction:column; align-items:center; padding:28px 20px 20px; }
+.welcome-avatar {
+  width:60px; height:60px; border-radius:50%; background:linear-gradient(135deg,#8A7A9E,#B8A8CC);
+  display:flex; align-items:center; justify-content:center; margin-bottom:12px;
+}
+.welcome-avatar svg { width:32px; height:32px; color:#fff; }
+.welcome-greeting { font-size:16px; font-weight:600; color:var(--text-primary); margin-bottom:4px; }
+.welcome-sub { font-size:13px; color:var(--text-tertiary); margin-bottom:20px; }
+.quick-chips { display:flex; flex-wrap:wrap; gap:8px; justify-content:center; padding:0 8px; }
+.quick-chip {
+  padding:8px 14px; border-radius:16px; font-size:12px; border:1px solid var(--accent); color:var(--accent);
+  background:var(--bg-card); cursor:pointer; transition:all .15s; white-space:nowrap;
+}
+.quick-chip:active { background:#F0EDF4; transform:scale(0.97); }
+
+/* 消息气泡 */
+.msg-row { display:flex; flex-direction:column; max-width:100%; }
+.msg-row.user { align-items:flex-end; }
+.msg-row.ai { align-items:flex-start; }
+.msg-row.system { align-items:center; }
+.msg-bubble {
+  max-width:82%; padding:10px 14px; border-radius:16px; font-size:14px; line-height:1.6; word-break:break-word;
+}
+.msg-row.user .msg-bubble {
+  background:var(--accent); color:#fff; border-bottom-right-radius:4px;
+}
+.msg-row.ai .msg-bubble {
+  background:var(--bg-card); color:var(--text-primary); border:1px solid var(--border); border-bottom-left-radius:4px;
+}
+.msg-row.system .msg-bubble {
+  background:transparent; color:var(--text-tertiary); font-size:12px; padding:4px 12px; max-width:100%;
+}
+
+/* 章节引用卡片 */
+.chapter-ref-card {
+  display:flex; align-items:center; gap:8px; padding:8px 10px; background:rgba(255,255,255,.2);
+  border-radius:10px; margin-top:6px; cursor:pointer; font-size:12px;
+}
+.chapter-ref-card svg { width:16px; height:16px; flex-shrink:0; }
+.chapter-ref-card .ref-info { flex:1; min-width:0; }
+.chapter-ref-card .ref-title { white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
+.chapter-ref-card .ref-meta { opacity:.7; font-size:11px; }
+
+/* 诊断卡片 */
+.diagnostic-card {
+  background:var(--bg-card); border:1px solid var(--border); border-radius:12px; overflow:hidden;
+}
+.diag-severity { height:4px; }
+.diag-severity.red { background:#D4645C; }
+.diag-severity.orange { background:#E08E4A; }
+.diag-severity.gold { background:#B8956E; }
+.diag-body { padding:12px; }
+.diag-name { font-size:14px; font-weight:600; color:var(--text-primary); margin-bottom:6px; }
+.diag-evidence {
+  font-size:12px; color:var(--text-secondary); font-style:italic; background:var(--bg-main);
+  padding:8px 10px; border-radius:8px; margin-bottom:6px; border-left:3px solid var(--border);
+}
+.diag-suggestion {
+  font-size:13px; color:var(--text-primary); background:#F5F2F8; padding:8px 10px;
+  border-radius:8px; line-height:1.5;
+}
+.diag-suggestion .sug-label { font-size:11px; color:var(--accent); font-weight:600; display:block; margin-bottom:2px; }
+
+/* 训练卡片 */
+.training-card {
+  background:var(--bg-card); border:1px solid var(--accent); border-radius:12px; overflow:hidden;
+}
+.training-tag {
+  display:inline-block; font-size:10px; font-weight:600; color:#fff; background:var(--accent);
+  padding:3px 10px; border-radius:0 0 8px 0;
+}
+.training-body { padding:12px; }
+.training-text { font-size:13px; color:var(--text-primary); line-height:1.5; margin-bottom:10px; }
+.training-btn {
+  width:100%; padding:10px; background:var(--accent); color:#fff; border:none;
+  border-radius:10px; font-size:14px; font-weight:500; cursor:pointer; transition:background .15s;
+}
+.training-btn:hover { background:var(--accent-hover); }
+
+/* 追问引导 */
+.followup-text { font-size:13px; color:var(--text-secondary); margin-top:4px; padding:0 2px; }
+
+/* 底部输入栏 */
+.chat-input-bar {
+  display:flex; align-items:center; gap:6px; padding:10px 12px;
+  background:var(--bg-card); border-top:1px solid var(--border); flex-shrink:0;
+}
+.chat-input-bar .attach-btn {
+  width:34px; height:34px; border-radius:50%; display:flex; align-items:center; justify-content:center;
+  cursor:pointer; color:var(--text-tertiary); flex-shrink:0; transition:background .15s;
+}
+.chat-input-bar .attach-btn:hover { background:var(--bg-main); }
+.chat-input-bar .attach-btn svg { width:20px; height:20px; }
+.chat-input-wrap {
+  flex:1; display:flex; align-items:center; background:var(--bg-main); border-radius:18px;
+  padding:0 8px 0 12px; border:1px solid var(--border); transition:border-color .2s;
+}
+.chat-input-wrap:focus-within { border-color:var(--accent); }
+.chat-input-wrap input {
+  flex:1; border:none; background:transparent; height:34px; font-size:14px;
+  outline:none; color:var(--text-primary);
+}
+.chat-input-wrap input::placeholder { color:var(--text-tertiary); }
+.chat-input-wrap .at-btn {
+  width:28px; height:28px; display:flex; align-items:center; justify-content:center;
+  cursor:pointer; border-radius:50%; color:var(--accent); flex-shrink:0; font-size:16px; font-weight:700;
+}
+.chat-input-bar .send-btn {
+  width:34px; height:34px; border-radius:50%; display:flex; align-items:center; justify-content:center;
+  cursor:pointer; background:var(--border); color:#fff; flex-shrink:0; transition:all .2s; border:none;
+}
+.chat-input-bar .send-btn.active { background:var(--accent); }
+.chat-input-bar .send-btn svg { width:18px; height:18px; }
+
+/* 章节选择器面板 */
+.chapter-selector-overlay {
+  position:fixed; top:0; left:0; right:0; bottom:0; background:rgba(0,0,0,.35); z-index:200;
+  display:none; align-items:flex-end; justify-content:center;
+}
+.chapter-selector-overlay.show { display:flex; }
+.chapter-selector-panel {
+  width:375px; max-height:360px; background:var(--bg-card); border-radius:16px 16px 0 0;
+  display:flex; flex-direction:column; animation:slideUp .2s ease;
+}
+.chapter-selector-panel .sel-header {
+  display:flex; align-items:center; padding:12px 16px; border-bottom:1px solid var(--border); gap:8px;
+}
+.chapter-selector-panel .sel-header input {
+  flex:1; height:32px; border-radius:16px; border:none; background:var(--bg-main);
+  padding:0 12px; font-size:13px; outline:none;
+}
+.chapter-selector-panel .sel-header .sel-close { font-size:14px; color:var(--text-tertiary); cursor:pointer; padding:4px 8px; }
+.chapter-selector-panel .sel-list { flex:1; overflow-y:auto; padding:4px 0; }
+.chapter-selector-panel .sel-item {
+  display:flex; align-items:center; padding:10px 16px; gap:10px; cursor:pointer; border-bottom:1px solid var(--border);
+}
+.chapter-selector-panel .sel-item:hover { background:var(--bg-main); }
+.chapter-selector-panel .sel-item .sel-num { font-size:13px; color:var(--accent); font-weight:600; width:28px; }
+.chapter-selector-panel .sel-item .sel-title { font-size:13px; color:var(--text-primary); flex:1; }
+.chapter-selector-panel .sel-item .sel-wc { font-size:11px; color:var(--text-tertiary); }
+
+/* ========== v2 新增样式 ========== */
+
+/* 面包屑导航 */
+.breadcrumb {
+  height:32px; display:flex; align-items:center; padding:0 16px; gap:4px;
+  font-size:12px; color:var(--text-tertiary); background:var(--bg-main); flex-shrink:0;
+}
+.breadcrumb .bc-node { color:var(--text-tertiary); cursor:pointer; }
+.breadcrumb .bc-node:hover { color:var(--accent); text-decoration:underline; }
+.breadcrumb .bc-current { color:var(--text-primary); font-weight:500; }
+.breadcrumb .bc-sep { color:var(--text-tertiary); margin:0 2px; }
+
+/* 编辑器面板 */
+.editor-panel {
+  max-height:0; overflow:hidden; transition:max-height .35s ease; background:var(--bg-card);
+}
+.editor-panel.expanded { max-height:600px; }
+.editor-inner { padding:0 12px 12px; }
+.editor-topbar {
+  display:flex; justify-content:space-between; align-items:center; padding:10px 0; border-bottom:1px solid var(--border);
+}
+.editor-chapter-title { font-size:14px; font-weight:600; color:var(--text-primary); }
+.editor-word-count { font-size:11px; color:var(--text-tertiary); }
+.editor-diag-badge {
+  font-size:10px; padding:3px 10px; border-radius:10px; background:#FFF3E0; color:#E08E4A; cursor:pointer;
+}
+.editor-diag-badge.none { background:var(--bg-main); color:var(--text-tertiary); cursor:default; }
+.editor-textarea {
+  width:100%; min-height:140px; max-height:360px; overflow-y:auto; padding:12px; margin-top:8px;
+  border:1px solid var(--border); border-radius:10px; font-size:14px; line-height:1.8; color:var(--text-primary);
+  background:var(--bg-main); outline:none; font-family:inherit; resize:vertical;
+}
+.editor-textarea:focus { border-color:var(--accent); }
+.editor-textarea .highlight {
+  background:#FFF9C4; border-left:3px solid #E08E4A; padding-left:8px; margin:4px 0; border-radius:4px;
+}
+.editor-textarea .highlight-flash { animation:flashHighlight .5s ease 3; }
+@keyframes flashHighlight {
+  0%,100% { background:#FFF9C4; }
+  50% { background:#FFE082; }
+}
+.editor-placeholder { color:var(--text-tertiary); }
+.editor-toolbar {
+  display:flex; align-items:center; justify-content:space-between; padding-top:8px; gap:8px;
+  border-top:1px solid var(--border); margin-top:8px;
+}
+.editor-toolbar .et-left { display:flex; gap:6px; }
+.editor-toolbar .et-right { font-size:11px; color:var(--text-tertiary); }
+.et-btn {
+  padding:6px 14px; border-radius:14px; font-size:12px; border:1px solid var(--border);
+  background:var(--bg-card); color:var(--text-secondary); cursor:pointer; transition:all .15s; font-weight:500;
+}
+.et-btn:active { transform:scale(0.97); }
+.et-btn.primary { background:var(--accent); color:#fff; border-color:var(--accent); }
+
+/* 诊断卡片增强 */
+.diag-card-v2 { position:relative; }
+.diag-status {
+  position:absolute; top:10px; right:10px; display:flex; align-items:center; gap:4px; font-size:10px; font-weight:500;
+}
+.diag-status .status-dot { width:8px; height:8px; border-radius:50%; }
+.diag-status.pending .status-dot { background:#E08E4A; }
+.diag-status.pending { color:#E08E4A; }
+.diag-status.applied .status-dot { background:var(--green); }
+.diag-status.applied { color:var(--green); }
+.diag-status.ignored .status-dot { background:#BDBDBD; border:1px dashed #9E9E9E; background:transparent; }
+.diag-status.ignored { color:#9E9E9E; }
+.diag-actions {
+  display:flex; gap:8px; margin-top:10px; padding-top:8px; border-top:1px solid var(--border);
+}
+.diag-actions .diag-btn {
+  padding:6px 14px; border-radius:14px; font-size:12px; cursor:pointer; border:1px solid var(--border);
+  background:var(--bg-card); color:var(--text-secondary); transition:all .15s; font-weight:500;
+}
+.diag-actions .diag-btn:active { transform:scale(0.97); }
+.diag-actions .diag-btn.view-original { color:var(--accent); border-color:var(--accent); }
+.diag-actions .diag-btn.apply { background:var(--accent); color:#fff; border-color:var(--accent); }
+.diag-actions .diag-btn.applied-done { background:#E8F0EB; color:var(--green); border-color:var(--green); cursor:default; }
+
+/* 骨架屏 */
+.skeleton-card {
+  background:var(--bg-card); border:1px solid var(--border); border-radius:12px; padding:16px;
+}
+.skeleton-line {
+  height:12px; background:#E0E0E0; border-radius:6px; margin-bottom:10px;
+  animation:shimmer 1.5s infinite; background:linear-gradient(90deg,#E0E0E0 25%,#F0F0F0 50%,#E0E0E0 75%); background-size:200% 100%;
+}
+@keyframes shimmer { 0% { background-position:200% 0; } 100% { background-position:-200% 0; } }
+.skeleton-line.w80 { width:80%; }
+.skeleton-line.w60 { width:60%; }
+.skeleton-line.w90 { width:90%; }
+.skeleton-text {
+  font-size:13px; color:#9E9E9E; text-align:center; margin-top:8px;
+}
+.skeleton-text::after { content:''; animation:dots 1.5s steps(4,end) infinite; }
+@keyframes dots { 0% { content:''; } 25% { content:'.'; } 50% { content:'..'; } 75% { content:'...'; } }
+
+/* 消息发送中状态 */
+.msg-bubble.sending { opacity:.5; }
+.msg-bubble.send-fail { border:1px solid #D4645C !important; background:#FFF5F5 !important; }
+.send-fail-text { font-size:11px; color:#D4645C; margin-top:4px; cursor:pointer; display:flex; align-items:center; gap:4px; }
+.send-fail-text svg { width:14px; height:14px; flex-shrink:0; }
+.send-dots { display:inline-flex; gap:3px; margin-left:4px; vertical-align:middle; }
+.send-dots span { width:5px; height:5px; border-radius:50%; background:var(--text-tertiary); animation:dotPulse 1.2s infinite; }
+.send-dots span:nth-child(2) { animation-delay:.2s; }
+.send-dots span:nth-child(3) { animation-delay:.4s; }
+@keyframes dotPulse { 0%,80%,100% { opacity:.3; } 40% { opacity:1; } }
+
+/* 左滑操作 */
+.chapter-item-wrap { position:relative; overflow:hidden; }
+.chapter-swipe-actions {
+  position:absolute; top:0; right:0; height:100%; display:flex; align-items:stretch;
+  transform:translateX(100%); transition:transform .2s ease;
+}
+.chapter-item-wrap.swiped .chapter-swipe-actions { transform:translateX(0); }
+.chapter-item-wrap.swiped .chapter-item { transform:translateX(-180px); }
+.chapter-item { transition:transform .2s ease; }
+.swipe-btn {
+  width:60px; display:flex; align-items:center; justify-content:center; color:#fff; font-size:11px; font-weight:500;
+  cursor:pointer; flex-shrink:0;
+}
+.swipe-btn.diagnose { background:var(--accent); }
+.swipe-btn.mark { background:#E08E4A; }
+.swipe-btn.del { background:#D4645C; }
+
+/* Toast */
+.toast {
+  position:fixed; bottom:100px; left:50%; transform:translateX(-50%); z-index:999;
+  background:rgba(0,0,0,.8); color:#fff; padding:10px 20px; border-radius:20px; font-size:13px;
+  pointer-events:none; opacity:0; transition:opacity .3s ease;
+}
+.toast.show { opacity:1; }
+
+/* 更多菜单 */
+.more-menu-overlay {
+  position:fixed; top:0; left:0; right:0; bottom:0; z-index:300; display:none;
+}
+.more-menu-overlay.show { display:block; }
+.more-menu {
+  position:absolute; top:96px; right:16px; background:var(--bg-card); border-radius:12px;
+  box-shadow:0 4px 20px rgba(0,0,0,.15); overflow:hidden; z-index:301; min-width:160px;
+}
+.more-menu .menu-item {
+  padding:12px 16px; font-size:14px; color:var(--text-primary); cursor:pointer; display:flex; align-items:center; gap:8px;
+  border-bottom:1px solid var(--border);
+}
+.more-menu .menu-item:last-child { border-bottom:none; }
+.more-menu .menu-item:active { background:var(--bg-main); }
+.more-menu .menu-item.danger { color:#D4645C; }
+
+/* 确认对话框 */
+.confirm-overlay {
+  position:fixed; top:0; left:0; right:0; bottom:0; background:rgba(0,0,0,.45); z-index:400;
+  display:none; align-items:center; justify-content:center;
+}
+.confirm-overlay.show { display:flex; }
+.confirm-dialog {
+  width:280px; background:var(--bg-card); border-radius:16px; padding:24px; text-align:center;
+}
+.confirm-dialog .confirm-title { font-size:16px; font-weight:600; color:var(--text-primary); margin-bottom:8px; }
+.confirm-dialog .confirm-body { font-size:14px; color:var(--text-secondary); margin-bottom:20px; line-height:1.5; }
+.confirm-dialog .confirm-btns { display:flex; gap:10px; }
+.confirm-dialog .confirm-btns button {
+  flex:1; padding:10px; border-radius:12px; font-size:14px; font-weight:500; cursor:pointer; border:none;
+}
+.confirm-dialog .confirm-btns .btn-cancel { background:var(--bg-main); color:var(--text-secondary); }
+.confirm-dialog .confirm-btns .btn-confirm { background:var(--accent); color:#fff; }
+
+/* 对话卡片项目名标注 */
+.chat-project-name { font-size:12px; color:var(--accent); margin-top:2px; font-weight:500; }
+
+/* 空态 CTA 按钮 */
+.empty-cta {
+  margin-top:12px; padding:8px 20px; border-radius:16px; font-size:13px; font-weight:500; cursor:pointer;
+  background:var(--accent); color:#fff; border:none; transition:background .2s;
+}
+.empty-cta:hover { background:var(--accent-hover); }
+
+/* 底部Sheet */
+.bottom-sheet-overlay {
+  position:fixed; top:0; left:0; right:0; bottom:0; background:rgba(0,0,0,.35); z-index:250;
+  display:none; align-items:flex-end; justify-content:center;
+}
+.bottom-sheet-overlay.show { display:flex; }
+.bottom-sheet {
+  width:375px; background:var(--bg-card); border-radius:16px 16px 0 0; padding:24px 20px 20px;
+  animation:slideUp .25s ease; text-align:center;
+}
+.bottom-sheet .bs-title { font-size:16px; font-weight:600; color:var(--text-primary); margin-bottom:6px; }
+.bottom-sheet .bs-desc { font-size:13px; color:var(--text-tertiary); margin-bottom:18px; }
+.bottom-sheet .bs-btns { display:flex; gap:10px; }
+.bottom-sheet .bs-btns button {
+  flex:1; padding:12px; border-radius:12px; font-size:14px; font-weight:500; cursor:pointer; border:none;
+}
+.bottom-sheet .bs-btns .bs-primary { background:var(--accent); color:#fff; }
+.bottom-sheet .bs-btns .bs-secondary { background:var(--bg-main); color:var(--text-secondary); }
+
+/* 加载圈 */
+.spinner { width:18px; height:18px; border:2px solid var(--border); border-top-color:var(--accent); border-radius:50%; animation:spin .6s linear infinite; display:inline-block; vertical-align:middle; }
+@keyframes spin { to { transform:rotate(360deg); } }
+
+/* 对话搜索栏 */
+.chat-search-bar { padding:8px 12px; background:var(--bg-card); border-bottom:1px solid var(--border); display:flex; align-items:center; gap:8px; }
+.chat-search-bar svg { width:16px; height:16px; color:var(--text-tertiary); flex-shrink:0; }
+.chat-search-bar input {
+  flex:1; height:32px; border-radius:16px; border:1px solid var(--border);
+  padding:0 12px; font-size:13px; background:var(--bg-main); outline:none; color:var(--text-primary);
+}
+.chat-search-bar input:focus { border-color:var(--accent); }
+
+/* 空态图标（章节选择器） */
+.sel-empty { text-align:center; padding:32px 16px; color:var(--text-tertiary); font-size:13px; }
+
+</style>
+</head>
+<body>
+
+<div class="phone" id="phone">
+  <!-- 状态栏 — 电池线框风格 -->
+  <div class="status-bar">
+    <span class="time">9:41</span>
+    <span class="status-icons">
+      <svg width="16" height="12" viewBox="0 0 16 12"><rect x="0" y="0" width="16" height="12" rx="2" fill="none" stroke="#2D2A32" stroke-width="1.5"/><rect x="2" y="2" width="2.5" height="8" rx="0.8" fill="none" stroke="#2D2A32" stroke-width="1.2"/><rect x="5.5" y="2" width="2.5" height="8" rx="0.8" fill="none" stroke="#2D2A32" stroke-width="1.2"/><rect x="9" y="2" width="2.5" height="8" rx="0.8" fill="none" stroke="#2D2A32" stroke-width="1.2"/></svg>
+      <svg width="16" height="12" viewBox="0 0 16 12"><path d="M8 2 L14 10 L2 10 Z" fill="none" stroke="#2D2A32" stroke-width="1.5"/></svg>
+    </span>
+  </div>
+
+  <!-- ========== 页面：书架 ========== -->
+  <div class="page active" id="page-bookshelf">
+    <div class="navbar">
+      <div class="navbar-left"></div>
+      <span class="title">书架</span>
+      <div class="navbar-right">
+        <div class="btn" id="searchToggle" title="搜索">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="11" cy="11" r="8"/><line x1="21" y1="21" x2="16.65" y2="16.65"/></svg>
+        </div>
+        <div class="btn" title="新建">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><line x1="12" y1="5" x2="12" y2="19"/><line x1="5" y1="12" x2="19" y2="12"/></svg>
+        </div>
+      </div>
+    </div>
+    <div class="search-wrap" id="searchWrap">
+      <input type="text" id="searchBooks" placeholder="搜索作品...">
+    </div>
+    <div class="scroll-area" id="booksList"><div id="booksContainer"></div></div>
+  </div>
+
+  <!-- ========== 页面：对话 ========== -->
+  <div class="page" id="page-chats">
+    <div class="navbar"><div class="navbar-left"></div><span class="title">对话</span><div class="navbar-right"></div></div>
+    <div class="chat-search-bar" id="globalChatSearchBar">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="11" cy="11" r="8"/><line x1="21" y1="21" x2="16.65" y2="16.65"/></svg>
+      <input type="text" id="globalChatSearch" placeholder="搜索对话...">
+    </div>
+    <div class="scroll-area"><div class="chat-list" id="globalChats"></div></div>
+  </div>
+
+  <!-- ========== 页面：应用 ========== -->
+  <div class="page" id="page-apps">
+    <div class="navbar"><div class="navbar-left"></div><span class="title">应用</span><div class="navbar-right"></div></div>
+    <div class="scroll-area" id="appsContent"></div>
+  </div>
+
+  <!-- ========== 页面：项目详情 ========== -->
+  <div class="page" id="page-project">
+    <div class="navbar project-nav">
+      <div class="navbar-left">
+        <div class="btn" id="projectBack" title="返回">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="15,18 9,12 15,6"/></svg>
+        </div>
+      </div>
+      <span class="title" id="projectTitle">星辰之下</span>
+      <div class="navbar-right">
+        <div class="btn" id="importBtn" title="导入章节">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 15v4a2 2 0 01-2 2H5a2 2 0 01-2-2v-4"/><polyline points="7,10 12,15 17,10"/><line x1="12" y1="15" x2="12" y2="3"/></svg>
+        </div>
+        <div class="btn" title="更多">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="5" r="1.5" fill="currentColor"/><circle cx="12" cy="12" r="1.5" fill="currentColor"/><circle cx="12" cy="19" r="1.5" fill="currentColor"/></svg>
+        </div>
+      </div>
+    </div>
+    
+    <div class="breadcrumb" id="breadcrumbProject">
+      <span class="bc-node" data-nav="bookshelf">书架</span>
+      <span class="bc-sep">&gt;</span>
+      <span class="bc-current" id="bcProjectName">星辰之下</span>
+    </div>
+
+    <div class="subtab-nav" id="subtabNav">
+      <div class="subtab active" data-subtab="chapters">章节</div>
+      <div class="subtab" data-subtab="project-chats">对话</div>
+      <div class="subtab" data-subtab="materials">素材</div>
+    </div>
+    <div class="scroll-area" id="projectContent"></div>
+  </div>
+
+  <!-- ========== 页面：导入确认 ========== -->
+  <div class="page" id="page-import">
+    <div class="navbar">
+      <div class="navbar-left">
+        <div class="btn" id="importBack" title="返回">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="15,18 9,12 15,6"/></svg>
+        </div>
+      </div>
+      <span class="title">章节导入</span>
+      <div class="navbar-right"></div>
+    </div>
+    <div class="scroll-area" id="importContent"></div>
+    <div class="import-footer">
+      <button class="confirm-btn" id="confirmImport">确认导入 (487)</button>
+    </div>
+  </div>
+
+  <!-- ========== 页面：对话详情 ========== -->
+  <div class="page" id="page-chat-detail">
+    <div class="chat-detail-wrap">
+      <!-- 顶部导航 -->
+      <div class="navbar">
+        <div class="navbar-left">
+          <div class="btn" id="chatDetailBack" title="返回">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="15,18 9,12 15,6"/></svg>
+          </div>
+        </div>
+        <span class="title" id="chatDetailTitle">对话</span>
+        <div class="navbar-right">
+          <div class="btn" title="更多">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="5" r="1.5" fill="currentColor"/><circle cx="12" cy="12" r="1.5" fill="currentColor"/><circle cx="12" cy="19" r="1.5" fill="currentColor"/></svg>
+          </div>
+        </div>
+      </div>
+      <!-- 消息区域 -->
+      
+    <div class="breadcrumb" id="breadcrumbChatDetail" style="display:none">
+      <span class="bc-node" data-nav="bookshelf">书架</span>
+      <span class="bc-sep">&gt;</span>
+      <span class="bc-node" id="bcChatProject" data-target="project">星辰之下</span>
+      <span class="bc-sep">&gt;</span>
+      <span class="bc-current">对话</span>
+    </div>
+
+    <div class="breadcrumb" id="breadcrumbChatFromGlobal" style="display:none">
+      <span class="bc-node" data-nav="chats">对话</span>
+      <span class="bc-sep">&gt;</span>
+      <span class="bc-current" id="bcChatGlobalProject">星辰之下</span>
+    </div>
+
+      <div class="chat-msg-area" id="chatMsgArea"></div>
+      <!-- 底部输入栏 -->
+      <div class="chat-input-bar">
+        <div class="attach-btn" id="attachBtn">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><line x1="12" y1="5" x2="12" y2="19"/><line x1="5" y1="12" x2="19" y2="12"/></svg>
+        </div>
+        <div class="chat-input-wrap">
+          <input type="text" id="chatInput" placeholder="输入消息...">
+          <div class="at-btn" id="atBtn" title="引用章节">@</div>
+        </div>
+        <button class="send-btn" id="sendBtn">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><line x1="22" y1="2" x2="11" y2="13"/><polygon points="22,2 15,22 11,13 2,9"/></svg>
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <!-- 章节选择器遮罩 -->
+  <div class="chapter-selector-overlay" id="chapterSelectorOverlay">
+    <div class="chapter-selector-panel">
+      <div class="sel-header">
+        <span style="font-size:14px;font-weight:600;color:var(--text-primary);">选择章节</span>
+        <input type="text" id="chapterSelectorSearch" placeholder="搜索章节...">
+        <span class="sel-close" id="selClose">取消</span>
+      </div>
+      <div class="sel-list" id="chapterSelectorList"></div>
+    </div>
+  </div>
+
+  <!-- 底部导航 — 贴紧下边界，集成 Home Indicator -->
+  <div class="bottom-nav" id="mainNav">
+    <div class="tab active" data-page="bookshelf">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M4 19.5A2.5 2.5 0 016.5 17H20"/><path d="M6.5 2H20v20H6.5A2.5 2.5 0 014 19.5v-15A2.5 2.5 0 016.5 2z"/></svg>
+      <span>书架</span>
+    </div>
+    <div class="tab" data-page="chats">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 15a2 2 0 01-2 2H7l-4 4V5a2 2 0 012-2h14a2 2 0 012 2z"/></svg>
+      <span>对话</span>
+    </div>
+    <div class="tab" data-page="apps">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="3" width="7" height="7" rx="1.5"/><rect x="14" y="3" width="7" height="7" rx="1.5"/><rect x="3" y="14" width="7" height="7" rx="1.5"/><rect x="14" y="14" width="7" height="7" rx="1.5"/></svg>
+      <span>应用</span>
+    </div>
+    <div class="indicator-bar"></div>
+  </div>
+</div>
+
+<!-- 操作面板遮罩 -->
+<div class="action-sheet-overlay" id="actionSheet">
+  <div class="action-sheet">
+    <div class="sheet-title" id="sheetTitle">第一章·序章</div>
+    <div class="sheet-action" data-action="send">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 15a2 2 0 01-2 2H7l-4 4V5a2 2 0 012-2h14a2 2 0 012 2z"/></svg>
+      <span>发送到当前对话</span>
+    </div>
+    <div class="sheet-action" data-action="mark">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="20,6 9,17 4,12"/></svg>
+      <span>标记已诊断</span>
+    </div>
+    <div class="sheet-action danger" data-action="delete">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="3,6 5,6 21,6"/><path d="M19 6v14a2 2 0 01-2 2H7a2 2 0 01-2-2V6m3 0V4a2 2 0 012-2h4a2 2 0 012 2v2"/></svg>
+      <span>删除</span>
+    </div>
+    <div class="sheet-cancel" id="cancelSheet">取消</div>
+  </div>
+</div>
+
+<script>
+// ========== v2 新增数据 ==========
+
+const chapterContents = {
+  3: `雨下了一整夜。
+
+他站在窗前，看着雨水顺着玻璃滑落。外面的世界模糊成一片灰蒙蒙的影子，只有偶尔闪过的车灯勾勒出街道的轮廓。
+
+他缓缓地、慢慢地、一步一步地走向那扇门，每一步都像是在思考什么，又像是在犹豫，他不知道门后面是什么，也不敢确定自己是否准备好面对。
+
+电话响了。屏幕上是一个陌生的号码。他犹豫了一下，还是接了起来。对面没有人说话，只有淅淅沥沥的雨声——和窗外一样的雨声。
+
+"是谁？"他问。
+
+对方挂断了。`,
+  15: `"我懂了。"他说。
+
+"真的懂了。"他又说。
+
+"那我们走吧。"她最后说。
+
+门外的雨还在下，但他觉得心里有什么东西松动了。他看着她，她的眼睛里有光——不是反射的灯光，而是某种从深处透出来的东西。
+
+"你知道吗，"她忽然笑了，"你总是把最简单的事情想得太复杂。我们走吧。"`,
+  42: `他望向窗外，雨声淅沥。
+
+与此同时，她已经在另一座城市拨通了他的电话。
+
+电话铃声在空荡的房间里回响，像某种不安的预言。她等了很久，直到语音信箱开启。
+
+"是我。"她的声音很轻，"有些话，我觉得还是应该当面说。我知道你不想见我，但是我明天到你那边。"
+
+她挂断电话。窗外的城市灯火通明，但她只看到一片模糊的光晕。`
+};
+
+const diagnosisCards = [
+  { id:'diag1', severity:'red', name:'节奏拖沓', evidence:'他缓缓地、慢慢地、一步一步地走向那扇门，每一步都像是在思考什么，又像是在犹豫，他不知道门后面是什么，也不敢确定自己是否准备好面对。', suggestion:'连续使用"缓缓地、慢慢地、一步一步地"造成语义重复。建议压缩为"他走向那扇门，每一步都像在试探——门后是什么，他还没准备好面对。"，保留心理活动的同时加快节奏。', suggestedRewrite:'他走向那扇门。每一步都在试探——门后是什么？他还没准备好面对。', chapterId:3, linkedChapterIds:[3], paragraphIndex:2, status:'pending' },
+  { id:'diag2', severity:'orange', name:'对话标签单一', evidence:'"我懂了。"他说。"真的懂了。"他又说。"那我们走吧。"她最后说。', suggestion:'三句对话均使用"XX说"的标签结构，显得机械。建议部分对话去掉标签用动作替代，变化标签位置。', suggestedRewrite:'"我懂了。"他点头。"真的懂了。"她眼底泛起笑意，"那我们走吧。"', chapterId:15, linkedChapterIds:[15], paragraphIndex:0, status:'pending' },
+  { id:'diag3', severity:'gold', name:'视角跳跃', evidence:'他望向窗外，雨声淅沥。与此同时，她已经在另一座城市拨通了他的电话。', suggestion:'同一段落内从男主角视角突然跳到女主角，读者容易困惑。建议用空行或分隔符明确切换，或先通过男主的感知引出。', suggestedRewrite:`他望向窗外，雨声淅沥。
+
+手机震动。是她——从另一座城市打来的。他不知道该不该接。`, chapterId:42, linkedChapterIds:[42], paragraphIndex:0, status:'pending' }
+];
+
+// ========== 数据生成 ==========
+const titles1 = ['序章','初入江湖','夜雨','剑客行','风起长安','月下独酌','侠客行','桃花劫','乱世浮生','天涯明月','江湖路远','归去来兮','沧海一声笑','大漠孤烟','长河落日','英雄无泪','刀剑如梦','碧血丹心','一蓑烟雨','凌云志','虎啸龙吟','青云之上','山河故人','故剑情深','渭城朝雨','春风十里','霜冷长河','雪落无声','江南烟雨','铁马冰河'];
+const titles2 = ['旧梦','新篇','迷局','破晓','暗涌','流年','残影','归途','沉浮','征途','陌路','余晖','断章','余音','浮沉'];
+const titles = [...titles1, ...titles2];
+
+function randomTitle(i) {
+  const pool = i < titles.length ? titles : [...titles, ...Array.from({length:100},(_,k)=>`卷${k+1}`)];
+  return pool[i % pool.length];
+}
+function randomWC() { return Math.floor(Math.random()*4200)+800; }
+
+const chapters = [];
+const volumeNames = ['第一卷·初入江湖', '第二卷·风起云涌', '第三卷·乱世浮生'];
+let diagnosticCount = 0;
+for (let i = 1; i <= 487; i++) {
+  const isDiagnosed = diagnosticCount < 195 ? (Math.random() < 0.42) : false;
+  if (isDiagnosed) diagnosticCount++;
+  chapters.push({
+    id: i, title: `第${i}章·${randomTitle(i)}`,
+    wordCount: randomWC(), diagnosed: isDiagnosed,
+    volumeIdx: i <= 58 ? 0 : i <= 187 ? 1 : 2
+  });
+}
+
+const globalChats = [
+  { title:'关于星辰之下第三章的情节构思', preview:'关于第三章的转折的确有些突兀，我觉得可以从第三章后半部分...', date:'2026-07-09', tag:'进行中' },
+  { title:'帮我分析一下主角性格设定', preview:'根据你目前写出的章节，主角的性格呈现以下特点：坚韧、内敛...', date:'2026-07-08', tag:'已完成' },
+  { title:'这段打斗场景怎么写更精彩', preview:'打斗场景可以从三个层面来写：动作描写、心理描写、环境渲染...', date:'2026-07-06', tag:'已完成' }
+];
+
+const projectChats = [
+  { title:'帮我看看第45章的情节', preview:'第45章的情节推进有点慢，中间部分可以适当压缩...', date:'2026-07-07', chapter:'第45章' },
+  { title:'第128章的对话优化', preview:'这段对话可以考虑加入更多的潜台词，让读者自己去体会...', date:'2026-07-05', chapter:'第128章' }
+];
+
+const materials = [
+  { name:'世界观设定文档.docx', type:'文档', size:'2.3 MB', chapter:'第1章' },
+  { name:'人物关系图.png', type:'图片', size:'1.1 MB', chapter:'第3章' }
+];
+
+const books = [
+  { name:'星辰之下', type:'长篇小说 · 487章', color1:'#8A7A9E', color2:'#B8A8CC', hasDetail:true },
+  { name:'深海回响', type:'中篇小说 · 32章', color1:'#7A93AC', color2:'#A3B8CC', hasDetail:false },
+  { name:'夏日终曲', type:'短篇集 · 12章', color1:'#B8956E', color2:'#D4BFA6', hasDetail:false }
+];
+
+// ========== DOM引用 ==========
+const mainNav = document.getElementById('mainNav');
+const pages = {
+  bookshelf: document.getElementById('page-bookshelf'),
+  chats: document.getElementById('page-chats'),
+  apps: document.getElementById('page-apps'),
+  project: document.getElementById('page-project'),
+  import: document.getElementById('page-import')
+};
+const booksList = document.getElementById('booksList');
+const booksContainer = document.getElementById('booksContainer');
+const globalChatsEl = document.getElementById('globalChats');
+const appsContent = document.getElementById('appsContent');
+const projectContent = document.getElementById('projectContent');
+const importContent = document.getElementById('importContent');
+const projectTitle = document.getElementById('projectTitle');
+const searchWrap = document.getElementById('searchWrap');
+const searchBooks = document.getElementById('searchBooks');
+const actionSheet = document.getElementById('actionSheet');
+const sheetTitle = document.getElementById('sheetTitle');
+
+// ========== 对话详情引用 ==========
+const pagesWithChat = {...pages, 'chat-detail': document.getElementById('page-chat-detail')};
+const chatMsgArea = document.getElementById('chatMsgArea');
+const chatInput = document.getElementById('chatInput');
+const sendBtn = document.getElementById('sendBtn');
+const chatDetailTitle = document.getElementById('chatDetailTitle');
+let currentChatId = null;
+let previousPage = 'bookshelf';
+
+// ========== 对话模拟数据 ==========
+const chatDetailMessages = [
+  { type:'user', text:'月笙，帮我看看这段描写怎么样？', ref:null },
+  { type:'user-note', text:'[已发送第45章内容，共3,247字]', ref:{ chapter:'第45章·夜雨', words:'3,247' } },
+  { type:'system', text:'月笙正在分析…' },
+  { type:'ai-multi', items:[
+    { kind:'bubble', text:'我已经仔细阅读了这一段。整体氛围营造不错，但有三处可以优化：' },
+    { kind:'diagnostic', severity:'red', name:'节奏拖沓', evidence:'"他缓缓地、慢慢地、一步一步地走向那扇门，每一步都像是在思考什么，又像是在犹豫，他不知道门后面是什么，也不敢确定自己是否准备好面对。"',
+      suggestion:'连续使用"缓缓地、慢慢地、一步一步地"造成语义重复。建议压缩为"他走向那扇门，每一步都像在试探——门后是什么，他还没准备好面对。"，保留心理活动的同时加快节奏。' },
+    { kind:'diagnostic', severity:'orange', name:'对话标签单一', evidence:'"我懂了。"他说。"真的懂了。"他又说。"那我们走吧。"她最后说。',
+      suggestion:'三句对话均使用"XX说"的标签结构，显得机械。建议：①部分对话去掉标签用动作替代；②变化标签位置。如："我懂了。"他点头。"真的懂了。"她眼底泛起笑意，"那我们走吧。"' },
+    { kind:'diagnostic', severity:'gold', name:'视角跳跃', evidence:'他望向窗外，雨声淅沥。与此同时，她已经在另一座城市拨通了他的电话。',
+      suggestion:'同一段落内从男主角视角突然跳到女主角，读者容易困惑。建议用空行或分隔符明确切换，或先通过男主的感知引出（如电话铃声响起）。' },
+  ]},
+  { type:'ai', text:'这三个问题里，节奏拖沓是最影响阅读体验的。要不要我帮你把这一段重写一版？或者你先改一下，我再帮你看？' },
+  { type:'user', text:'先帮我把节奏拖沓的那段改一下吧，其他两个我自己来。' },
+  { type:'ai', text:'好的。我基于你原来的意思，保留心理层次，只做压缩和节奏优化：' },
+  { type:'ai', text:'他走向那扇门。每一步都在试探——门后是什么？他不知道。也许是一段新的人生，也许是旧梦的残影。他的手停在门把上，指尖冰凉。然后他推开了。' },
+  { type:'ai', text:'这样改完，从原来的 67 字压缩到 56 字，保留了"犹豫—试探—决断"的心理层次，但去掉了重复修饰。你看看感觉如何？' },
+  { type:'user', text:'好多了！比我原来的更有张力。另外我之前写的第128章对话也被你诊断过类似的问题，那次改完效果好多了。' },
+  { type:'training', text:'我注意到你在"对话标签多样化"这个维度上，最近 5 章的表现有波动。要不要来一次专项训练？', label:'训练建议' },
+  { type:'system', text:'今天 16:42' }
+];
+
+// ========== 修订历史（撤销支持） ==========
+const revisionHistory = {}; // { 'ch_ID': 'snapshotHTML' }
+
+// ========== 将 pages 替换为包含 chat-detail 的版本 ==========
+Object.assign(pages, {'chat-detail': pagesWithChat['chat-detail']});
+
+// ========== SVG图标 ==========
+const Icons = {
+  book: (c1,c2) => `<svg viewBox="0 0 24 24" fill="none"><rect x="4" y="2" width="16" height="20" rx="2" fill="${c1}"/><rect x="7" y="6" width="10" height="3" rx="1" fill="rgba(255,255,255,.7)"/><rect x="7" y="11" width="10" height="3" rx="1" fill="rgba(255,255,255,.5)"/><rect x="7" y="16" width="6" height="3" rx="1" fill="rgba(255,255,255,.4)"/></svg>`,
+  more: `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="5" r="1.5" fill="currentColor"/><circle cx="12" cy="12" r="1.5" fill="currentColor"/><circle cx="12" cy="19" r="1.5" fill="currentColor"/></svg>`,
+  empty: `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5"><rect x="3" y="3" width="18" height="18" rx="3"/><line x1="9" y1="9" x2="15" y2="15"/><line x1="15" y1="9" x2="9" y2="15"/></svg>`,
+  file: `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5"><path d="M14 2H6a2 2 0 00-2 2v16a2 2 0 002 2h12a2 2 0 002-2V8z"/><polyline points="14,2 14,8 20,8"/></svg>`,
+  image: `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5"><rect x="3" y="3" width="18" height="18" rx="2"/><circle cx="8.5" cy="8.5" r="1.5"/><polyline points="21,15 16,10 5,21"/></svg>`,
+  upload: `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 15v4a2 2 0 01-2 2H5a2 2 0 01-2-2v-4"/><polyline points="17,8 12,3 7,8"/><line x1="12" y1="3" x2="12" y2="15"/></svg>`,
+  chat: `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5"><path d="M21 15a2 2 0 01-2 2H7l-4 4V5a2 2 0 012-2h14a2 2 0 012 2z"/></svg>`,
+  check: `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><polyline points="20,6 9,17 4,12"/></svg>`,
+};
+
+// ========== 渲染书架 ==========
+function renderBooks(filter='') {
+  const filtered = books.filter(b => b.name.includes(filter) || b.type.includes(filter));
+  
+  if (books.length === 0) {
+    booksContainer.innerHTML = `<div class="empty-state">
+      <svg width="64" height="64" viewBox="0 0 24 24" fill="none" stroke="#BDBDBD" stroke-width="1.2"><rect x="3" y="3" width="18" height="18" rx="3"/><line x1="9" y1="9" x2="15" y2="15"/><line x1="15" y1="9" x2="9" y2="15"/></svg>
+      <div class="empty-text" style="margin-top:12px">还没有作品，创建你的第一部小说</div>
+      <button class="empty-cta" onclick="alert('新建作品（模拟）')">新建作品</button>
+    </div>`;
+    return;
+  }
+  
+  if (filter && filtered.length === 0) {
+    booksContainer.innerHTML = `<div class="empty-state">
+      <svg width="64" height="64" viewBox="0 0 24 24" fill="none" stroke="#BDBDBD" stroke-width="1.2"><circle cx="11" cy="11" r="8"/><line x1="21" y1="21" x2="16.65" y2="16.65"/></svg>
+      <div class="empty-text" style="margin-top:12px">未找到匹配的作品，试试其他关键词</div>
+      <button class="empty-cta" onclick="document.getElementById('searchBooks').value='';renderBooks();searchWrap.classList.remove('open');">清除搜索</button>
+    </div>`;
+    return;
+  }
+  
+  booksContainer.innerHTML = filtered.map(b => `
+    <div class="book-card" data-name="${b.name}">
+      <div class="book-icon" style="background:linear-gradient(135deg,${b.color1},${b.color2})">
+        ${Icons.book(b.color1,b.color2)}
+      </div>
+      <div class="book-info">
+        <div class="book-name">${b.name}</div>
+        <div class="book-type">${b.type}</div>
+      </div>
+      <div class="more-btn">${Icons.more}</div>
+    </div>
+  `).join('');
+  booksContainer.querySelectorAll('.book-card').forEach(card => {
+    card.addEventListener('click', function() {
+      if (this.dataset.name === '星辰之下') openProject(this.dataset.name);
+      else alert(`「${this.dataset.name}」详情页暂未开发`);
+    });
+  });
+}
+
+// ========== 渲染全局对话 ==========
+let globalChatFilter = '';
+function renderGlobalChats(filter) {
+  if (filter !== undefined) globalChatFilter = filter;
+  const f = globalChatFilter.toLowerCase();
+  const filteredChats = globalChats.filter(c => 
+    !f || c.title.toLowerCase().includes(f) || c.preview.toLowerCase().includes(f)
+  );
+  
+  if (globalChats.length === 0) {
+    globalChatsEl.innerHTML = `<div class="empty-state">
+      <svg width="64" height="64" viewBox="0 0 24 24" fill="none" stroke="#BDBDBD" stroke-width="1.2"><path d="M21 15a2 2 0 01-2 2H7l-4 4V5a2 2 0 012-2h14a2 2 0 012 2z"/><line x1="9" y1="10" x2="15" y2="10"/><line x1="9" y1="13" x2="12" y2="13"/></svg>
+      <div class="empty-text" style="margin-top:12px">还没有活跃对话</div>
+      <button class="empty-cta" onclick="showPage('bookshelf')">打开作品</button>
+    </div>`;
+    return;
+  }
+  
+  if (f && filteredChats.length === 0) {
+    globalChatsEl.innerHTML = `<div class="empty-state">
+      <svg width="64" height="64" viewBox="0 0 24 24" fill="none" stroke="#BDBDBD" stroke-width="1.2"><circle cx="11" cy="11" r="8"/><line x1="21" y1="21" x2="16.65" y2="16.65"/></svg>
+      <div class="empty-text" style="margin-top:12px">未找到相关对话</div>
+    </div>`;
+    return;
+  }
+  
+  globalChatsEl.innerHTML = filteredChats.map(c => `
+    <div class="chat-card" data-chat-title="${c.title}">
+      <div class="chat-title">${c.title}</div>
+      <div class="chat-project-name">《星辰之下》</div>
+      <div class="chat-preview">${c.preview}</div>
+      <div class="chat-meta">
+        <span class="chat-date">${c.date}</span>
+        <span class="chat-tag ${c.tag==='进行中'?'draft':'done'}">${c.tag}</span>
+      </div>
+    </div>
+  `).join('');
+  globalChatsEl.querySelectorAll('.chat-card').forEach(card => {
+    card.addEventListener('click', function() {
+      previousPage = 'chats';
+      openChatDetail(this.dataset.chatTitle);
+    });
+  });
+}
+
+// ========== 渲染应用 ==========
+function renderApps() {
+  appsContent.innerHTML = `
+    <div class="report-card">
+      <div class="report-stat">
+        <div class="stat-num">12.8<span style="font-size:14px;font-weight:400">万字</span></div>
+        <div class="stat-label">累计创作</div>
+      </div>
+      <div class="report-stat">
+        <div class="stat-num blue">487</div>
+        <div class="stat-label">总章节数</div>
+      </div>
+      <div class="report-stat">
+        <div class="stat-num gold">23</div>
+        <div class="stat-label">诊断次数</div>
+      </div>
+    </div>
+    <div style="padding:16px 16px 4px;font-size:13px;color:var(--text-tertiary);font-weight:500;">工具箱</div>
+    <div class="tool-item">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5"><path d="M14 2H6a2 2 0 00-2 2v16a2 2 0 002 2h12a2 2 0 002-2V8z"/><polyline points="14,2 14,8 20,8"/><line x1="16" y1="13" x2="8" y2="13"/><line x1="16" y1="17" x2="8" y2="17"/></svg>
+      <span class="tool-name">写作诊断</span>
+      <span class="tool-arrow"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="9,18 15,12 9,6"/></svg></span>
+    </div>
+    <div class="tool-item">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5"><rect x="3" y="3" width="18" height="18" rx="2"/><circle cx="12" cy="12" r="3"/><line x1="12" y1="1" x2="12" y2="3"/><line x1="12" y1="21" x2="12" y2="23"/></svg>
+      <span class="tool-name">智能续写</span>
+      <span class="tool-arrow"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="9,18 15,12 9,6"/></svg></span>
+    </div>
+    <div class="tool-item">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5"><path d="M2 3h6a4 4 0 014 4v14a3 3 0 00-3-3H2z"/><path d="M22 3h-6a4 4 0 00-4 4v14a3 3 0 013-3h7z"/></svg>
+      <span class="tool-name">大纲规划</span>
+      <span class="tool-arrow"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="9,18 15,12 9,6"/></svg></span>
+    </div>
+  `;
+}
+
+// ========== 渲染项目详情 ==========
+let currentChapterFilter = 'all';
+let currentChapterSearch = '';
+
+function renderProjectContent() {
+  const subtab = document.querySelector('#subtabNav .subtab.active');
+  const st = subtab ? subtab.dataset.subtab : 'chapters';
+  if (st === 'chapters') renderChapters();
+  else if (st === 'project-chats') renderProjectChats();
+  else renderMaterials();
+}
+
+function renderChapters() {
+  const volumes = [
+    { name:volumeNames[0], range:'1-58', chs:chapters.slice(0,58) },
+    { name:volumeNames[1], range:'59-187', chs:chapters.slice(58,187) },
+    { name:volumeNames[2], range:'188-487', chs:chapters.slice(187) }
+  ];
+
+  projectContent.innerHTML = `
+    <div class="filter-bar">
+      <button class="filter-btn ${currentChapterFilter==='all'?'active':''}" data-filter="all">全部</button>
+      <button class="filter-btn ${currentChapterFilter==='undiagnosed'?'active':''}" data-filter="undiagnosed">未诊断</button>
+      <button class="filter-btn ${currentChapterFilter==='diagnosed'?'active':''}" data-filter="diagnosed">已诊断</button>
+      <span style="flex:1"></span>
+      <div class="filter-row">
+        <input type="text" class="filter-input ${currentChapterSearch?'show':''}" id="chapterSearchInput" placeholder="搜索章节..." value="${currentChapterSearch}">
+        <div class="filter-search" id="chapterSearchBtn">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" width="16" height="16"><circle cx="11" cy="11" r="8"/><line x1="21" y1="21" x2="16.65" y2="16.65"/></svg>
+        </div>
+      </div>
+    </div>
+    ${volumes.map((v,vi) => `
+      <div class="volume-group">
+        <div class="volume-header" data-volume="${vi}">
+          <svg class="expand-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" width="20" height="20"><polyline points="6,9 12,15 18,9"/></svg>
+          <span class="volume-title">${v.name}</span>
+          <span class="volume-range">${v.range}</span>
+        </div>
+        <div class="volume-chapters" id="volumeChapters${vi}" style="max-height:${v.chs.length * 56 + 100}px">
+          ${v.chs.map(ch => chapterItemHTML(ch)).join('')}
+        </div>
+      </div>
+    `).join('')}
+  `;
+
+  applyChapterFilter();
+
+  projectContent.querySelectorAll('.filter-btn').forEach(btn => {
+    btn.addEventListener('click', function(){ currentChapterFilter=this.dataset.filter; renderChapters(); });
+  });
+
+  const searchBtn = projectContent.querySelector('#chapterSearchBtn');
+  const searchInput = projectContent.querySelector('#chapterSearchInput');
+  if (searchBtn && searchInput) {
+    searchBtn.addEventListener('click', ()=>{
+      if (searchInput.classList.contains('show')) { currentChapterSearch=''; searchInput.classList.remove('show'); searchInput.value=''; applyChapterFilter(); }
+      else { searchInput.classList.add('show'); searchInput.focus(); }
+    });
+    searchInput.addEventListener('input', function(){ currentChapterSearch=this.value; applyChapterFilter(); });
+  }
+
+  projectContent.querySelectorAll('.volume-header').forEach(h => {
+    h.addEventListener('click', function(){
+      this.classList.toggle('collapsed');
+      document.getElementById('volumeChapters'+this.dataset.volume).classList.toggle('collapsed');
+    });
+  });
+
+  // 章节项点击 - 展开/收起编辑器
+  projectContent.querySelectorAll('.chapter-item').forEach(item => {
+    item.addEventListener('click', function(e) {
+      // 如果点击的是按钮内部不放行
+      const wrap = this.parentElement;
+      const chId = parseInt(wrap.dataset.chapterId);
+      const panel = document.getElementById('editorPanel' + chId);
+      
+      // 手风琴：关闭其他
+      projectContent.querySelectorAll('.editor-panel.expanded').forEach(p => {
+        if (p !== panel) p.classList.remove('expanded');
+      });
+      
+      const wasExpanded = panel.classList.contains('expanded');
+      panel.classList.toggle('expanded');
+      
+      if (!wasExpanded) {
+        // 展开时更新诊断标签
+        updateDiagBadge(chId);
+        // 初始化字数统计
+        updateEditorWC(chId);
+        // 滚动到编辑器
+        setTimeout(() => panel.scrollIntoView({behavior:'smooth',block:'nearest'}), 100);
+      }
+    });
+  });
+
+  // 编辑器工具栏按钮
+  projectContent.querySelectorAll('.et-btn').forEach(btn => {
+    btn.addEventListener('click', function(e) {
+      e.stopPropagation();
+      const chId = parseInt(this.dataset.ch);
+      if (this.dataset.action === 'undo') {
+        // 撤销：恢复为保存时的快照
+        const area = document.getElementById('editorText' + chId);
+        if (!area) return;
+        const snap = revisionHistory['ch_' + chId];
+        if (snap !== undefined) {
+          area.innerHTML = snap;
+          revisionHistory['ch_' + chId] = undefined;
+          updateEditorWC(chId);
+          showToast('已撤销修改');
+        } else {
+          showToast('没有可撤销的修改');
+        }
+      } else if (this.dataset.action === 'save') {
+        saveChapterContent(chId);
+      } else if (this.dataset.action === 'sendDiag') {
+        sendToDiagnosis(chId);
+      }
+    });
+  });
+
+  // 编辑器文本区域 - 实时字数统计
+  projectContent.querySelectorAll('.editor-textarea').forEach(area => {
+    area.addEventListener('input', function() {
+      const chId = parseInt(this.id.replace('editorText',''));
+      updateEditorWC(chId);
+    });
+  });
+
+  // 左滑操作
+  projectContent.querySelectorAll('.chapter-item-wrap').forEach(wrap => {
+    let startX = 0, startY = 0, swiped = false;
+    const item = wrap.querySelector('.chapter-item');
+    
+    item.addEventListener('touchstart', function(e) {
+      startX = e.touches[0].clientX;
+      startY = e.touches[0].clientY;
+      swiped = false;
+    }, {passive:true});
+    
+    item.addEventListener('touchmove', function(e) {
+      const dx = e.touches[0].clientX - startX;
+      const dy = e.touches[0].clientY - startY;
+      if (Math.abs(dx) > Math.abs(dy) && dx < -30) {
+        swiped = true;
+      }
+    }, {passive:true});
+    
+    item.addEventListener('touchend', function() {
+      if (swiped) {
+        wrap.classList.add('swiped');
+        // 同时关闭其他已展开的
+        projectContent.querySelectorAll('.chapter-item-wrap.swiped').forEach(w => {
+          if (w !== wrap) w.classList.remove('swiped');
+        });
+      }
+    });
+    
+    // 点击空白区域收起
+    document.addEventListener('click', function(e) {
+      if (!wrap.contains(e.target)) {
+        wrap.classList.remove('swiped');
+      }
+    });
+    
+    // 左滑按钮点击
+    wrap.querySelectorAll('.swipe-btn').forEach(btn => {
+      btn.addEventListener('click', function(e) {
+        e.stopPropagation();
+        const chId = parseInt(wrap.dataset.chapterId);
+        const ch = chapters[chId - 1];
+        if (this.dataset.action === 'diagnose') {
+          sendToDiagnosis(chId);
+        } else if (this.dataset.action === 'mark') {
+          ch.diagnosed = !ch.diagnosed;
+          renderChapters();
+          showToast(ch.diagnosed ? '已标记为已诊断' : '已取消诊断标记');
+        } else if (this.dataset.action === 'delete') {
+          showConfirm('删除章节', '确认删除「' + ch.title + '」？', function() {
+            chapters.splice(chId - 1, 1);
+            chapters.forEach((c,i) => c.id = i + 1);
+            renderChapters();
+            showToast('已删除');
+          });
+        }
+        wrap.classList.remove('swiped');
+      });
+    });
+  });
+}
+
+function chapterItemHTML(ch) {
+  const hasContent = chapterContents[ch.id] !== undefined;
+  return `
+    <div class="chapter-item-wrap" data-chapter-id="${ch.id}">
+      <div class="chapter-item" style="display:flex">
+        <div class="chapter-num${ch.diagnosed?' diagnosed':''}">${ch.diagnosed ? Icons.check : ch.id}</div>
+        <div class="chapter-info">
+          <div class="chapter-title">${ch.title}</div>
+          <div class="chapter-wordcount">${ch.wordCount.toLocaleString()} 字${hasContent ? ' · 有原文' : ''}</div>
+        </div>
+        <span class="chapter-status ${ch.diagnosed?'diagnosed':'draft'}">${ch.diagnosed?'已诊断':'草稿'}</span>
+      </div>
+      <div class="chapter-swipe-actions">
+        <div class="swipe-btn diagnose" data-action="diagnose">诊断</div>
+        <div class="swipe-btn mark" data-action="mark">标记</div>
+        <div class="swipe-btn del" data-action="delete">删除</div>
+      </div>
+      <div class="editor-panel" id="editorPanel${ch.id}">
+        <div class="editor-inner">
+          <div class="editor-topbar">
+            <span class="editor-chapter-title">${ch.title}</span>
+            <span id="diagBadge${ch.id}"></span>
+          </div>
+          <div class="editor-textarea" id="editorText${ch.id}" contenteditable="true">
+            ${hasContent ? '<p>' + chapterContents[ch.id].replace(/\n/g, '</p><p>') + '</p>' : '<span class="editor-placeholder">（该章节暂无示例文本，请在此处粘贴或撰写内容）</span>'}
+          </div>
+          <div class="editor-toolbar">
+            <div class="et-left">
+              <button class="et-btn" data-action="undo" data-ch="${ch.id}">撤销</button>
+              <button class="et-btn" data-action="save" data-ch="${ch.id}">保存</button>
+              <button class="et-btn primary" data-action="sendDiag" data-ch="${ch.id}">发送到月笙诊断</button>
+            </div>
+            <div class="et-right" id="editorWC${ch.id}">${ch.wordCount.toLocaleString()} 字</div>
+          </div>
+        </div>
+      </div>
+    </div>
+  `;
+}
+
+function applyChapterFilter() {
+  const searchLower = currentChapterSearch.toLowerCase();
+  let visibleCount = 0;
+  projectContent.querySelectorAll('.chapter-item-wrap').forEach(wrap => {
+    const chId = parseInt(wrap.dataset.chapterId);
+    const ch = chapters[chId - 1];
+    let show = true;
+    if (currentChapterFilter === 'diagnosed') show = ch.diagnosed;
+    else if (currentChapterFilter === 'undiagnosed') show = !ch.diagnosed;
+    if (show && searchLower) show = ch.title.toLowerCase().includes(searchLower);
+    wrap.style.display = show ? '' : 'none';
+    if (show) visibleCount++;
+  });
+  
+  // 如果全无可见项，显示筛选空态
+  const existingEmpty = projectContent.querySelector('.chapter-filter-empty');
+  if (visibleCount === 0 && !existingEmpty) {
+    const volGroups = projectContent.querySelectorAll('.volume-group');
+    const lastVol = volGroups[volGroups.length - 1];
+    if (lastVol) {
+      const emptyDiv = document.createElement('div');
+      emptyDiv.className = 'chapter-filter-empty';
+      emptyDiv.innerHTML = `<div class="empty-state">
+        <svg width="64" height="64" viewBox="0 0 24 24" fill="none" stroke="#BDBDBD" stroke-width="1.2"><circle cx="11" cy="11" r="8"/><line x1="21" y1="21" x2="16.65" y2="16.65"/></svg>
+        <div class="empty-text" style="margin-top:12px">筛选条件下没有找到章节</div>
+        <button class="empty-cta" onclick="currentChapterFilter='all';currentChapterSearch='';renderChapters();">清除筛选</button>
+      </div>`;
+      lastVol.after(emptyDiv);
+    }
+  } else if (visibleCount > 0 && existingEmpty) {
+    existingEmpty.remove();
+  }
+}
+
+function renderProjectChats() {
+  if (projectChats.length === 0) {
+    projectContent.innerHTML = `<div class="empty-state">
+      <svg width="64" height="64" viewBox="0 0 24 24" fill="none" stroke="#BDBDBD" stroke-width="1.2"><path d="M21 15a2 2 0 01-2 2H7l-4 4V5a2 2 0 012-2h14a2 2 0 012 2z"/><line x1="9" y1="10" x2="15" y2="10"/><line x1="9" y1="13" x2="12" y2="13"/></svg>
+      <div class="empty-text" style="margin-top:12px">还没有诊断记录</div>
+      <div style="font-size:12px;color:var(--text-tertiary);margin-top:4px">选择章节发送给月笙</div>
+    </div>`;
+    return;
+  }
+  projectContent.innerHTML = `
+    <div class="chat-search-bar">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="11" cy="11" r="8"/><line x1="21" y1="21" x2="16.65" y2="16.65"/></svg>
+      <input type="text" id="projectChatSearch" placeholder="搜索对话...">
+    </div>
+    <div class="chat-list" id="projectChatList">${projectChats.map(c => `
+    <div class="chat-card" data-chat-title="${c.title}">
+      <div class="chat-title">${c.title}</div>
+      <div class="chat-preview">${c.preview}</div>
+      <div class="chat-meta"><span class="chat-date">${c.date}</span><span class="chapter-tag">${c.chapter}</span></div>
+    </div>
+  `).join('')}</div>`;
+  
+  // 搜索过滤
+  const searchInput = document.getElementById('projectChatSearch');
+  const chatList = document.getElementById('projectChatList');
+  if (searchInput && chatList) {
+    searchInput.addEventListener('input', function() {
+      const q = this.value.toLowerCase();
+      const cards = chatList.querySelectorAll('.chat-card');
+      let visible = 0;
+      cards.forEach(card => {
+        const title = (card.querySelector('.chat-title')?.textContent || '').toLowerCase();
+        const preview = (card.querySelector('.chat-preview')?.textContent || '').toLowerCase();
+        const chapter = (card.querySelector('.chapter-tag')?.textContent || '').toLowerCase();
+        const match = !q || title.includes(q) || preview.includes(q) || chapter.includes(q);
+        card.style.display = match ? '' : 'none';
+        if (match) visible++;
+      });
+      // 无匹配空态
+      let emptyEl = chatList.querySelector('.empty-state');
+      if (visible === 0 && q) {
+        if (!emptyEl) {
+          emptyEl = document.createElement('div');
+          emptyEl.className = 'empty-state';
+          emptyEl.innerHTML = `<svg width="64" height="64" viewBox="0 0 24 24" fill="none" stroke="#BDBDBD" stroke-width="1.2"><circle cx="11" cy="11" r="8"/><line x1="21" y1="21" x2="16.65" y2="16.65"/></svg>
+            <div class="empty-text" style="margin-top:12px">未找到相关对话</div>`;
+          chatList.appendChild(emptyEl);
+        }
+        emptyEl.style.display = '';
+      } else if (emptyEl) {
+        emptyEl.style.display = 'none';
+      }
+    });
+  }
+  
+  projectContent.querySelectorAll('.chat-card').forEach(card => {
+    card.addEventListener('click', function() {
+      previousPage = 'project';
+      openChatDetail(this.dataset.chatTitle);
+    });
+  });
+}
+
+function renderMaterials() {
+  projectContent.innerHTML = `
+    <div class="tool-item" style="margin-top:0">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" width="22" height="22"><line x1="12" y1="5" x2="12" y2="19"/><line x1="5" y1="12" x2="19" y2="12"/></svg>
+      <span class="tool-name" style="color:var(--accent);font-weight:500;">上传新素材</span>
+    </div>
+    ${materials.length === 0 ? `<div class="empty-state">
+      <svg width="64" height="64" viewBox="0 0 24 24" fill="none" stroke="#BDBDBD" stroke-width="1.2"><rect x="3" y="3" width="18" height="18" rx="2"/><line x1="12" y1="8" x2="12" y2="16"/><line x1="8" y1="12" x2="16" y2="12"/></svg>
+      <div class="empty-text" style="margin-top:12px">还没有素材，上传写作资料</div>
+      <button class="empty-cta" onclick="alert('上传素材（模拟）')">上传素材</button>
+    </div>` : materials.map(m => `
+      <div class="material-item">
+        <div class="material-icon">${m.type==='文档'?Icons.file:Icons.image}</div>
+        <div class="material-info"><div class="mat-name">${m.name}</div><div class="mat-meta">${m.type} · ${m.size} · 关联 ${m.chapter}</div></div>
+      </div>
+    `).join('')}
+  `;
+}
+
+// ========== 渲染导入确认 ==========
+function renderImport() {
+  const displayChapters = chapters.slice(0, 30);
+  importContent.innerHTML = `
+    <div class="import-header">
+      <div class="import-count">487</div>
+      <div class="import-sub">已识别 487 章 · 当前展示前 30 章</div>
+    </div>
+    <div class="import-toolbar">
+      <button class="tool-btn" id="selectAll">全选</button>
+      
+      <button class="tool-btn" id="mergeSelected">合并选中</button>
+      <button class="tool-btn" id="splitChapters">拆分</button>
+    </div>
+    ${displayChapters.map(ch => `
+      <div class="import-item">
+        <input type="checkbox" checked class="import-check">
+        <span class="chap-num">${ch.id}</span>
+        <input type="text" class="chap-title-input" value="${ch.title}">
+        <span class="chap-wc">${ch.wordCount.toLocaleString()}字</span>
+      </div>
+    `).join('')}
+    <div style="text-align:center;padding:12px;color:var(--text-tertiary);font-size:12px">以上为前 30 章预览，共 487 章待导入</div>
+  `;
+
+  document.getElementById('selectAll').addEventListener('click', ()=>{ importContent.querySelectorAll('.import-check').forEach(cb=>cb.checked=true); updateImportCount(); });
+  
+  document.getElementById('mergeSelected').addEventListener('click', ()=>alert('合并选中章节功能（模拟）'));
+  document.getElementById('splitChapters').addEventListener('click', ()=>alert('拆分章节功能（模拟）'));
+  importContent.querySelectorAll('.import-check').forEach(cb=>cb.addEventListener('change',updateImportCount));
+  updateImportCount();
+}
+
+function updateImportCount() {
+  const checked = importContent.querySelectorAll('.import-check:checked');
+  document.getElementById('confirmImport').textContent = `确认导入 (${checked.length})`;
+}
+
+// ========== 渲染对话详情 ==========
+function renderChatDetail() {
+  const msgs = chatDetailMessages;
+  let html = '';
+
+  // 欢迎引导区
+  html += `
+    <div class="welcome-block">
+      <div class="welcome-avatar">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5"><circle cx="12" cy="8" r="4"/><path d="M4 20c0-4 4-7 8-7s8 3 8 7"/></svg>
+      </div>
+      <div class="welcome-greeting">你好，我是月笙</div>
+      <div class="welcome-sub">你的专属写作教练，随时帮你诊断和优化文字</div>
+      <div class="quick-chips">
+        <span class="quick-chip" data-text="帮我看看这段描写">帮我看看这段描写</span>
+        <span class="quick-chip" data-text="分析人物对话">分析人物对话</span>
+        <span class="quick-chip" data-text="检查情节节奏">检查情节节奏</span>
+      </div>
+    </div>
+  `;
+
+  // 消息列表
+  msgs.forEach((msg, idx) => {
+    if (msg.type === 'system') {
+      html += `<div class="msg-row system"><div class="msg-bubble">${msg.text}</div></div>`;
+    } else if (msg.type === 'user') {
+      let refHTML = '';
+      if (msg.ref) {
+        refHTML = `
+          <div class="chapter-ref-card">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M4 19.5A2.5 2.5 0 016.5 17H20"/><path d="M6.5 2H20v20H6.5A2.5 2.5 0 014 19.5v-15A2.5 2.5 0 016.5 2z"/></svg>
+            <div class="ref-info"><div class="ref-title">@${msg.ref.chapter}</div><div class="ref-meta">${msg.ref.words} 字</div></div>
+          </div>`;
+      }
+      html += `<div class="msg-row user"><div class="msg-bubble">${msg.text}${refHTML}</div></div>`;
+    } else if (msg.type === 'user-note') {
+      html += `<div class="msg-row user"><div class="msg-bubble" style="font-size:12px;opacity:.85">${msg.text}${msg.ref ? `
+        <div class="chapter-ref-card" style="margin-top:4px">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M4 19.5A2.5 2.5 0 016.5 17H20"/><path d="M6.5 2H20v20H6.5A2.5 2.5 0 014 19.5v-15A2.5 2.5 0 016.5 2z"/></svg>
+          <div class="ref-info"><div class="ref-title">@${msg.ref.chapter}</div><div class="ref-meta">${msg.ref.words} 字</div></div>
+        </div>`:''}</div></div>`;
+    } else if (msg.type === 'ai') {
+      html += `<div class="msg-row ai"><div class="msg-bubble">${msg.text}</div></div>`;
+    } else if (msg.type === 'ai-multi') {
+      msg.items.forEach(item => {
+        if (item.kind === 'bubble') {
+          html += `<div class="msg-row ai"><div class="msg-bubble">${item.text}</div></div>`;
+        } else if (item.kind === 'diagnostic') {
+          // 查找对应诊断数据
+          const diagData = findDiagData(item.name);
+          const statusClass = diagData ? diagData.status : 'pending';
+          const statusMap = { pending:'未应用', applied:'已应用', ignored:'已忽略' };
+          const statusText = statusMap[statusClass] || '未应用';
+          const isActionable = statusClass === 'pending';
+          html += `
+            <div class="msg-row ai">
+              <div class="diagnostic-card diag-card-v2" style="max-width:92%" data-diag-id="${diagData ? diagData.id : ''}">
+                <div class="diag-severity ${item.severity}"></div>
+                <div class="diag-body">
+                  <div class="diag-status ${statusClass}"><span class="status-dot"></span>${statusText}</div>
+                  <div class="diag-name">${item.name}</div>
+                  <div class="diag-evidence">${item.evidence}</div>
+                  <div class="diag-suggestion"><span class="sug-label">改进建议</span>${item.suggestion}</div>
+                  <div class="diag-actions">
+                    <button class="diag-btn view-original" data-chapter="${diagData ? diagData.chapterId : ''}" data-para="${diagData ? diagData.paragraphIndex : ''}">查看原文</button>
+                    ${isActionable ? `<button class="diag-btn ignore" data-diag-id="${diagData ? diagData.id : ''}">忽略</button>` : ''}
+                    <button class="diag-btn apply ${statusClass==='applied'?'applied-done': statusClass==='ignored'?'applied-done':''}" data-diag-id="${diagData ? diagData.id : ''}">${statusClass==='applied' ? '已应用' : statusClass==='ignored' ? '已忽略' : '应用此改写'}</button>
+                  </div>
+                </div>
+              </div>
+            </div>`;
+        }
+      });
+    } else if (msg.type === 'training') {
+      html += `
+        <div class="msg-row ai">
+          <div class="training-card" style="max-width:92%">
+            <span class="training-tag">${msg.label}</span>
+            <div class="training-body">
+              <div class="training-text">${msg.text}</div>
+              <button class="training-btn">开始训练</button>
+            </div>
+          </div>
+        </div>`;
+    }
+  });
+
+  chatMsgArea.innerHTML = html;
+
+  // 快捷提问 chip 点击
+  chatMsgArea.querySelectorAll('.quick-chip').forEach(chip => {
+    chip.addEventListener('click', function() {
+      chatInput.value = this.dataset.text;
+      chatInput.focus();
+      updateSendBtn();
+    });
+  });
+
+  // 训练按钮点击
+  chatMsgArea.querySelectorAll('.training-btn').forEach(btn => {
+    btn.addEventListener('click', () => alert('训练模块（模拟）'));
+  });
+
+  // 章节引用卡片点击 - 跳转到项目详情章节Tab
+  chatMsgArea.querySelectorAll('.chapter-ref-card').forEach(card => {
+    card.addEventListener('click', () => {
+      navigateToChapter(45, -1);
+    });
+  });
+
+  // 诊断卡片"查看原文"按钮
+  chatMsgArea.querySelectorAll('.diag-btn.view-original').forEach(btn => {
+    btn.addEventListener('click', function(e) {
+      e.stopPropagation();
+      const chapterId = parseInt(this.dataset.chapter);
+      const paraIdx = parseInt(this.dataset.para);
+      navigateToChapter(chapterId, paraIdx);
+    });
+  });
+
+  // 诊断卡片"应用此改写"按钮
+  chatMsgArea.querySelectorAll('.diag-btn.apply').forEach(btn => {
+    btn.addEventListener('click', function(e) {
+      e.stopPropagation();
+      if (this.classList.contains('applied-done')) return;
+      const diagId = this.dataset.diagId;
+      const diag = diagnosisCards.find(d => d.id === diagId);
+      if (!diag) return;
+      showConfirm('应用改写', `将用改写文本替换第 ${diag.chapterId} 章对应段落，可撤销。`, function() {
+        // 应用改写
+        const ch = chapters[diag.chapterId - 1];
+        if (chapterContents[diag.chapterId]) {
+          const paras = chapterContents[diag.chapterId].split('\n\n');
+          if (paras[diag.paragraphIndex] !== undefined) {
+            paras[diag.paragraphIndex] = diag.suggestedRewrite;
+            chapterContents[diag.chapterId] = paras.join('\n\n');
+          }
+        }
+        diag.status = 'applied';
+        showToast(`改写已应用到第 ${diag.chapterId} 章`);
+        // 刷新诊断卡片显示
+        renderChatDetail();
+      });
+    });
+  });
+
+  // 诊断卡片"忽略"按钮
+  chatMsgArea.querySelectorAll('.diag-btn.ignore').forEach(btn => {
+    btn.addEventListener('click', function(e) {
+      e.stopPropagation();
+      const diagId = this.dataset.diagId;
+      const diag = diagnosisCards.find(d => d.id === diagId);
+      if (!diag) return;
+      diag.status = 'ignored';
+      updateDiagBadge(diag.chapterId);
+      showToast('已忽略该诊断建议');
+      renderChatDetail();
+    });
+  });
+
+  // 滚动到底部
+  requestAnimationFrame(() => { chatMsgArea.scrollTop = chatMsgArea.scrollHeight; });
+}
+
+// ========== 输入栏逻辑 ==========
+function updateSendBtn() {
+  const hasText = chatInput.value.trim().length > 0;
+  sendBtn.classList.toggle('active', hasText);
+}
+
+chatInput.addEventListener('input', updateSendBtn);
+
+sendBtn.addEventListener('click', function() {
+  const text = chatInput.value.trim();
+  if (!text) return;
+  // 模拟发送中
+  const newMsg = document.createElement('div');
+  newMsg.className = 'msg-row user';
+  newMsg.innerHTML = `<div class="msg-bubble sending">${text}<span class="send-dots"><span></span><span></span><span></span></span></div>`;
+  chatMsgArea.appendChild(newMsg);
+  chatInput.value = '';
+  updateSendBtn();
+  requestAnimationFrame(() => { chatMsgArea.scrollTop = chatMsgArea.scrollHeight; });
+  
+  // 模拟发送完成（偶尔模拟失败）
+  setTimeout(() => {
+    const bubble = newMsg.querySelector('.msg-bubble');
+    bubble.classList.remove('sending');
+    bubble.querySelector('.send-dots').remove();
+    // 10% 概率模拟发送失败
+    if (Math.random() < 0.1) {
+      sendFail(newMsg);
+    }
+  }, 800);
+});
+
+chatInput.addEventListener('keydown', function(e) {
+  if (e.key === 'Enter') { sendBtn.click(); }
+});
+
+// ========== 发送失败处理 ==========
+function sendFail(msgRow) {
+  const bubble = msgRow.querySelector('.msg-bubble');
+  if (!bubble) return;
+  bubble.classList.add('send-fail');
+  const origText = bubble.textContent;
+  // 添加失败提示和重试文字
+  const failText = document.createElement('div');
+  failText.className = 'send-fail-text';
+  failText.innerHTML = `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="10"/><line x1="12" y1="8" x2="12" y2="12"/><line x1="12" y1="16" x2="12.01" y2="16"/></svg>发送失败，点击重试`;
+  failText.addEventListener('click', function(e) {
+    e.stopPropagation();
+    // 重试：移除失败态，重新发送
+    bubble.classList.remove('send-fail');
+    failText.remove();
+    bubble.innerHTML = origText + '<span class="send-dots"><span></span><span></span><span></span></span>';
+    bubble.classList.add('sending');
+    setTimeout(() => {
+      bubble.classList.remove('sending');
+      bubble.querySelector('.send-dots')?.remove();
+      // 重试仍有小概率失败
+      if (Math.random() < 0.05) {
+        sendFail(msgRow);
+      }
+    }, 800);
+  });
+  msgRow.appendChild(failText);
+}
+
+// 附件按钮
+document.getElementById('attachBtn').addEventListener('click', function() {
+  alert('选择文件 / 拍照 / 从素材库选择（模拟）');
+});
+
+// ========== 章节选择器 ==========
+function renderChapterSelector(filter = '') {
+  const list = document.getElementById('chapterSelectorList');
+  const filtered = chapters.filter(c => c.title.includes(filter) || String(c.id).includes(filter));
+  if (filtered.length === 0) {
+    list.innerHTML = '<div class="sel-empty"><svg width="40" height="40" viewBox="0 0 24 24" fill="none" stroke="#BDBDBD" stroke-width="1.5"><circle cx="11" cy="11" r="8"/><line x1="21" y1="21" x2="16.65" y2="16.65"/></svg><div style="margin-top:8px">未找到匹配的章节</div></div>';
+    return;
+  }
+  const display = filtered.slice(0, 500);
+  list.innerHTML = display.map(c => `
+    <div class="sel-item" data-chapter-id="${c.id}">
+      <span class="sel-num">${c.id}</span>
+      <span class="sel-title">${c.title}</span>
+      <span class="sel-wc">${c.wordCount.toLocaleString()}字</span>
+    </div>
+  `).join('');
+  list.querySelectorAll('.sel-item').forEach(item => {
+    item.addEventListener('click', function() {
+      const ch = chapters[parseInt(this.dataset.chapterId) - 1];
+      chatInput.value = chatInput.value + ` @${ch.title}`;
+      document.getElementById('chapterSelectorOverlay').classList.remove('show');
+      chatInput.focus();
+      updateSendBtn();
+    });
+  });
+}
+
+document.getElementById('atBtn').addEventListener('click', function() {
+  document.getElementById('chapterSelectorOverlay').classList.add('show');
+  document.getElementById('chapterSelectorSearch').value = '';
+  renderChapterSelector();
+  setTimeout(() => document.getElementById('chapterSelectorSearch').focus(), 150);
+});
+
+document.getElementById('selClose').addEventListener('click', function() {
+  document.getElementById('chapterSelectorOverlay').classList.remove('show');
+});
+
+document.getElementById('chapterSelectorOverlay').addEventListener('click', function(e) {
+  if (e.target === this) this.classList.remove('show');
+});
+
+document.getElementById('chapterSelectorSearch').addEventListener('input', function() {
+  renderChapterSelector(this.value);
+});
+
+// ========== 打开对话详情 ==========
+function openChatDetail(title) {
+  chatDetailTitle.textContent = title;
+  previousPage = document.querySelector('.page.active').id;
+  showPage('chat-detail');
+  renderChatDetail();
+}
+
+// 返回按钮
+document.getElementById('chatDetailBack').addEventListener('click', function() {
+  showPage(previousPage);
+});
+
+// ========== 页面导航 ==========
+function showPage(name) {
+  Object.values(pages).forEach(p => p.classList.remove('active'));
+  if (pages[name]) pages[name].classList.add('active');
+
+  const mainPages = ['bookshelf','chats','apps'];
+  const isMain = mainPages.includes(name);
+  mainNav.classList.toggle('non-main', !isMain);
+
+  mainNav.querySelectorAll('.tab').forEach(t => {
+    t.classList.toggle('active', isMain && t.dataset.page === name);
+  });
+
+  // 进入对话详情时隐藏底部导航，显示面包屑
+  if (name === 'chat-detail') {
+    mainNav.classList.add('non-main');
+    mainNav.style.display = 'none';
+    // 面包屑：根据入口显示不同
+    if (previousPage === 'chats') {
+      document.getElementById('breadcrumbChatDetail').style.display = 'none';
+      document.getElementById('breadcrumbChatFromGlobal').style.display = 'flex';
+    } else {
+      document.getElementById('breadcrumbChatDetail').style.display = 'flex';
+      document.getElementById('breadcrumbChatFromGlobal').style.display = 'none';
+    }
+  } else {
+    mainNav.style.display = '';
+    // 隐藏对话详情面包屑
+    const bcd = document.getElementById('breadcrumbChatDetail');
+    const bcg = document.getElementById('breadcrumbChatFromGlobal');
+    if (bcd) bcd.style.display = 'none';
+    if (bcg) bcg.style.display = 'none';
+    // 项目详情面包屑
+    const bcp = document.getElementById('breadcrumbProject');
+    if (bcp) bcp.style.display = (name === 'project') ? 'flex' : 'none';
+  }
+
+  if (name==='bookshelf') renderBooks();
+  if (name==='chats') renderGlobalChats();
+  if (name==='apps') renderApps();
+  if (name==='project') renderProjectContent();
+  if (name==='import') renderImport();
+}
+
+function openProject(name) {
+  projectTitle.textContent = name;
+  showPage('project');
+  document.querySelectorAll('#subtabNav .subtab').forEach((st,i)=>st.classList.toggle('active',i===0));
+  renderProjectContent();
+}
+
+// ========== 事件绑定 ==========
+mainNav.querySelectorAll('.tab').forEach(tab => {
+  tab.addEventListener('click', function(){ showPage(this.dataset.page); });
+});
+
+document.getElementById('projectBack').addEventListener('click', ()=>showPage('bookshelf'));
+
+document.getElementById('subtabNav').addEventListener('click', function(e){
+  if (e.target.classList.contains('subtab')) {
+    this.querySelectorAll('.subtab').forEach(st=>st.classList.remove('active'));
+    e.target.classList.add('active');
+    renderProjectContent();
+  }
+});
+
+document.getElementById('searchToggle').addEventListener('click', ()=>{
+  searchWrap.classList.toggle('open');
+  if (searchWrap.classList.contains('open')) searchBooks.focus();
+  else { searchBooks.value=''; renderBooks(); }
+});
+searchBooks.addEventListener('input', ()=>renderBooks(searchBooks.value));
+
+document.getElementById('importBtn').addEventListener('click', ()=>showPage('import'));
+document.getElementById('importBack').addEventListener('click', ()=>showPage('project'));
+
+document.getElementById('confirmImport').addEventListener('click', function(){
+  const count = importContent.querySelectorAll('.import-check:checked').length;
+  const btn = this;
+  btn.textContent = '正在导入…';
+  btn.disabled = true;
+  btn.style.opacity = '0.7';
+  
+  // 模拟导入延迟
+  setTimeout(function() {
+    btn.textContent = `确认导入 (${count})`;
+    btn.disabled = false;
+    btn.style.opacity = '1';
+    
+    // 显示底部Sheet
+    showBottomSheet(
+      `已导入 ${count} 章`,
+      '是否立即发送给月笙诊断？',
+      '是，立即诊断',
+      '稍后再说',
+      function() {
+        // 立即诊断：创建新对话 + 跳转
+        previousPage = 'project';
+        openChatDetail('新诊断 - 星辰之下');
+        showPage('project');
+      },
+      function() {
+        showPage('project');
+        showToast('章节已导入，可随时发起诊断');
+      }
+    );
+  }, 1200);
+});
+
+// 操作面板
+document.getElementById('cancelSheet').addEventListener('click', ()=>actionSheet.classList.remove('show'));
+actionSheet.querySelectorAll('.sheet-action').forEach(act=>{
+  act.addEventListener('click', function(){
+    const ch = chapters[parseInt(actionSheet.dataset.chapterId)-1];
+    if (this.dataset.action==='send') alert(`已将「${ch.title}」发送到当前对话（模拟）`);
+    else if (this.dataset.action==='mark') { ch.diagnosed=!ch.diagnosed; renderProjectContent(); alert(ch.diagnosed?`已标记「${ch.title}」为已诊断`:`已取消「${ch.title}」的诊断标记`); }
+    else if (this.dataset.action==='delete') { if(confirm(`确认删除「${ch.title}」？`)){ chapters.splice(ch.id-1,1); chapters.forEach((c,i)=>c.id=i+1); renderProjectContent(); alert('已删除'); } }
+    actionSheet.classList.remove('show');
+  });
+});
+actionSheet.addEventListener('click', function(e){ if(e.target===actionSheet) actionSheet.classList.remove('show'); });
+
+// ========== 面包屑导航事件 ==========
+document.querySelectorAll('.bc-node').forEach(node => {
+  node.addEventListener('click', function() {
+    const target = this.dataset.nav;
+    if (target === 'bookshelf') showPage('bookshelf');
+    else if (target === 'chats') showPage('chats');
+    else if (this.dataset.target === 'project') {
+      showPage('project');
+      renderProjectContent();
+    }
+  });
+});
+
+// ========== 更多菜单 ==========
+const moreMenuOverlay = document.getElementById('moreMenuOverlay');
+const moreMenu = document.getElementById('moreMenu');
+
+function showMoreMenu(items, position) {
+  moreMenu.innerHTML = items.map(i => 
+    `<div class="menu-item${i.danger?' danger':''}" data-action="${i.action}">${i.text}</div>`
+  ).join('');
+  // Position near trigger
+  moreMenuOverlay.classList.add('show');
+  
+  moreMenu.querySelectorAll('.menu-item').forEach(mi => {
+    mi.addEventListener('click', function() {
+      moreMenuOverlay.classList.remove('show');
+      const action = this.dataset.action;
+      if (action === 'export') alert('导出功能（模拟）');
+      else if (action === 'share') alert('分享功能（模拟）');
+      else if (action === 'settings') alert('项目设置（模拟）');
+      else if (action === 'export-chat') alert('导出对话（模拟）');
+      else if (action === 'mark-all') {
+        diagnosisCards.forEach(d => d.status = 'applied');
+        showToast('全部标记已诊断');
+      }
+      else if (action === 'delete-chat') {
+        showConfirm('删除对话', '删除对话后不影响已应用的改写。确认删除？', function() {
+          showPage(previousPage === 'project' ? 'project' : 'chats');
+          showToast('对话已删除');
+        });
+      }
+    });
+  });
+}
+
+moreMenuOverlay.addEventListener('click', function() {
+  this.classList.remove('show');
+});
+
+// 项目详情⋮菜单
+document.querySelectorAll('#page-project .navbar-right .btn').forEach(btn => {
+  const svg = btn.querySelector('svg');
+  if (svg && svg.innerHTML.includes('circle cx="12" cy="5"')) {
+    btn.addEventListener('click', function(e) {
+      e.stopPropagation();
+      moreMenu.innerHTML = `
+        <div class="menu-item" data-action="export">📤 导出项目</div>
+        <div class="menu-item" data-action="share">🔗 分享</div>
+        <div class="menu-item" data-action="settings">⚙️ 项目设置</div>
+      `;
+      moreMenuOverlay.classList.add('show');
+      // Position
+      const rect = btn.getBoundingClientRect();
+      moreMenu.style.top = (rect.bottom + 4) + 'px';
+      moreMenu.style.right = (window.innerWidth - rect.right) + 'px';
+      
+      moreMenu.querySelectorAll('.menu-item').forEach(mi => {
+        mi.addEventListener('click', function() {
+          moreMenuOverlay.classList.remove('show');
+          const action = this.dataset.action;
+          if (action === 'export') alert('导出项目（模拟）');
+          else if (action === 'share') alert('分享功能（模拟）');
+          else if (action === 'settings') alert('项目设置（模拟）');
+        });
+      });
+    });
+  }
+});
+
+// 对话详情⋮菜单
+document.querySelectorAll('#page-chat-detail .navbar-right .btn').forEach(btn => {
+  btn.addEventListener('click', function(e) {
+    e.stopPropagation();
+    moreMenu.innerHTML = `
+      <div class="menu-item" data-action="export-chat">📤 导出对话</div>
+      <div class="menu-item" data-action="mark-all">✅ 全部标记已诊断</div>
+      <div class="menu-item danger" data-action="delete-chat">🗑 删除对话</div>
+    `;
+    moreMenuOverlay.classList.add('show');
+    const rect = btn.getBoundingClientRect();
+    moreMenu.style.top = (rect.bottom + 4) + 'px';
+    moreMenu.style.right = (window.innerWidth - rect.right) + 'px';
+    
+    moreMenu.querySelectorAll('.menu-item').forEach(mi => {
+      mi.addEventListener('click', function() {
+        moreMenuOverlay.classList.remove('show');
+        const action = this.dataset.action;
+        if (action === 'export-chat') alert('导出对话（模拟）');
+        else if (action === 'mark-all') {
+          diagnosisCards.forEach(d => d.status = 'applied');
+          showToast('全部标记已诊断');
+          renderChatDetail();
+        }
+        else if (action === 'delete-chat') {
+          showConfirm('删除对话', '删除对话后不影响已应用的改写。确认删除？', function() {
+            showPage(previousPage === 'project' ? 'project' : 'chats');
+            showToast('对话已删除');
+          });
+        }
+      });
+    });
+  });
+});
+
+// ========== Toast ==========
+function showToast(msg) {
+  const toast = document.getElementById('toast');
+  toast.textContent = msg;
+  toast.classList.add('show');
+  clearTimeout(toast._timeout);
+  toast._timeout = setTimeout(() => toast.classList.remove('show'), 2000);
+}
+
+// ========== 确认对话框 ==========
+let confirmCallback = null;
+function showConfirm(title, body, onConfirm) {
+  document.getElementById('confirmTitle').textContent = title;
+  document.getElementById('confirmBody').textContent = body;
+  confirmCallback = onConfirm;
+  document.getElementById('confirmOverlay').classList.add('show');
+}
+document.getElementById('confirmCancel').addEventListener('click', function() {
+  document.getElementById('confirmOverlay').classList.remove('show');
+  confirmCallback = null;
+});
+document.getElementById('confirmOK').addEventListener('click', function() {
+  document.getElementById('confirmOverlay').classList.remove('show');
+  if (confirmCallback) { confirmCallback(); confirmCallback = null; }
+});
+document.getElementById('confirmOverlay').addEventListener('click', function(e) {
+  if (e.target === this) { this.classList.remove('show'); confirmCallback = null; }
+});
+
+// ========== 底部Sheet ==========
+let sheetCallbacks = {};
+function showBottomSheet(title, desc, primaryText, secondaryText, onPrimary, onSecondary) {
+  const sheet = document.getElementById('bottomSheet');
+  sheet.innerHTML = `
+    <div class="bs-title">${title}</div>
+    <div class="bs-desc">${desc}</div>
+    <div class="bs-btns">
+      <button class="bs-secondary" id="bsSecondary">${secondaryText}</button>
+      <button class="bs-primary" id="bsPrimary">${primaryText}</button>
+    </div>
+  `;
+  document.getElementById('bottomSheetOverlay').classList.add('show');
+  
+  document.getElementById('bsPrimary').addEventListener('click', function() {
+    document.getElementById('bottomSheetOverlay').classList.remove('show');
+    if (onPrimary) onPrimary();
+  });
+  document.getElementById('bsSecondary').addEventListener('click', function() {
+    document.getElementById('bottomSheetOverlay').classList.remove('show');
+    if (onSecondary) onSecondary();
+  });
+}
+document.getElementById('bottomSheetOverlay').addEventListener('click', function(e) {
+  if (e.target === this) this.classList.remove('show');
+});
+
+// ========== 辅助函数 ==========
+function findDiagData(name) {
+  return diagnosisCards.find(d => d.name === name);
+}
+
+function updateDiagBadge(chId) {
+  const badge = document.getElementById('diagBadge' + chId);
+  if (!badge) return;
+  const diags = diagnosisCards.filter(d => d.chapterId === chId && d.status === 'pending');
+  if (diags.length > 0) {
+    badge.className = 'editor-diag-badge';
+    badge.textContent = diags.length + ' 条待处理诊断';
+    badge.onclick = function() {
+      alert(diags.map(d => d.name + '：' + d.suggestion).join('\n\n'));
+    };
+  } else {
+    badge.className = 'editor-diag-badge none';
+    badge.textContent = '无待处理诊断';
+    badge.onclick = null;
+  }
+}
+
+function updateEditorWC(chId) {
+  const area = document.getElementById('editorText' + chId);
+  const wcEl = document.getElementById('editorWC' + chId);
+  if (!area || !wcEl) return;
+  const text = area.textContent.trim();
+  const count = text ? text.replace(/\s+/g, '').length : 0;
+  wcEl.textContent = count.toLocaleString() + ' 字';
+}
+
+function saveChapterContent(chId) {
+  const area = document.getElementById('editorText' + chId);
+  if (!area) return;
+  // 保存快照用于撤销
+  revisionHistory['ch_' + chId] = area.innerHTML;
+  const text = area.innerText.trim();
+  chapterContents[chId] = text;
+  // 更新章节字数
+  const ch = chapters[chId - 1];
+  ch.wordCount = text.replace(/\s+/g, '').length || ch.wordCount;
+  updateEditorWC(chId);
+  showToast('已保存');
+}
+
+function sendToDiagnosis(chId) {
+  const ch = chapters[chId - 1];
+  previousPage = 'project';
+  openChatDetail('诊断 - ' + ch.title);
+  showToast('已发送「' + ch.title + '」到月笙诊断');
+}
+
+function navigateToChapter(chapterId, paraIdx) {
+  // 切换到项目详情
+  showPage('project');
+  // 切换到章节Tab
+  document.querySelectorAll('#subtabNav .subtab').forEach((st, i) => st.classList.toggle('active', i === 0));
+  renderChapters();
+  
+  // 等待渲染完成后展开编辑器
+  setTimeout(() => {
+    const panel = document.getElementById('editorPanel' + chapterId);
+    if (panel) {
+      // 关闭其他
+      document.querySelectorAll('.editor-panel.expanded').forEach(p => p.classList.remove('expanded'));
+      panel.classList.add('expanded');
+      updateDiagBadge(chapterId);
+      panel.scrollIntoView({behavior:'smooth', block:'center'});
+      
+      // 段落高亮
+      if (paraIdx >= 0) {
+        const editor = document.getElementById('editorText' + chapterId);
+        if (editor) {
+          const paras = editor.querySelectorAll('p');
+          if (paras[paraIdx]) {
+            paras[paraIdx].classList.add('highlight', 'highlight-flash');
+            setTimeout(() => paras[paraIdx].scrollIntoView({behavior:'smooth', block:'center'}), 300);
+            setTimeout(() => paras[paraIdx].classList.remove('highlight-flash'), 2000);
+          }
+        }
+      }
+    }
+  }, 200);
+}
+
+// ========== 初始渲染 ==========
+renderBooks();
+renderGlobalChats();
+renderApps();
+
+// 全局对话搜索
+document.getElementById('globalChatSearch').addEventListener('input', function() {
+  renderGlobalChats(this.value);
+});
+</script>
+
+  <!-- Toast -->
+  <div class="toast" id="toast"></div>
+
+  <!-- 确认对话框 -->
+  <div class="confirm-overlay" id="confirmOverlay">
+    <div class="confirm-dialog">
+      <div class="confirm-title" id="confirmTitle">确认操作</div>
+      <div class="confirm-body" id="confirmBody"></div>
+      <div class="confirm-btns">
+        <button class="btn-cancel" id="confirmCancel">取消</button>
+        <button class="btn-confirm" id="confirmOK">确认</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- 更多菜单 -->
+  <div class="more-menu-overlay" id="moreMenuOverlay">
+    <div class="more-menu" id="moreMenu"></div>
+  </div>
+
+  <!-- 底部Sheet -->
+  <div class="bottom-sheet-overlay" id="bottomSheetOverlay">
+    <div class="bottom-sheet" id="bottomSheet"></div>
+  </div>
+
+</body>
+</html>

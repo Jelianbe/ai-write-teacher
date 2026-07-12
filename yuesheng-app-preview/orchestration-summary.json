@@ -1,0 +1,207 @@
+{
+  "project": {
+    "name": "月笙写作教练 App 前端预览",
+    "path": "d:\\teacher\\yuesheng-android\\yuesheng-app-preview",
+    "operation": "create",
+    "deviceType": "mobile",
+    "language": "zh-CN",
+    "dashboardMode": false,
+    "replicationMode": null,
+    "sourceUrl": null,
+    "visualSpecExcerpt": null,
+    "styleDefinitionBrief": "写作教练App，淡紫主色#8A7A9E，柔和卡片圆角，中文阅读优先的排版，温暖而专业的内容工具视觉语言",
+    "designRead": "mobile app / 写作者 / 温暖专业 / information-dense / 避免冰冷科技感",
+    "designDials": {
+      "layoutVariance": 2,
+      "motionIntensity": 2,
+      "visualDensity": 3
+    },
+    "styleContinuityAnchors": {
+      "colorSystem": {
+        "primaryColorRole": "single brand hue #8A7A9E for primary CTA and selected states",
+        "brandHuePolicy": "single primary; categories use neutral or primary tints only",
+        "stateColors": "severity-l3 red #D4645C, severity-l2 gold #B8956E, severity-l1 green #7BA089"
+      },
+      "shapeSystem": "radius-sm 4px, radius-md 8px, radius-lg 12px, radius-xl 16px, radius-full 9999px",
+      "typographySystem": "sans-serif primary: PingFang SC / Microsoft YaHei / Noto Sans SC; serif for decorative only",
+      "surfaceAndDepth": "cards use border-first, shadow alpha <= 0.05 for static; deeper shadow only for floating modals/popovers",
+      "interactionTone": "subtle transitions 150-350ms, warm hover feedback, no harsh color jumps"
+    },
+    "sharedProjectShellContract": {
+      "navigationShell": "bottom tab bar: 书架/对话/应用; status bar + navbar with title; non-main pages show non-main bottom nav style",
+      "primaryColorSystem": "#8A7A9E primary, #6E5E82 hover, no secondary brand hue",
+      "typographySystem": "14px base, 17px navbar title, 12px tertiary text, 600 weight for headings",
+      "radiusScale": "cards 12px, buttons 16px, inputs 16px, chips 10px, badges 10px",
+      "surfaceDepthModel": "border-first cards, no shadow on static surfaces",
+      "ctaStyle": "rounded-full primary CTA, subtle border secondary, icon+text compound buttons",
+      "alignmentRules": "16px page horizontal padding, 14px section gap, 8px list gap"
+    },
+    "generationTree": {
+      "root": {
+        "nodeId": "gen-project-shell",
+        "kind": "project-shell",
+        "pageIds": ["page-bookshelf", "page-project-detail", "page-chat-list", "page-chat-detail", "page-apps"],
+        "output": "partials/project-shell.html",
+        "sharedRegions": ["statusBar", "bottomNav", "phoneFrame"],
+        "privateRegions": ["navbar", "content"],
+        "mutableSlots": ["activeTab", "navTitle", "navLeftBtn", "navRightBtn", "bottomNavStyle"],
+        "status": "planned",
+        "children": [
+          {
+            "nodeId": "gen-page-bookshelf",
+            "kind": "page-leaf",
+            "pageIds": ["page-bookshelf"],
+            "output": "pages/bookshelf.html",
+            "sharedRegions": [],
+            "privateRegions": ["bookshelf content"],
+            "mutableSlots": ["activeTab"],
+            "status": "planned",
+            "children": []
+          },
+          {
+            "nodeId": "gen-page-project-detail",
+            "kind": "page-leaf",
+            "pageIds": ["page-project-detail"],
+            "output": "pages/project-detail.html",
+            "sharedRegions": [],
+            "privateRegions": ["project detail content with sub-tabs"],
+            "mutableSlots": ["activeTab", "navTitle", "navLeftBtn", "navRightBtn", "bottomNavStyle"],
+            "status": "planned",
+            "children": []
+          },
+          {
+            "nodeId": "gen-page-chat-list",
+            "kind": "page-leaf",
+            "pageIds": ["page-chat-list"],
+            "output": "pages/chat-list.html",
+            "sharedRegions": [],
+            "privateRegions": ["chat list content"],
+            "mutableSlots": ["activeTab"],
+            "status": "planned",
+            "children": []
+          },
+          {
+            "nodeId": "gen-page-chat-detail",
+            "kind": "page-leaf",
+            "pageIds": ["page-chat-detail"],
+            "output": "pages/chat-detail.html",
+            "sharedRegions": ["statusBar"],
+            "privateRegions": ["chat detail with messages and input bar"],
+            "mutableSlots": ["navTitle", "navLeftBtn", "navRightBtn", "bottomNavStyle"],
+            "status": "planned",
+            "children": []
+          },
+          {
+            "nodeId": "gen-page-apps",
+            "kind": "page-leaf",
+            "pageIds": ["page-apps"],
+            "output": "pages/apps.html",
+            "sharedRegions": [],
+            "privateRegions": ["apps hub content"],
+            "mutableSlots": ["activeTab"],
+            "status": "planned",
+            "children": []
+          }
+        ]
+      }
+    }
+  },
+  "designSource": {
+    "operatingMode": "free-explore",
+    "libraryIdentity": {
+      "name": null,
+      "id": null,
+      "version": null,
+      "scope": null,
+      "path": null,
+      "versionSource": null
+    },
+    "brandCssPath": "colors_and_type.css",
+    "styleConstraints": {
+      "radiusMax": 16,
+      "staticShadowAlphaMax": 0.05
+    }
+  },
+  "pages": [
+    {
+      "nodeId": "page-bookshelf",
+      "title": "书架",
+      "pageIndex": 1,
+      "pageType": "information-dense",
+      "visualNorthStar": "作品管理主入口，温暖卡片式列表，左上角搜索，右上角新建，3个作品卡片+底部3Tab导航",
+      "continuityAnchors": {
+        "shell": "phone-frame + status-bar + navbar + bottom-tab-nav",
+        "colorAndSurface": "bg-main #F9F8FB, card white, border #ECEAF0",
+        "typography": "sans-serif, 14px base, 15px book name, 17px navbar"
+      },
+      "imagePlan": []
+    },
+    {
+      "nodeId": "page-project-detail",
+      "title": "项目详情",
+      "pageIndex": 2,
+      "pageType": "information-dense",
+      "visualNorthStar": "项目详情页，navbar带返回和导入按钮，3个子Tab（章节/对话/素材），章节列表含筛选和卷分组",
+      "continuityAnchors": {
+        "shell": "phone-frame + status-bar + navbar + bottom-tab-nav(non-main style) + sub-tabs",
+        "colorAndSurface": "bg-main #F9F8FB, card white, accent border-top #8A7A9E",
+        "typography": "sans-serif, 14px base, 12px tab, 15px section title"
+      },
+      "imagePlan": []
+    },
+    {
+      "nodeId": "page-chat-list",
+      "title": "对话列表",
+      "pageIndex": 3,
+      "pageType": "information-dense",
+      "visualNorthStar": "全局对话列表，每条卡片标注所属项目名，按时间倒排，空态引导CTA指向书架",
+      "continuityAnchors": {
+        "shell": "phone-frame + status-bar + navbar + bottom-tab-nav",
+        "colorAndSurface": "bg-main #F9F8FB, card white, border #ECEAF0",
+        "typography": "sans-serif, 14px base, 15px chat title, 12px project label"
+      },
+      "imagePlan": []
+    },
+    {
+      "nodeId": "page-chat-detail",
+      "title": "对话详情",
+      "pageIndex": 4,
+      "pageType": "task-driven",
+      "visualNorthStar": "对话详情页，隐藏底部导航，消息气泡(user/assistant)，诊断卡片(红/橙/金三色)，欢迎引导区+快捷chips，底部输入栏含@引用和发送按钮",
+      "continuityAnchors": {
+        "shell": "phone-frame + status-bar + navbar(no bottom nav)",
+        "colorAndSurface": "bg-main #F9F8FB, user bubble #8A7A9E, assistant bubble white, diagnosis cards with severity color bars",
+        "typography": "sans-serif, 14px base, 12px diagnosis label, 13px suggestion"
+      },
+      "imagePlan": []
+    },
+    {
+      "nodeId": "page-apps",
+      "title": "应用工作台",
+      "pageIndex": 5,
+      "pageType": "information-dense",
+      "visualNorthStar": "应用工作台hub，顶部成长概览卡(紫色渐变+统计数据)，下方工具箱3x2网格(P0写作诊断/续写/大纲规划，P1训练营/能力图谱/复盘锁定态)",
+      "continuityAnchors": {
+        "shell": "phone-frame + status-bar + navbar + bottom-tab-nav",
+        "colorAndSurface": "overview card gradient #8A7A9E→#6E5E82, tool cards white, bg-main #F9F8FB",
+        "typography": "sans-serif, 17px name, 12px tool label, 11px P1 tag"
+      },
+      "imagePlan": []
+    }
+  ],
+  "assets": [],
+  "wiringPlan": [
+    { "from": "page-bookshelf", "to": "page-project-detail", "label": "进入项目", "domId": "book-card-1" },
+    { "from": "page-bookshelf", "to": "page-chat-list", "label": "切换Tab", "domId": "tab-chats", "hideEdge": true },
+    { "from": "page-bookshelf", "to": "page-apps", "label": "切换Tab", "domId": "tab-apps", "hideEdge": true },
+    { "from": "page-chat-list", "to": "page-chat-detail", "label": "进入对话", "domId": "chat-card-1" },
+    { "from": "page-chat-list", "to": "page-bookshelf", "label": "切换Tab", "domId": "tab-bookshelf", "hideEdge": true },
+    { "from": "page-chat-list", "to": "page-apps", "label": "切换Tab", "domId": "tab-apps", "hideEdge": true },
+    { "from": "page-apps", "to": "page-bookshelf", "label": "切换Tab", "domId": "tab-bookshelf", "hideEdge": true },
+    { "from": "page-apps", "to": "page-chat-list", "label": "切换Tab", "domId": "tab-chats", "hideEdge": true },
+    { "from": "page-project-detail", "to": "page-bookshelf", "label": "返回书架", "domId": "nav-back", "hideEdge": true },
+    { "from": "page-project-detail", "to": "page-chat-detail", "label": "进入对话", "domId": "project-chat-1" },
+    { "from": "page-chat-detail", "to": "page-chat-list", "label": "返回对话列表", "domId": "chat-back", "hideEdge": true }
+  ],
+  "hiddenInteractionPlan": []
+}

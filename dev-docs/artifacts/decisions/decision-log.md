@@ -1,0 +1,106 @@
+# 决策审计轨迹（Decision Audit Trail）
+
+> 本文件记录所有关键决策，特别是"为什么这样做而不是那样做"。
+> 格式遵循 agent-collaboration.md 6.3 节。
+
+---
+
+## 2026-07-12 — 多 Agent 协作架构 — 选择 GStack 完整版
+
+**决策**：采用 GStack 完整版多 agent 协作架构，7 个 agent（产品官/架构师/工程师/审查官/QA师/发布师/复盘官）
+
+**备选**：
+1. 轻量版：单 AI + GStack 纪律
+2. 混合版：单 AI + 关键门禁用 subagent
+3. 完整版：7-agent 协作（本决策选择）
+
+**理由**：
+- 用户明确选择"架构最干净"的完整版
+- solo 开发者 + AI 协作场景下，agent 边界隔离能保证审查/QA 的客观性
+- 产物契约传递（spec → plan → code → review → qa）形成可追溯的决策链
+- 与用户既有的 R30 工作流天然契合（预分类→产品官，执行→工程师，验收→QA师）
+
+**决策级别**：User Challenge
+
+**决策者**：用户
+
+**关联文件**：
+- [agent-collaboration.md](file:///d:/teacher/yuesheng-android/dev-docs/workflows/agent-collaboration.md)
+- [agents/](file:///d:/teacher/yuesheng-android/dev-docs/agents/)
+
+---
+
+## 2026-07-12 — 中文路径问题 — NTFS Junction 方案
+
+**决策**：通过 5 个 NTFS junction 将所有中文路径映射为英文路径
+
+**备选**：
+1. 修改 Windows 用户名（系统级风险高）
+2. 新建英文用户账户切换（迁移成本高）
+3. NTFS junction 映射（本决策选择）
+
+**理由**：
+- Gradle/CMake 生成的 prefab_command.bat 包含中文路径，cmd.exe 的 GBK 编码无法处理
+- Junction 是 NTFS 原生功能，对应用透明，零性能损失
+- 不需要修改系统用户配置，风险最低
+
+**映射列表**：
+- D:\teacher\jdk17 → C:\Users\月笙如歌\jdk17
+- D:\teacher\gradle-home → C:\Users\月笙如歌\.gradle
+- D:\teacher\android-sdk → C:\Users\月笙如歌\AppData\Local\Android\Sdk
+- D:\teacher\temp → 新建目录
+- D:\teacher\expo-home → 新建目录
+
+**决策级别**：User Challenge
+
+**决策者**：AI 提议 + 用户确认
+
+---
+
+## 2026-07-12 — LLM Streaming — XHR onprogress 替代 fetch ReadableStream
+
+**决策**：将 streamChat 从 fetch + response.body.getReader() 改为 XMLHttpRequest + onprogress
+
+**备选**：
+1. 保持 fetch + ReadableStream（原实现）
+2. 使用 react-native-fetch-api polyfill
+3. XHR onprogress（本决策选择）
+
+**理由**：
+- QA 阶段发现 React Native 的 fetch polyfill 不支持 response.body streaming（getReader() 返回 null）
+- 这是 RN 已知限制，fetch polyfill 不实现 ReadableStream
+- XHR 的 onprogress 事件原生支持累积响应文本访问，可解析 SSE 格式
+- XHR 是 RN 内置 API，无需额外依赖
+- react-native-fetch-api 需要额外安装和配置，增加复杂度
+
+**决策级别**：Mechanical
+
+**决策者**：工程师（QA 过程中发现并修复）
+
+**关联文件**：[llm-client.ts](file:///d:/teacher/yuesheng-android/src/services/llm-client.ts)
+
+---
+
+## 2026-07-12 — API 配置 — 临时 dev fallback 硬编码
+
+**决策**：在 llm-client.ts 中添加 DEV_FALLBACK_CONFIG 硬编码 DeepSeek API 配置
+
+**备选**：
+1. 实现 API 配置 UI（spec Out of Scope）
+2. 通过 adb 预填 SecureStore（expo-secure-store 加密，不可行）
+3. dev fallback 硬编码（本决策选择）
+
+**理由**：
+- Phase 1.1 spec 明确 API 配置 UI 为 Out of Scope
+- QA 验证 DoD 2（流式回复）需要可用的 API 配置
+- expo-secure-store 使用 Android Keystore 加密，无法通过 adb 预填
+- dev fallback 是最小改动，仅用于 QA 验证
+- 记为技术债务 D-008，Phase 1.2 实现 API 配置 UI 后移除
+
+**决策级别**：Taste
+
+**决策者**：工程师（QA 阻塞时临时决策）
+
+**关联文件**：[llm-client.ts](file:///d:/teacher/yuesheng-android/src/services/llm-client.ts)
+
+---

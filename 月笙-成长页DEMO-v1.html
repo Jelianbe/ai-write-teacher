@@ -1,0 +1,333 @@
+﻿<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>月笙写作教练 - 成长页 DEMO v1（D0 设计原型）</title>
+<style>
+:root {
+  --accent: #8A7A9E;
+  --accent-hover: #6E5E82;
+  --bg-main: #F9F8FB;
+  --bg-card: #FFFFFF;
+  --text-primary: #2D2A32;
+  --text-secondary: #5B5663;
+  --text-tertiary: #6B6878;
+  --border: #ECEAF0;
+  --blue: #7A93AC;
+  --gold: #B8956E;
+  --green: #7BA089;
+  --sev-l3: #D4645C; /* 严重度 L3 红 */
+  --sev-l2: #B8956E; /* 严重度 L2 金 */
+  --sev-l1: #7BA089; /* 严重度 L1 绿 */
+}
+* { margin:0; padding:0; box-sizing:border-box; }
+body {
+  font-family:-apple-system,BlinkMacSystemFont,'PingFang SC','Microsoft YaHei',sans-serif;
+  font-size:14px; background:#E8E5ED; display:flex; justify-content:center; align-items:flex-start;
+  flex-wrap:wrap; gap:32px; min-height:100vh; padding:28px 16px;
+}
+.stage-note { width:100%; text-align:center; color:#6B6878; font-size:13px; margin-bottom:4px; }
+.stage-note b { color:#2D2A32; }
+.frame-wrap { display:flex; flex-direction:column; align-items:center; gap:10px; }
+.frame-label { font-size:13px; font-weight:600; color:#5B5663; }
+.phone {
+  width:375px; height:812px; background:var(--bg-main); border-radius:36px;
+  overflow:hidden; display:flex; flex-direction:column; box-shadow:0 20px 60px rgba(0,0,0,.15);
+}
+.status-bar {
+  height:44px; display:flex; justify-content:space-between; align-items:center;
+  padding:0 24px; font-size:12px; font-weight:600; color:var(--text-primary); flex-shrink:0;
+}
+.status-bar .time { font-size:14px; }
+.status-icons { display:flex; gap:4px; align-items:center; }
+
+/* 导航栏 */
+.navbar {
+  height:48px; display:flex; align-items:center; padding:0 16px;
+  border-bottom:1px solid var(--border); background:var(--bg-card); flex-shrink:0;
+}
+.navbar h1 { font-size:17px; font-weight:600; color:var(--text-primary); flex:1; text-align:center; }
+.navbar .btn { width:36px; height:36px; display:flex; align-items:center; justify-content:center; cursor:pointer; border-radius:8px; color:var(--text-secondary); background:none; border:none; }
+.navbar .btn:hover { background:var(--border); }
+.navbar .btn svg { width:20px; height:20px; }
+.navbar-side { display:flex; min-width:44px; }
+.navbar-side.right { justify-content:flex-end; }
+
+.scroll-area { flex:1; overflow-y:auto; -webkit-overflow-scrolling:touch; padding:12px 16px 16px; }
+
+/* 画像卡 */
+.profile-card {
+  background:linear-gradient(135deg,#8A7A9E 0%,#6E5E82 100%); border-radius:16px;
+  padding:18px; color:#fff; margin-bottom:14px;
+}
+.profile-top { display:flex; align-items:center; gap:14px; }
+.avatar {
+  width:52px; height:52px; border-radius:14px; background:rgba(255,255,255,.22);
+  display:flex; align-items:center; justify-content:center; font-size:22px; flex-shrink:0;
+}
+.profile-name { font-size:18px; font-weight:700; }
+.profile-sub { font-size:12px; opacity:.85; margin-top:3px; }
+.stage-chip {
+  display:inline-block; margin-top:6px; padding:3px 10px; border-radius:10px; font-size:11px;
+  background:rgba(255,255,255,.25); font-weight:600;
+}
+.profile-stats { display:flex; margin-top:16px; gap:8px; }
+.stat { flex:1; background:rgba(255,255,255,.14); border-radius:10px; padding:10px 8px; text-align:center; }
+.stat .num { font-size:20px; font-weight:700; }
+.stat .lbl { font-size:11px; opacity:.85; margin-top:2px; }
+
+/* 分组标题 */
+.section-title { font-size:14px; font-weight:600; color:var(--text-secondary); margin:16px 4px 8px; display:flex; align-items:center; justify-content:space-between; }
+.section-title .hint { font-size:11px; color:var(--text-tertiary); font-weight:400; }
+
+/* 能力雷达占位（P1 锁定） */
+.radar-locked {
+  background:var(--bg-card); border:1px dashed #D6D1DE; border-radius:14px;
+  padding:26px 16px; text-align:center; color:var(--text-tertiary);
+}
+.radar-locked svg { width:40px; height:40px; opacity:.35; margin-bottom:8px; }
+.radar-locked .p1-tag { display:inline-block; margin-top:6px; font-size:10px; padding:2px 8px; border-radius:8px; background:#F0EDF4; color:var(--accent); font-weight:600; }
+
+/* 诊断历史卡 */
+.history-card {
+  background:var(--bg-card); border:1px solid var(--border); border-radius:12px;
+  padding:14px; margin-bottom:10px; cursor:pointer; transition:background .15s;
+}
+.history-card:hover { background:var(--bg-main); }
+.hc-head { display:flex; align-items:flex-start; justify-content:space-between; gap:8px; }
+.hc-title { font-size:14px; font-weight:600; color:var(--text-primary); }
+.hc-ref { font-size:12px; color:var(--text-tertiary); margin-top:2px; }
+.hc-date { font-size:11px; color:var(--text-tertiary); white-space:nowrap; }
+/* 进度（隐性诊断：只给分子/分母，不暴露症候细节） */
+.hc-progress { margin-top:10px; }
+.progress-bar { height:6px; border-radius:3px; background:#EDEBF1; overflow:hidden; }
+.progress-fill { height:100%; border-radius:3px; background:var(--green); }
+.progress-text { font-size:11px; color:var(--text-secondary); margin-top:5px; }
+/* 严重度标签 */
+.sev-row { display:flex; gap:6px; margin-top:9px; flex-wrap:wrap; }
+.sev-badge { font-size:10px; font-weight:600; padding:2px 9px; border-radius:10px; color:#fff; }
+.sev-badge.l3 { background:var(--sev-l3); }
+.sev-badge.l2 { background:var(--sev-l2); }
+.sev-badge.l1 { background:var(--sev-l1); }
+
+/* 严重度图例 */
+.legend { display:flex; gap:12px; padding:4px; font-size:11px; color:var(--text-tertiary); }
+.legend .dot { width:8px; height:8px; border-radius:50%; display:inline-block; margin-right:4px; }
+
+/* 空状态 */
+.empty-state { display:flex; flex-direction:column; align-items:center; justify-content:center; padding:70px 20px; color:var(--text-tertiary); text-align:center; }
+.empty-state svg { width:48px; height:48px; opacity:.3; margin-bottom:14px; }
+.empty-text { font-size:14px; }
+.empty-sub { font-size:12px; color:var(--text-tertiary); margin-top:6px; line-height:1.6; }
+/* 主按钮：底色用 accent-hover 以过 WCAG AA（白字对比 >4.5:1，修正原 demo #8A7A9E=3.92:1 问题） */
+.empty-cta {
+  margin-top:16px; padding:9px 22px; border-radius:16px; font-size:13px; font-weight:600; cursor:pointer;
+  background:var(--accent-hover); color:#fff; border:none;
+}
+
+/* 底部导航 */
+.bottom-nav { height:54px; display:flex; border-top:1px solid var(--border); background:var(--bg-card); flex-shrink:0; position:relative; align-items:center; }
+.bottom-nav .indicator-bar { position:absolute; top:calc(100% - 5px); left:50%; transform:translateX(-50%); width:134px; height:5px; background:var(--text-primary); border-radius:3px; opacity:.2; }
+.bottom-nav .tab { flex:1; display:flex; flex-direction:column; align-items:center; justify-content:center; padding:8px 0; cursor:pointer; color:var(--text-tertiary); font-size:10px; gap:3px; background:none; border:none; }
+.bottom-nav .tab svg { width:22px; height:22px; }
+.bottom-nav .tab.active { color:var(--accent); font-weight:600; }
+</style>
+</head>
+<body>
+  <div class="stage-note">月笙写作教练 · <b>成长页 D0 设计原型</b>（IA 定位：「应用 > 成长详情」二级页；沿用同一套 CSS token / 手机框；主按钮已过 WCAG AA #6E5E82）</div>
+
+  <!-- ============ 态一：有数据 ============ -->
+  <div class="frame-wrap">
+    <div class="frame-label">状态 A · 有诊断数据</div>
+    <div class="phone">
+      <div class="status-bar">
+        <span class="time">9:41</span>
+        <span class="status-icons">
+          <svg width="16" height="12" viewBox="0 0 16 12"><rect x="0" y="0" width="16" height="12" rx="2" fill="none" stroke="#2D2A32" stroke-width="1.5"/></svg>
+          <svg width="16" height="12" viewBox="0 0 16 12"><path d="M8 2 L14 10 L2 10 Z" fill="none" stroke="#2D2A32" stroke-width="1.5"/></svg>
+        </span>
+      </div>
+      <nav class="navbar">
+        <span class="navbar-side">
+          <button class="btn" aria-label="返回应用">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="15 18 9 12 15 6"/></svg>
+          </button>
+        </span>
+        <h1>成长详情</h1>
+        <span class="navbar-side right">
+          <button class="btn" aria-label="帮助说明">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="10"/><path d="M9.09 9a3 3 0 015.83 1c0 2-3 3-3 3"/><line x1="12" y1="17" x2="12" y2="17"/></svg>
+          </button>
+        </span>
+      </nav>
+      <div class="scroll-area">
+        <!-- 画像卡 -->
+        <section class="profile-card">
+          <div class="profile-top">
+            <div class="avatar">月</div>
+            <div>
+              <div class="profile-name">月笙</div>
+              <div class="profile-sub">写作教练学员 · 第 12 天</div>
+              <span class="stage-chip">当前阶段 · 引导练习</span>
+            </div>
+          </div>
+          <div class="profile-stats">
+            <div class="stat"><div class="num">8</div><div class="lbl">累计诊断</div></div>
+            <div class="stat"><div class="num">14</div><div class="lbl">已解决问题</div></div>
+            <div class="stat"><div class="num">3</div><div class="lbl">活跃问题</div></div>
+          </div>
+        </section>
+
+        <!-- 能力雷达（P1 占位） -->
+        <div class="section-title">能力画像</div>
+        <div class="radar-locked">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polygon points="12 2 22 8.5 18 20 6 20 2 8.5"/></svg>
+          <div>能力雷达图</div>
+          <span class="p1-tag">P1 上线</span>
+        </div>
+
+        <!-- 诊断历史 -->
+        <div class="section-title">诊断历史 <span class="hint">按作品/章节</span></div>
+        <div class="legend">
+          <span><span class="dot" style="background:var(--sev-l3)"></span>L3 严重</span>
+          <span><span class="dot" style="background:var(--sev-l2)"></span>L2 中等</span>
+          <span><span class="dot" style="background:var(--sev-l1)"></span>L1 轻微</span>
+        </div>
+
+        <article class="history-card">
+          <div class="hc-head">
+            <div>
+              <div class="hc-title">星海拾遗</div>
+              <div class="hc-ref">第 3 章 · 归乡</div>
+            </div>
+            <div class="hc-date">今天 14:20</div>
+          </div>
+          <div class="hc-progress">
+            <div class="progress-bar"><div class="progress-fill" style="width:40%"></div></div>
+            <div class="progress-text">已解决 2 / 5 个问题</div>
+          </div>
+          <div class="sev-row">
+            <span class="sev-badge l3">重叙述轻描写</span>
+            <span class="sev-badge l2">节奏拖沓</span>
+            <span class="sev-badge l1">用词重复</span>
+          </div>
+        </article>
+
+        <article class="history-card">
+          <div class="hc-head">
+            <div>
+              <div class="hc-title">星海拾遗</div>
+              <div class="hc-ref">第 2 章 · 启程</div>
+            </div>
+            <div class="hc-date">昨天 21:07</div>
+          </div>
+          <div class="hc-progress">
+            <div class="progress-bar"><div class="progress-fill" style="width:100%"></div></div>
+            <div class="progress-text">已解决 3 / 3 个问题</div>
+          </div>
+          <div class="sev-row">
+            <span class="sev-badge l2">对话标签化</span>
+            <span class="sev-badge l1">段落过长</span>
+          </div>
+        </article>
+
+        <article class="history-card">
+          <div class="hc-head">
+            <div>
+              <div class="hc-title">无题短篇集</div>
+              <div class="hc-ref">整本作品</div>
+            </div>
+            <div class="hc-date">7月8日</div>
+          </div>
+          <div class="hc-progress">
+            <div class="progress-bar"><div class="progress-fill" style="width:66%"></div></div>
+            <div class="progress-text">已解决 4 / 6 个问题</div>
+          </div>
+          <div class="sev-row">
+            <span class="sev-badge l3">视角跳跃</span>
+            <span class="sev-badge l2">情绪铺垫不足</span>
+          </div>
+        </article>
+      </div>
+      <nav class="bottom-nav">
+        <button class="tab" aria-label="书架">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M4 19.5A2.5 2.5 0 016.5 17H20"/><path d="M6.5 2H20v20H6.5A2.5 2.5 0 014 19.5v-15A2.5 2.5 0 016.5 2z"/></svg>
+          <span>书架</span>
+        </button>
+        <button class="tab" aria-label="对话">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 15a2 2 0 01-2 2H7l-4 4V5a2 2 0 012-2h14a2 2 0 012 2z"/></svg>
+          <span>对话</span>
+        </button>
+        <button class="tab active" aria-label="应用" aria-current="page">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="3" width="7" height="7" rx="1.5"/><rect x="14" y="3" width="7" height="7" rx="1.5"/><rect x="3" y="14" width="7" height="7" rx="1.5"/><rect x="14" y="14" width="7" height="7" rx="1.5"/></svg>
+          <span>应用</span>
+        </button>
+        <div class="indicator-bar"></div>
+      </nav>
+    </div>
+  </div>
+
+  <!-- ============ 态二：空状态 ============ -->
+  <div class="frame-wrap">
+    <div class="frame-label">状态 B · 尚无诊断（空状态）</div>
+    <div class="phone">
+      <div class="status-bar">
+        <span class="time">9:41</span>
+        <span class="status-icons">
+          <svg width="16" height="12" viewBox="0 0 16 12"><rect x="0" y="0" width="16" height="12" rx="2" fill="none" stroke="#2D2A32" stroke-width="1.5"/></svg>
+        </span>
+      </div>
+      <nav class="navbar">
+        <span class="navbar-side">
+          <button class="btn" aria-label="返回应用">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="15 18 9 12 15 6"/></svg>
+          </button>
+        </span>
+        <h1>成长详情</h1>
+        <span class="navbar-side right"></span>
+      </nav>
+      <div class="scroll-area">
+        <section class="profile-card">
+          <div class="profile-top">
+            <div class="avatar">月</div>
+            <div>
+              <div class="profile-name">月笙</div>
+              <div class="profile-sub">写作教练学员 · 第 1 天</div>
+              <span class="stage-chip">当前阶段 · 建立投入</span>
+            </div>
+          </div>
+          <div class="profile-stats">
+            <div class="stat"><div class="num">0</div><div class="lbl">累计诊断</div></div>
+            <div class="stat"><div class="num">0</div><div class="lbl">已解决问题</div></div>
+            <div class="stat"><div class="num">0</div><div class="lbl">活跃问题</div></div>
+          </div>
+        </section>
+        <div class="section-title">诊断历史</div>
+        <div class="empty-state">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6"><path d="M3 17l6-6 4 4 8-8"/><path d="M17 7h4v4"/></svg>
+          <div class="empty-text">还没有诊断记录</div>
+          <div class="empty-sub">去书架选一篇作品提交诊断<br>诊断结果会在这里按章节沉淀下来</div>
+          <button class="empty-cta">去书架看看</button>
+        </div>
+      </div>
+      <nav class="bottom-nav">
+        <button class="tab" aria-label="书架">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M4 19.5A2.5 2.5 0 016.5 17H20"/><path d="M6.5 2H20v20H6.5A2.5 2.5 0 014 19.5v-15A2.5 2.5 0 016.5 2z"/></svg>
+          <span>书架</span>
+        </button>
+        <button class="tab" aria-label="对话">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 15a2 2 0 01-2 2H7l-4 4V5a2 2 0 012-2h14a2 2 0 012 2z"/></svg>
+          <span>对话</span>
+        </button>
+        <button class="tab active" aria-label="应用" aria-current="page">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="3" width="7" height="7" rx="1.5"/><rect x="14" y="3" width="7" height="7" rx="1.5"/><rect x="3" y="14" width="7" height="7" rx="1.5"/><rect x="14" y="14" width="7" height="7" rx="1.5"/></svg>
+          <span>应用</span>
+        </button>
+        <div class="indicator-bar"></div>
+      </nav>
+    </div>
+  </div>
+</body>
+</html>
+

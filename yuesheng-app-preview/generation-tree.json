@@ -1,0 +1,69 @@
+{
+  "root": {
+    "nodeId": "gen-project-shell",
+    "kind": "project-shell",
+    "pageIds": ["page-bookshelf", "page-project-detail", "page-chat-list", "page-chat-detail", "page-apps"],
+    "output": "partials/project-shell.html",
+    "sharedRegions": ["statusBar", "bottomNav", "phoneFrame"],
+    "privateRegions": ["navbar", "content"],
+    "mutableSlots": ["activeTab", "navTitle", "navLeftBtn", "navRightBtn", "bottomNavStyle"],
+    "status": "planned",
+    "children": [
+      {
+        "nodeId": "gen-page-bookshelf",
+        "kind": "page-leaf",
+        "pageIds": ["page-bookshelf"],
+        "output": "pages/bookshelf.html",
+        "sharedRegions": [],
+        "privateRegions": ["bookshelf content"],
+        "mutableSlots": ["activeTab"],
+        "status": "planned",
+        "children": []
+      },
+      {
+        "nodeId": "gen-page-project-detail",
+        "kind": "page-leaf",
+        "pageIds": ["page-project-detail"],
+        "output": "pages/project-detail.html",
+        "sharedRegions": [],
+        "privateRegions": ["project detail content with sub-tabs"],
+        "mutableSlots": ["activeTab", "navTitle", "navLeftBtn", "navRightBtn", "bottomNavStyle"],
+        "status": "planned",
+        "children": []
+      },
+      {
+        "nodeId": "gen-page-chat-list",
+        "kind": "page-leaf",
+        "pageIds": ["page-chat-list"],
+        "output": "pages/chat-list.html",
+        "sharedRegions": [],
+        "privateRegions": ["chat list content"],
+        "mutableSlots": ["activeTab"],
+        "status": "planned",
+        "children": []
+      },
+      {
+        "nodeId": "gen-page-chat-detail",
+        "kind": "page-leaf",
+        "pageIds": ["page-chat-detail"],
+        "output": "pages/chat-detail.html",
+        "sharedRegions": ["statusBar"],
+        "privateRegions": ["chat detail with messages and input bar"],
+        "mutableSlots": ["navTitle", "navLeftBtn", "navRightBtn", "bottomNavStyle"],
+        "status": "planned",
+        "children": []
+      },
+      {
+        "nodeId": "gen-page-apps",
+        "kind": "page-leaf",
+        "pageIds": ["page-apps"],
+        "output": "pages/apps.html",
+        "sharedRegions": [],
+        "privateRegions": ["apps hub content"],
+        "mutableSlots": ["activeTab"],
+        "status": "planned",
+        "children": []
+      }
+    ]
+  }
+}

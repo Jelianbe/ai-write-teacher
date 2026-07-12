@@ -1,0 +1,696 @@
+<!DOCTYPE html>
+<html lang="zh-CN" class="light">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>应用 - 月笙写作教练</title>
+    <style id="theme-vars">
+/* 月笙写作教练 - Brand Design Tokens */
+:root {
+  /* ── Primary Color System ── */
+  --color-primary: #8A7A9E;
+  --color-primary-hover: #6E5E82;
+  --color-primary-light: #B8ADD0;
+  --color-primary-bg: #F3F0F7;
+  --color-primary-surface: rgba(138, 122, 158, 0.08);
+
+  /* ── Neutral Scale ── */
+  --color-bg-main: #F9F8FB;
+  --color-bg-card: #FFFFFF;
+  --color-bg-elevated: #FFFFFF;
+  --color-bg-inset: #F3F1F6;
+
+  --color-text-primary: #2D2A32;
+  --color-text-secondary: #5B5663;
+  --color-text-tertiary: #6B6878;
+  --color-text-disabled: #B0ADB5;
+  --color-text-inverse: #FFFFFF;
+
+  --color-border: #ECEAF0;
+  --color-border-strong: #D6D1DE;
+  --color-divider: #F0EDF4;
+
+  /* ── Semantic State Colors ── */
+  --state-success: #7BA089;
+  --state-warning: #B8956E;
+  --state-error: #D4645C;
+  --state-info: #7A93AC;
+
+  /* ── Severity Colors (Diagnosis) ── */
+  --severity-l3: #D4645C;
+  --severity-l2: #B8956E;
+  --severity-l1: #7BA089;
+
+  /* ── Functional Colors ── */
+  --color-blue: #7A93AC;
+  --color-gold: #B8956E;
+  --color-green: #7BA089;
+
+  /* ── Typography ── */
+  --font-sans: -apple-system, BlinkMacSystemFont, 'PingFang SC', 'Hiragino Sans GB', 'Microsoft YaHei', 'Noto Sans SC', sans-serif;
+  --font-serif: 'Noto Serif SC', 'Source Han Serif SC', 'STSong', Georgia, serif;
+
+  --text-xs: 10px;
+  --text-xs-lh: 14px;
+  --text-sm: 12px;
+  --text-sm-lh: 18px;
+  --text-base: 14px;
+  --text-base-lh: 22px;
+  --text-md: 15px;
+  --text-md-lh: 24px;
+  --text-lg: 17px;
+  --text-lg-lh: 26px;
+  --text-xl: 20px;
+  --text-xl-lh: 30px;
+  --text-2xl: 24px;
+  --text-2xl-lh: 34px;
+
+  --weight-normal: 400;
+  --weight-medium: 500;
+  --weight-semibold: 600;
+  --weight-bold: 700;
+
+  /* ── Spacing ── */
+  --space-xs: 4px;
+  --space-sm: 8px;
+  --space-md: 12px;
+  --space-lg: 16px;
+  --space-xl: 20px;
+  --space-2xl: 24px;
+  --space-3xl: 32px;
+  --space-4xl: 40px;
+
+  /* ── Radius ── */
+  --radius-sm: 4px;
+  --radius-md: 8px;
+  --radius-lg: 12px;
+  --radius-xl: 16px;
+  --radius-full: 9999px;
+
+  /* ── Surface & Depth ── */
+  --shadow-card: 0 1px 3px rgba(45, 42, 50, 0.04), 0 1px 2px rgba(45, 42, 50, 0.02);
+  --shadow-elevated: 0 4px 12px rgba(45, 42, 50, 0.05);
+  --shadow-float: 0 8px 24px rgba(45, 42, 50, 0.05);
+
+  /* ── Animation ── */
+  --duration-fast: 150ms;
+  --duration-normal: 250ms;
+  --duration-slow: 350ms;
+  --ease-default: cubic-bezier(0.4, 0, 0.2, 1);
+  --ease-in: cubic-bezier(0.4, 0, 1, 1);
+  --ease-out: cubic-bezier(0, 0, 0.2, 1);
+
+  /* ── Layout (Mobile First) ── */
+  --phone-width: 375px;
+  --phone-height: 812px;
+  --status-bar-height: 44px;
+  --navbar-height: 48px;
+  --bottom-nav-height: 54px;
+  --safe-area-bottom: 20px;
+}
+
+    </style>
+    <script src="https://cdn.jsdelivr.net/npm/@tailwindcss/browser@4.3.1/dist/index.global.js"></script>
+    <script src="https://unpkg.com/lucide@1.8.0/dist/umd/lucide.min.js"></script>
+    <style type="text/tailwindcss">
+  @theme inline {
+    --color-primary: var(--color-primary);
+    --color-border: var(--color-border);
+  }
+  @layer base {
+    body { background: var(--color-background); color: var(--color-text-primary); }
+    td, th { @apply break-words; word-break: break-all; word-break: auto-phrase; }
+    th { @apply whitespace-nowrap; }
+  }
+    </style>
+    <style>
+      .no-scrollbar::-webkit-scrollbar { display: none; }
+      .no-scrollbar { -ms-overflow-style: none; scrollbar-width: none; }
+      [data-icon] {
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+        -webkit-mask-size: contain;
+        mask-size: contain;
+        -webkit-mask-repeat: no-repeat;
+        mask-repeat: no-repeat;
+        -webkit-mask-position: center;
+        mask-position: center;
+        background-color: currentColor;
+      }
+    </style>
+</head>
+<body>
+
+<div class="phone-frame">
+
+  <!-- Status Bar -->
+  <div class="status-bar">
+    <span class="time">9:41</span>
+    <div class="icons">
+      <!-- Signal -->
+      <svg width="17" height="12" viewBox="0 0 17 12" fill="none">
+        <rect x="0" y="9" width="3" height="3" rx="0.5" fill="#2D2A32"/>
+        <rect x="4.5" y="6" width="3" height="6" rx="0.5" fill="#2D2A32"/>
+        <rect x="9" y="3" width="3" height="9" rx="0.5" fill="#2D2A32"/>
+        <rect x="13.5" y="0" width="3" height="12" rx="0.5" fill="#2D2A32"/>
+      </svg>
+      <!-- WiFi -->
+      <svg width="16" height="12" viewBox="0 0 16 12" fill="none">
+        <path d="M8 10.5a1.5 1.5 0 100 3 1.5 1.5 0 000-3z" fill="#2D2A32"/>
+        <path d="M4.8 8.3a4.4 4.4 0 016.4 0" stroke="#2D2A32" stroke-width="1.6" stroke-linecap="round"/>
+        <path d="M2.2 5.6a8.2 8.2 0 0111.6 0" stroke="#2D2A32" stroke-width="1.6" stroke-linecap="round"/>
+      </svg>
+      <!-- Battery -->
+      <svg width="27" height="12" viewBox="0 0 27 12" fill="none">
+        <rect x="0.5" y="0.5" width="23" height="11" rx="2.5" stroke="#2D2A32" stroke-opacity="0.35"/>
+        <rect x="2" y="2" width="19" height="8" rx="1.5" fill="#2D2A32"/>
+        <path d="M25 4v4a2 2 0 000-4z" fill="#2D2A32" fill-opacity="0.4"/>
+      </svg>
+    </div>
+  </div>
+
+  <!-- Navbar -->
+  <div class="navbar">
+    <span class="title">应用</span>
+  </div>
+
+  <!-- Scrollable Content -->
+  <div class="scroll-content">
+
+    <!-- Growth Overview Card -->
+    <div class="growth-card">
+      <div class="growth-header">
+        <div class="growth-avatar">月</div>
+        <div class="growth-info">
+          <span class="growth-name">月笙</span>
+          <span class="growth-role">写作教练学员 · 引导练习阶段</span>
+        </div>
+      </div>
+      <div class="stats-row">
+        <div class="stat-item">
+          <span class="stat-value">12.8万字</span>
+          <span class="stat-label">累计创作</span>
+        </div>
+        <div class="stat-item">
+          <span class="stat-value">23</span>
+          <span class="stat-label">诊断次数</span>
+        </div>
+        <div class="stat-item">
+          <span class="stat-value">14</span>
+          <span class="stat-label">已解决问题</span>
+        </div>
+      </div>
+      <div class="growth-link">
+        <span class="growth-link-text">诊断历史 / 成长详情</span>
+        <svg class="growth-link-arrow" viewBox="0 0 16 16" fill="none">
+          <path d="M6 3l5 5-5 5" stroke="#FFFFFF" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>
+        </svg>
+      </div>
+    </div>
+
+    <!-- Section Title: 工具箱 -->
+    <div class="section-title">工具箱</div>
+
+    <!-- Tool Grid -->
+    <div class="tool-grid">
+
+      <!-- 写作诊断 -->
+      <div class="tool-card">
+        <div class="tool-icon purple">
+          <svg viewBox="0 0 24 24">
+            <path d="M20 6L9 17l-5-5"/>
+          </svg>
+        </div>
+        <span class="tool-name">写作诊断</span>
+      </div>
+
+      <!-- 智能续写 -->
+      <div class="tool-card">
+        <div class="tool-icon blue">
+          <svg viewBox="0 0 24 24">
+            <path d="M17 3a2.828 2.828 0 114 4L7.5 20.5 2 22l1.5-5.5L17 3z"/>
+          </svg>
+        </div>
+        <span class="tool-name">智能续写</span>
+      </div>
+
+      <!-- 大纲规划 -->
+      <div class="tool-card">
+        <div class="tool-icon green">
+          <svg viewBox="0 0 24 24">
+            <line x1="8" y1="6" x2="21" y2="6"/>
+            <line x1="8" y1="12" x2="21" y2="12"/>
+            <line x1="8" y1="18" x2="21" y2="18"/>
+            <line x1="3" y1="6" x2="3.01" y2="6"/>
+            <line x1="3" y1="12" x2="3.01" y2="12"/>
+            <line x1="3" y1="18" x2="3.01" y2="18"/>
+          </svg>
+        </div>
+        <span class="tool-name">大纲规划</span>
+      </div>
+
+      <!-- 训练营 (Locked) -->
+      <div class="tool-card locked">
+        <span class="phase-tag">P1</span>
+        <div class="tool-icon gold">
+          <svg viewBox="0 0 24 24">
+            <rect x="3" y="3" width="7" height="7"/>
+            <rect x="14" y="3" width="7" height="7"/>
+            <rect x="3" y="14" width="7" height="7"/>
+            <rect x="14" y="14" width="7" height="7"/>
+          </svg>
+        </div>
+        <span class="tool-name">训练营</span>
+      </div>
+
+      <!-- 能力图谱 (Locked) -->
+      <div class="tool-card locked">
+        <span class="phase-tag">P1</span>
+        <div class="tool-icon purple">
+          <svg viewBox="0 0 24 24">
+            <polygon points="12,2 22,9 19,21 5,21 2,9"/>
+          </svg>
+        </div>
+        <span class="tool-name">能力图谱</span>
+      </div>
+
+      <!-- 复盘 (Locked) -->
+      <div class="tool-card locked">
+        <span class="phase-tag">P1</span>
+        <div class="tool-icon blue">
+          <svg viewBox="0 0 24 24">
+            <polyline points="23 4 23 10 17 10"/>
+            <path d="M20.49 15a9 9 0 11-2.12-9.36L23 10"/>
+          </svg>
+        </div>
+        <span class="tool-name">复盘</span>
+      </div>
+
+    </div>
+  </div>
+
+  <!-- Bottom Navigation -->
+  <div class="bottom-nav">
+    <div class="bottom-nav-item" data-dom-id="tab-bookshelf">
+      <div class="nav-icon">
+        <svg viewBox="0 0 24 24">
+          <path d="M4 19.5A2.5 2.5 0 016.5 17H20"/>
+          <path d="M6.5 2H20v20H6.5A2.5 2.5 0 014 19.5v-15A2.5 2.5 0 016.5 2z"/>
+        </svg>
+      </div>
+      <span class="nav-label">书架</span>
+    </div>
+    <div class="bottom-nav-item" data-dom-id="tab-chats">
+      <div class="nav-icon">
+        <svg viewBox="0 0 24 24">
+          <path d="M21 15a2 2 0 01-2 2H7l-4 4V5a2 2 0 012-2h14a2 2 0 012 2z"/>
+        </svg>
+      </div>
+      <span class="nav-label">对话</span>
+    </div>
+    <div class="bottom-nav-item active" data-dom-id="tab-apps">
+      <div class="nav-icon">
+        <svg viewBox="0 0 24 24">
+          <rect x="3" y="3" width="7" height="7" rx="1.5"/>
+          <rect x="14" y="3" width="7" height="7" rx="1.5"/>
+          <rect x="3" y="14" width="7" height="7" rx="1.5"/>
+          <rect x="14" y="14" width="7" height="7" rx="1.5"/>
+        </svg>
+      </div>
+      <span class="nav-label">应用</span>
+    </div>
+  </div>
+
+  <!-- Home Indicator -->
+  <div class="home-indicator"></div>
+
+</div>
+
+
+    <style>
+    * {
+      margin: 0;
+      padding: 0;
+      box-sizing: border-box;
+    }
+
+    body {
+      font-family: -apple-system, BlinkMacSystemFont, 'PingFang SC', 'Microsoft YaHei', sans-serif;
+      background: #E8E6ED;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      min-height: 100vh;
+      -webkit-font-smoothing: antialiased;
+      -moz-osx-font-smoothing: grayscale;
+    }
+
+    /* Phone Frame */
+    .phone-frame {
+      width: 375px;
+      height: 812px;
+      background: var(--color-bg-main);
+      border-radius: 36px;
+      overflow: hidden;
+      display: flex;
+      flex-direction: column;
+      box-shadow: 0 20px 60px rgba(0, 0, 0, 0.15);
+      position: relative;
+    }
+
+    /* Status Bar */
+    .status-bar {
+      height: 44px;
+      flex-shrink: 0;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding: 0 24px;
+      background: var(--color-bg-main);
+      position: relative;
+      z-index: 10;
+    }
+
+    .status-bar .time {
+      font-size: 15px;
+      font-weight: 600;
+      color: var(--color-text-primary);
+      letter-spacing: 0.2px;
+    }
+
+    .status-bar .icons {
+      display: flex;
+      align-items: center;
+      gap: 5px;
+    }
+
+    .status-bar .icons svg {
+      display: block;
+    }
+
+    /* Navbar */
+    .navbar {
+      height: 48px;
+      flex-shrink: 0;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      background: var(--color-bg-main);
+      border-bottom: 0.5px solid var(--color-border);
+      position: relative;
+      z-index: 10;
+    }
+
+    .navbar .title {
+      font-size: 17px;
+      font-weight: 600;
+      color: var(--color-text-primary);
+      letter-spacing: 0.1px;
+    }
+
+    /* Scrollable Content */
+    .scroll-content {
+      flex: 1;
+      overflow-y: auto;
+      padding: 14px 16px 16px;
+      -webkit-overflow-scrolling: touch;
+    }
+
+    .scroll-content::-webkit-scrollbar {
+      width: 0;
+      display: none;
+    }
+
+    /* Growth Overview Card */
+    .growth-card {
+      background: linear-gradient(135deg, #8A7A9E 0%, #6E5E82 100%);
+      border-radius: 16px;
+      padding: 18px;
+      color: #FFFFFF;
+    }
+
+    .growth-header {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+    }
+
+    .growth-avatar {
+      width: 48px;
+      height: 48px;
+      border-radius: 14px;
+      background: rgba(255, 255, 255, 0.22);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 20px;
+      font-weight: 700;
+      color: #FFFFFF;
+      flex-shrink: 0;
+    }
+
+    .growth-info {
+      display: flex;
+      flex-direction: column;
+      gap: 3px;
+    }
+
+    .growth-name {
+      font-size: 17px;
+      font-weight: 700;
+      color: #FFFFFF;
+      letter-spacing: 0.2px;
+    }
+
+    .growth-role {
+      font-size: 12px;
+      color: rgba(255, 255, 255, 0.85);
+      letter-spacing: 0.1px;
+    }
+
+    /* Stats Row */
+    .stats-row {
+      display: flex;
+      gap: 8px;
+      margin-top: 16px;
+    }
+
+    .stat-item {
+      flex: 1;
+      background: rgba(255, 255, 255, 0.14);
+      border-radius: 10px;
+      padding: 10px 8px;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+    }
+
+    .stat-value {
+      font-size: 19px;
+      font-weight: 700;
+      color: #FFFFFF;
+      line-height: 1.2;
+    }
+
+    .stat-label {
+      font-size: 11px;
+      color: rgba(255, 255, 255, 0.85);
+      margin-top: 3px;
+    }
+
+    /* Growth Entry Link */
+    .growth-link {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      border-top: 1px solid rgba(255, 255, 255, 0.18);
+      margin-top: 14px;
+      padding-top: 12px;
+      cursor: pointer;
+    }
+
+    .growth-link-text {
+      font-size: 13px;
+      font-weight: 600;
+      color: #FFFFFF;
+      letter-spacing: 0.1px;
+    }
+
+    .growth-link-arrow {
+      width: 14px;
+      height: 14px;
+      opacity: 0.8;
+    }
+
+    /* Section Title */
+    .section-title {
+      font-size: 14px;
+      font-weight: 600;
+      color: var(--color-text-primary);
+      margin-top: 20px;
+      margin-bottom: 12px;
+      letter-spacing: 0.1px;
+    }
+
+    /* Tool Grid */
+    .tool-grid {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 10px;
+    }
+
+    .tool-card {
+      background: #FFFFFF;
+      border: 1px solid #ECEAF0;
+      border-radius: 14px;
+      padding: 14px 8px;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      cursor: pointer;
+      position: relative;
+      transition: background var(--duration-fast) var(--ease-default);
+    }
+
+    .tool-card:hover {
+      background: #F9F8FB;
+    }
+
+    .tool-card.locked {
+      opacity: 0.62;
+    }
+
+    .tool-icon {
+      width: 40px;
+      height: 40px;
+      border-radius: 12px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      margin-bottom: 8px;
+    }
+
+    .tool-icon svg {
+      width: 20px;
+      height: 20px;
+    }
+
+    .tool-icon.purple {
+      background: #8A7A9E;
+    }
+
+    .tool-icon.blue {
+      background: #7A93AC;
+    }
+
+    .tool-icon.green {
+      background: #7BA089;
+    }
+
+    .tool-icon.gold {
+      background: #B8956E;
+    }
+
+    .tool-icon svg {
+      fill: none;
+      stroke: #FFFFFF;
+      stroke-width: 2;
+      stroke-linecap: round;
+      stroke-linejoin: round;
+    }
+
+    .tool-name {
+      font-size: 12px;
+      font-weight: 500;
+      color: var(--color-text-primary);
+      white-space: nowrap;
+    }
+
+    /* Phase Tag */
+    .phase-tag {
+      position: absolute;
+      top: 7px;
+      right: 7px;
+      font-size: 9px;
+      font-weight: 600;
+      background: #F0EDF4;
+      color: #8A7A9E;
+      border-radius: 7px;
+      padding: 1px 5px;
+      line-height: 1.4;
+      letter-spacing: 0.3px;
+    }
+
+    /* Bottom Nav */
+    .bottom-nav {
+      height: 54px;
+      flex-shrink: 0;
+      display: flex;
+      align-items: center;
+      justify-content: space-around;
+      background: #FFFFFF;
+      border-top: 0.5px solid var(--color-border);
+      position: relative;
+    }
+
+    .bottom-nav-item {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 2px;
+      cursor: pointer;
+      text-decoration: none;
+      -webkit-tap-highlight-color: transparent;
+    }
+
+    .bottom-nav-item .nav-icon {
+      width: 24px;
+      height: 24px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+    }
+
+    .bottom-nav-item .nav-icon svg {
+      width: 22px;
+      height: 22px;
+      fill: none;
+      stroke: var(--color-text-disabled);
+      stroke-width: 1.8;
+      stroke-linecap: round;
+      stroke-linejoin: round;
+    }
+
+    .bottom-nav-item .nav-label {
+      font-size: 10px;
+      color: var(--color-text-disabled);
+      font-weight: 400;
+    }
+
+    .bottom-nav-item.active .nav-icon svg {
+      stroke: var(--color-primary);
+    }
+
+    .bottom-nav-item.active .nav-label {
+      color: var(--color-primary);
+      font-weight: 600;
+    }
+
+    /* Home Indicator Bar */
+    .home-indicator {
+      position: absolute;
+      bottom: 8px;
+      left: 50%;
+      transform: translateX(-50%);
+      width: 134px;
+      height: 5px;
+      background: #000000;
+      border-radius: 3px;
+      opacity: 0.2;
+    }
+  </style>
+</body>
+</html>

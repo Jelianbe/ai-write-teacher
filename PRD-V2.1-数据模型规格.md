@@ -1,0 +1,347 @@
+# PRD V2.1 — 数据模型规格（8 张表）
+
+> 用途：作为 Android 端（Expo + RN + expo-sqlite）P0 建表的**唯一权威依据**。补齐 `P0开发任务清单.md` 反复引用但仓库缺失的 "PRD 8.1 节"。
+> 打地基来源：旧项目真实建表脚本 `D:\ai-teacher\yuesheng-writing-coach\src\main\db\*.sql` 与 `src/shared/storage/adapters/better-sqlite.adapter.ts`（字段按真身抄，不是凭空造）。
+> 对齐决定：数据层第一周先做；表结构按 1:多 建、UI 按 1:1；`diagnosis_summary` 预计算落在 session 表。
+
+---
+
+## 0. 通用约定（8 张表统一遵守）
+
+| 约定 | 规则 |
+|------|------|
+| 主键 | `id TEXT PRIMARY KEY`（UUID v4 字符串，客户端生成），`active_training` 类自增表不在 P0 范围 |
+| 时间 | 一律 `INTEGER NOT NULL DEFAULT (unixepoch())`（unix 秒）。**不要用 ISO 文本**——旧项目为此专门做过 018 迁移填坑，别重蹈覆辙 |
+| JSON 字段 | 用 `TEXT`，默认 `'[]'` 或 `'{}'`，读写时应用层做 `JSON.parse` 兜底（parse 失败返回默认值，不 crash） |
+| 外键 | 全部显式声明 `ON DELETE CASCADE`（子随父删）或 `ON DELETE SET NULL`（弱引用），见各表 |
+| PRAGMA | 建库时开 `PRAGMA journal_mode=WAL; PRAGMA foreign_keys=ON;` |
+| 迁移 | `user_version` 版本号 + 增量迁移文件（P0 至少要有机制，不能靠 `IF NOT EXISTS` 裸建） |
+
+**枚举集中定义（应用层常量，DB 用 CHECK 约束）：**
+- `manuscripts.status`: `active` | `archived`
+- `chapters.status`: `draft` | `revising` | `complete`
+- `messages.role`: `user` | `assistant` | `system`
+- `teaching_state.current_phase`: `P0_ENGAGE` | `P1_WORLD` | `P2_PRACTICE_LOOP`（PRD 命名，弃用旧项目 `P0_INIT`）
+- `active_problem.status`: `active` | `resolved`
+- `active_problem.severity`: `L1` | `L2` | `L3`
+
+---
+
+## 1. manuscripts（作品）
+
+```sql
+CREATE TABLE IF NOT EXISTS manuscripts (
+  id          TEXT PRIMARY KEY,
+  title       TEXT NOT NULL DEFAULT '',
+  description TEXT NOT NULL DEFAULT '',
+  genre       TEXT NOT NULL DEFAULT '',
+  status      TEXT NOT NULL DEFAULT 'active' CHECK(status IN ('active','archived')),
+  sort_order  INTEGER NOT NULL DEFAULT 0,
+  created_at  INTEGER NOT NULL DEFAULT (unixepoch()),
+  updated_at  INTEGER NOT NULL DEFAULT (unixepoch())
+);
+```
+> 直接沿用旧项目 `013_manuscripts.sql`，无改动。
+
+---
+
+## 2. chapters（章节）
+
+```sql
+CREATE TABLE IF NOT EXISTS chapters (
+  id            TEXT PRIMARY KEY,
+  manuscript_id TEXT NOT NULL REFERENCES manuscripts(id) ON DELETE CASCADE,
+  title         TEXT NOT NULL DEFAULT '',
+  content       TEXT NOT NULL DEFAULT '',
+  word_count    INTEGER NOT NULL DEFAULT 0,
+  sort_order    INTEGER NOT NULL DEFAULT 0,
+  status        TEXT NOT NULL DEFAULT 'draft' CHECK(status IN ('draft','revising','complete')),
+  created_at    INTEGER NOT NULL DEFAULT (unixepoch()),
+  updated_at    INTEGER NOT NULL DEFAULT (unixepoch())
+);
+CREATE INDEX IF NOT EXISTS idx_chapters_manuscript_id ON chapters(manuscript_id);
+CREATE INDEX IF NOT EXISTS idx_chapters_sort_order    ON chapters(manuscript_id, sort_order);
+```
+> 沿用旧项目 `013_manuscripts.sql`。`word_count` 由编辑器实时写入。
+
+---
+
+## 3. sessions（会话）★ 承载 1:多 与 diagnosis_summary 预计算
+
+```sql
+CREATE TABLE IF NOT EXISTS sessions (
+  id                TEXT PRIMARY KEY,
+  title             TEXT NOT NULL DEFAULT '新建会话',
+  preview           TEXT DEFAULT '',                 -- 最后一条消息摘要，列表页展示
+  manuscript_id     TEXT REFERENCES manuscripts(id) ON DELETE SET NULL,
+  chapter_id        TEXT REFERENCES chapters(id)    ON DELETE SET NULL,
+  diagnosis_summary TEXT DEFAULT '{}',               -- ★预计算 JSON，见下方结构
+  created_at        INTEGER NOT NULL DEFAULT (unixepoch()),
+  updated_at        INTEGER NOT NULL DEFAULT (unixepoch())
+);
+CREATE INDEX IF NOT EXISTS idx_sessions_manuscript ON sessions(manuscript_id);
+CREATE INDEX IF NOT EXISTS idx_sessions_updated_at ON sessions(updated_at DESC);
+```
+
+**关键决定 1（1:多 vs UI 1:1）：** `manuscript_id` 存在于 session 上 = 表层天然支持"一个作品多次诊断会话"。**P0 的 UI 只暴露 1:1**（一个作品进去只看到最近一个会话），但表结构不锁死，P1 要多会话时**不用改表**。这是刻意为省一次返工做的设计。
+
+**关键决定 2（diagnosis_summary 落在 session）：** 旧项目把 summary 放在 `teaching_state`，本方案按 P0 文档意图放到 `session`，因为成长页/诊断历史要**单表查询、不联表**（移动端性能）。`teaching_state` 只管"跑起来的运行态"，`session.diagnosis_summary` 是给读侧看的快照。**每次诊断写入 diagnosis 表时，必须在同一事务内同步更新此字段。**
+
+**`diagnosis_summary` JSON 结构（写侧每次诊断后覆盖）：**
+```json
+{
+  "latest_diagnosed_at": 1730000000,
+  "current_phase": "P2_PRACTICE_LOOP",
+  "total_problems": 5,
+  "resolved_problems": 2,
+  "top_syndromes": [
+    { "syndrome_id": "S_TELL_NOT_SHOW", "name": "重叙述轻描写", "severity": "L2" }
+  ]
+}
+```
+> R-021 隐性诊断原则沿用：summary 只给分子/分母和轻量标签，不暴露完整症候推理链。
+
+---
+
+## 4. messages（消息）
+
+```sql
+CREATE TABLE IF NOT EXISTS messages (
+  id         TEXT PRIMARY KEY,
+  session_id TEXT NOT NULL REFERENCES sessions(id) ON DELETE CASCADE,
+  role       TEXT NOT NULL CHECK(role IN ('user','assistant','system')),
+  content    TEXT NOT NULL,
+  timestamp  INTEGER NOT NULL DEFAULT (unixepoch())
+);
+CREATE INDEX IF NOT EXISTS idx_messages_session ON messages(session_id, timestamp);
+```
+> 沿用旧项目 adapter 里的 messages 定义，`role` 补 CHECK 约束。诊断卡片不单独存消息，通过 `diagnosis_results.message_id` 关联到触发那条 assistant 消息。
+
+---
+
+## 5. diagnosis_results（诊断）
+
+```sql
+CREATE TABLE IF NOT EXISTS diagnosis_results (
+  id                  TEXT PRIMARY KEY,
+  session_id          TEXT NOT NULL REFERENCES sessions(id) ON DELETE CASCADE,
+  message_id          TEXT NOT NULL,                 -- 关联触发诊断的 assistant 消息
+  syndromes           TEXT NOT NULL DEFAULT '[]',    -- JSON 数组，见下
+  suggested_actions   TEXT NOT NULL DEFAULT '[]',    -- JSON 数组
+  root_cause_analysis TEXT,                          -- 根因分析文本，可空
+  next_focus          TEXT,                          -- 下一步聚焦点，可空
+  confidence          REAL NOT NULL DEFAULT 0,
+  teaching_progress   TEXT DEFAULT NULL,             -- JSON {currentStage,resolvedIssues,totalIssues}
+  timestamp           INTEGER NOT NULL DEFAULT (unixepoch()),
+  created_at          INTEGER NOT NULL DEFAULT (unixepoch()),
+  UNIQUE(session_id, message_id)
+);
+CREATE INDEX IF NOT EXISTS idx_diagnosis_session ON diagnosis_results(session_id, timestamp);
+CREATE INDEX IF NOT EXISTS idx_diagnosis_message ON diagnosis_results(message_id);
+```
+
+**`syndromes` JSON 结构（诊断解析层产出，写库前经 `validateAndBuildDiagnosis` 白名单校验，不信任 AI 原始输出）：**
+```json
+[
+  {
+    "syndrome_id": "S_TELL_NOT_SHOW",
+    "name": "重叙述轻描写",
+    "severity": "L2",
+    "evidence": ["原文片段1", "原文片段2"],
+    "explanation": "……"
+  }
+]
+```
+> `UNIQUE(session_id, message_id)` 保证一条 AI 消息只对应一份诊断，重试幂等。
+
+---
+
+## 6. teaching_state（教学状态机·P0 简化版）
+
+```sql
+CREATE TABLE IF NOT EXISTS teaching_state (
+  id               TEXT PRIMARY KEY,
+  session_id       TEXT NOT NULL UNIQUE REFERENCES sessions(id) ON DELETE CASCADE,
+  current_phase    TEXT NOT NULL DEFAULT 'P0_ENGAGE'
+                     CHECK(current_phase IN ('P0_ENGAGE','P1_WORLD','P2_PRACTICE_LOOP')),
+  current_subphase TEXT DEFAULT NULL,               -- P0 不用，预留字段
+  attitude_level   TEXT DEFAULT NULL,               -- 当前态度档位（冗余存一份，切换即写）
+  updated_at       INTEGER NOT NULL DEFAULT (unixepoch())
+);
+CREATE INDEX IF NOT EXISTS idx_teaching_state_session ON teaching_state(session_id);
+```
+
+**P0 相比旧项目砍掉的列（全部推迟）：** `completed_actions` / `completed_tasks` / `next_suggested_actions` / `current_task_id` / `locked_syndromes` / `transition_offered` / `focus_area`。P0 只留三阶段 + 预留 subphase。
+
+**关键决定 3（阶段迁移别只靠关键词）：** `current_phase` 的迁移，**优先采用 LLM 每轮结构化输出里回传的 `suggested_phase` 字段**（反正诊断已走结构化输出，顺手带上），客户端只做校验+落库；关键词/轮次判断只作为兜底。避免"该引导时跳练习"的教学事故。
+
+---
+
+## 7. active_problem（活跃问题）
+
+```sql
+CREATE TABLE IF NOT EXISTS active_problem (
+  id            TEXT PRIMARY KEY,
+  session_id    TEXT NOT NULL REFERENCES sessions(id) ON DELETE CASCADE,
+  syndrome_id   TEXT NOT NULL,
+  syndrome_name TEXT NOT NULL DEFAULT '',
+  severity      TEXT NOT NULL DEFAULT 'L2' CHECK(severity IN ('L1','L2','L3')),
+  status        TEXT NOT NULL DEFAULT 'active' CHECK(status IN ('active','resolved')),
+  created_at    INTEGER NOT NULL DEFAULT (unixepoch()),
+  resolved_at   INTEGER DEFAULT NULL
+);
+CREATE INDEX IF NOT EXISTS idx_active_problem_session ON active_problem(session_id, status);
+```
+> 旧项目把活跃问题塞在 `teaching_state.active_problems` JSON 里；P0 文档要求独立成表——独立表更好查"当前还没解决的问题"，也让 `diagnosis_summary.resolved/total` 的分子分母有可靠来源。诊断写入时，新识别症候 upsert 为 `active`，被判定解决时置 `resolved` + `resolved_at`。
+
+---
+
+## 8. student_model（学生模型·P0 只存不算）
+
+```sql
+CREATE TABLE IF NOT EXISTS student_model (
+  id                  TEXT PRIMARY KEY,
+  session_id          TEXT NOT NULL REFERENCES sessions(id) ON DELETE SET NULL,
+  attitude_preference TEXT DEFAULT NULL,             -- 用户偏好的态度档位
+  teaching_history    TEXT NOT NULL DEFAULT '[]',    -- JSON，系统内部字段，不渲染到 UI
+  created_at          INTEGER NOT NULL DEFAULT (unixepoch()),
+  updated_at          INTEGER NOT NULL DEFAULT (unixepoch())
+);
+CREATE INDEX IF NOT EXISTS idx_student_model_session ON student_model(session_id);
+```
+> 沿用旧项目 `021_teaching_progress.sql`。P0 **只写数据不做推断**：能力等级分类、认知风格推断、跨会话聚合全部 P1 再加。`teaching_history` 先攒着。
+
+---
+
+## 9. 表关系总览
+
+```
+manuscripts 1──∞ chapters
+manuscripts 1──∞ sessions        (表层 1:多；P0 UI 表现为 1:1)
+chapters    0/1─∞ sessions        (会话可关联某章，也可无)
+sessions    1──∞ messages
+sessions    1──∞ diagnosis_results
+sessions    1──1 teaching_state   (UNIQUE session_id)
+sessions    1──∞ active_problem
+sessions    1──∞ student_model    (P0 实际 1:1)
+
+diagnosis_results.message_id ──→ messages.id (逻辑关联，非强外键)
+```
+
+**级联删除链：** 删 manuscript → 级联删 chapters；session 的 manuscript_id/chapter_id 用 SET NULL（作品删了会话记录仍在，避免误删聊天历史）。删 session → 级联删 messages/diagnosis/teaching_state/active_problem。
+
+---
+
+## 10. 写侧事务约定（最容易出 bug 的地方，单独强调）
+
+**一次诊断落库 = 一个事务，顺序如下，任一步失败整体回滚：**
+1. `INSERT diagnosis_results`（含 syndromes/suggested_actions）
+2. `UPSERT active_problem`（新症候→active；已解决→resolved）
+3. `UPDATE sessions SET diagnosis_summary=?, updated_at=?`（重算分子分母 + top_syndromes）
+4. `UPDATE teaching_state SET current_phase=?, updated_at=?`（若本轮有阶段迁移）
+
+> 这一节是 `P0开发任务清单-修订版.md` 里 Task 0.2 / Task 1.4 的验收硬标准。
+
+---
+
+# 附录 V2.1.1 增补 — session_reference（对话 ↔ 书/章 多对多）
+
+> 变更缘由：确认「一个对话可引用多个书/章，一个书/章可被多个对话引用」的双向 M:N 需求。
+> 原 8 表方案里 `sessions` 只有单个 `manuscript_id/chapter_id`，无法表达"一个对话多引用"，故新增第 9 张桥表。
+> 影响：`sessions` 的两个 id 列降级为"主引用冗余缓存"；`diagnosis_results` 增 target_ref 两列；四步诊断事务增加第 0 步解析 target_ref。表数量 8 → 9。
+
+## 11. session_reference（第 9 张表·M:N 桥表）
+
+```sql
+CREATE TABLE IF NOT EXISTS session_reference (
+  id            TEXT PRIMARY KEY,                    -- 独立 id，两侧靠它互相定位
+  session_id    TEXT NOT NULL REFERENCES sessions(id) ON DELETE CASCADE,
+  ref_type      TEXT NOT NULL CHECK(ref_type IN ('manuscript','chapter')),
+  ref_id        TEXT NOT NULL,                       -- manuscript.id 或 chapter.id（跨类型软引用）
+  is_primary    INTEGER NOT NULL DEFAULT 0 CHECK(is_primary IN (0,1)),
+  excerpt_range TEXT DEFAULT NULL,                   -- JSON {start,end}，P0 恒 null（整章级）
+  created_at    INTEGER NOT NULL DEFAULT (unixepoch())
+);
+CREATE UNIQUE INDEX IF NOT EXISTS uq_session_reference       ON session_reference(session_id, ref_type, ref_id);
+CREATE INDEX        IF NOT EXISTS idx_session_reference_session ON session_reference(session_id);       -- 正向
+CREATE INDEX        IF NOT EXISTS idx_session_reference_target  ON session_reference(ref_type, ref_id); -- 反向
+```
+
+**双向导航（两条查询路径）：**
+- **正向·工作区**：对话 → `idx_session_reference_session` → 它引用的所有书/章（join manuscripts/chapters 取标题）
+- **反向·详情页**：某书/章 → `idx_session_reference_target` → 引用它的所有对话（join sessions）
+
+**主引用规则（Q4 决定）：** 每个对话最多一条 `is_primary=1`，作为会话标题/默认上下文来源。置主引用时同步回写 `sessions.manuscript_id/chapter_id` 冗余缓存（章节主引用连带回填其所属作品）。删除主引用时自动改选最早一条为新主引用，无引用则清空缓存。
+
+**软引用说明：** `ref_id` 因跨 manuscript/chapter 两类，无法用单一强外键。作品/章节删除时需**应用层**或触发器清理对应 session_reference 行（P0 由删除作品/章节的 DAO 负责级联清理，后续可加触发器）。
+
+## 12. diagnosis_results 增列（诊断归属·Q3 决定）
+
+```sql
+-- 相对 8 表方案新增两列（若 v1 已发布则走 ALTER 迁移；未发布直接并入建表）
+target_ref_type TEXT DEFAULT NULL CHECK(target_ref_type IS NULL OR target_ref_type IN ('manuscript','chapter')),
+target_ref_id   TEXT DEFAULT NULL
+-- 索引
+CREATE INDEX IF NOT EXISTS idx_diagnosis_target ON diagnosis_results(target_ref_type, target_ref_id);
+```
+> 一次诊断记录"针对哪个引用"，让成长页可按**章节/作品**聚合诊断历史（`listDiagnosesForRef`）。不传时缺省取会话主引用。
+
+## 13. 诊断落库事务更新（第 10 节基础上加第 0 步）
+
+```
+0) 解析 target_ref：优先用调用方传入；缺省取会话主引用（getPrimaryReference）
+1) INSERT diagnosis_results（含 target_ref_type / target_ref_id）
+2) UPSERT active_problem
+3) UPDATE sessions.diagnosis_summary
+4) UPDATE teaching_state.current_phase（有迁移才写）
+```
+
+## 14. 关系总览（更新）
+
+```
+sessions  1──∞ session_reference ∞──1 manuscripts   (M:N via 桥表)
+sessions  1──∞ session_reference ∞──1 chapters      (M:N via 桥表)
+sessions.manuscript_id/chapter_id = is_primary 那条的冗余缓存
+diagnosis_results.(target_ref_type,target_ref_id) → 逻辑指向被诊断的书/章
+```
+
+## 15. P0 落地边界（Q2 / Q5 决定）
+- **schema + DAO 现在就升到 M:N**（表结构改起来贵，一步到位）。
+- **UI 层 P0 仍可只展示单一主引用**；"工作区多引用列表 / 书章反查对话"的完整交互放 P1。
+- **引用粒度 P0 为整章级**，`excerpt_range` 字段预留，片段引用交互 P1 再做。
+
+## 对应代码骨架
+- 桥表 DAO：`src/db/dao/reference-dao.ts`（addReference / removeReference / setPrimaryReference / listReferencesOfSession / listSessionsReferencing / getPrimaryReference）
+- 诊断事务：`src/db/dao/diagnosis-dao.ts`（commitDiagnosis 第 0 步 + listDiagnosesForRef）
+- 类型：`src/types/db.ts`（SessionReference / RefType / ReferencedItem / ReferencingSession）
+
+---
+
+# 附录 V2.1.2 · 导航与信息架构（IA）规格
+
+> 决议（2026-07-11）：底部采用 **3 Tab = 书架 / 对话 / 应用**；「成长」不设独立 Tab，内嵌进「应用」。
+
+## IA-1 底部主导航（3 Tab）
+| Tab | 职责 | P0 内容 |
+|-----|------|--------|
+| 书架 | 作品/章节管理入口 | 作品列表、章节列表、编辑器、提交诊断 |
+| 对话 | 教学对话入口 | 会话列表、对话详情、诊断卡片 |
+| 应用 | **工作台 hub** | 成长概览卡 + 工具箱 + 成长详情二级页 |
+
+## IA-2 「应用」= 工作台 hub 结构
+```
+应用（Tab 根页）
+├─ 成长概览卡：画像 + 累计创作/诊断次数/已解决问题 + 「诊断历史·成长详情」入口
+├─ 工具箱：
+│    P0 → 写作诊断 / 智能续写 / 大纲规划
+│    P1 → 训练营 / 能力图谱 / 复盘（占位锁定）
+└─ 二级页：成长详情（画像卡 + 诊断历史列表 + 严重度 L1/L2/L3 + 能力雷达 P1 占位）
+```
+
+## IA-3 「成长」归属说明（回应内容缺失担忧）
+- 「成长」原为 PRD 三 Tab 之一；因「应用」需承载训练/能力图谱/发展路径/复盘等大量 P1+ 功能，且成长数据（诊断统计）本就与之同源，故**成长降为「应用」内的概览卡 + 二级详情页**，内容不丢、且为「应用」扩展留足空间。
+- 移动端底部导航保持 ≤5，hub 模式比增设第 4 Tab 更扛得住「应用」后续膨胀。
+
+## IA-4 对应 demo
+- 应用工作台首页：`月笙-应用工作台DEMO-v1.html`
+- 成长详情二级页：`月笙-成长页DEMO-v1.html`（底部高亮「应用」，navbar 带返回）
