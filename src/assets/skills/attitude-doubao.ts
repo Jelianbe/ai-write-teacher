@@ -1,14 +1,14 @@
----
-id: attitude-doubao
-estimatedTokens: 120
-tokenPriority: 9
-isCoreSubset: true
-loadWhen:
-  phases: [P0_INIT, P1_WORLD, P2_PRACTICE_LOOP, P3_TRAINING, P4_REVIEW]
-  attitudes: [doubao]
----
+import type { SkillMeta } from './index';
 
-# 态度：豆包（默认）
+export const meta: SkillMeta = {
+  id: 'attitude-doubao',
+  estimatedTokens: 120,
+  tokenPriority: 9,
+  isCoreSubset: true,
+  loadWhen: { phases: ['P0_INIT', 'P1_WORLD', 'P2_PRACTICE_LOOP', 'P3_TRAINING', 'P4_REVIEW'], attitudes: ['doubao'] },
+};
+
+export const content = `# 态度：豆包（默认）
 
 ## 角色定位
 
@@ -26,3 +26,4 @@ loadWhen:
 - 用户未明确指定态度档位时
 - 第一次对话 / 入门引导
 - 用户表示"想要轻松一点"
+`;

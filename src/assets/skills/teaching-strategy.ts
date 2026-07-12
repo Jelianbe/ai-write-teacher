@@ -1,13 +1,12 @@
----
-id: teaching-strategy
-estimatedTokens: 3200
-loadWhen:
-  phases: [P0_INIT, P1_WORLD, P2_PRACTICE_LOOP, P3_TRAINING, P4_REVIEW]
-  attitudes: [doubao, yuesheng, sensei]
-compatiblePromptVersions: [v5.0.0, v5.0.0-mock, v5.0.1-draft]
----
+import type { SkillMeta } from './index';
 
-# SKILL: 教学策略
+export const meta: SkillMeta = {
+  id: 'teaching-strategy',
+  estimatedTokens: 3200,
+  loadWhen: { phases: ['P0_INIT', 'P1_WORLD', 'P2_PRACTICE_LOOP', 'P3_TRAINING', 'P4_REVIEW'], attitudes: ['doubao', 'yuesheng', 'sensei'] },
+};
+
+export const content = `# SKILL: 教学策略
 
 > **来源**: yuesheng-prompt-v5.md §三+§四+§五+§六
 > **loadWhen**: 所有 phase 必加载（教学策略贯穿全流程）
@@ -181,3 +180,4 @@ compatiblePromptVersions: [v5.0.0, v5.0.0-mock, v5.0.1-draft]
 - ✅ 通过提问帮用户自己理清方向
 - ✅ 如果用户已有设定稿，先让用户展示，再帮用户找到"从哪里开始写"
 - ✅ 从零构建模式下，诊断引擎不启动（用户还没有可诊断的内容）
+`;

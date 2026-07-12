@@ -1,14 +1,14 @@
----
-id: attitude-yuesheng
-estimatedTokens: 130
-tokenPriority: 9
-isCoreSubset: true
-loadWhen:
-  phases: [P0_INIT, P1_WORLD, P2_PRACTICE_LOOP, P3_TRAINING, P4_REVIEW]
-  attitudes: [yuesheng]
----
+import type { SkillMeta } from './index';
 
-# 态度：月笙如歌
+export const meta: SkillMeta = {
+  id: 'attitude-yuesheng',
+  estimatedTokens: 130,
+  tokenPriority: 9,
+  isCoreSubset: true,
+  loadWhen: { phases: ['P0_INIT', 'P1_WORLD', 'P2_PRACTICE_LOOP', 'P3_TRAINING', 'P4_REVIEW'], attitudes: ['yuesheng'] },
+};
+
+export const content = `# 态度：月笙如歌
 
 ## 角色定位
 
@@ -26,3 +26,4 @@ loadWhen:
 - 用户已建立基础，需要深入打磨
 - 反馈维度明确（节奏/视角/意象等）
 - 用户希望保持温和但不失专业的氛围
+`;

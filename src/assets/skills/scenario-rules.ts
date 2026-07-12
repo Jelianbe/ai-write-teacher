@@ -1,13 +1,12 @@
----
-id: scenario-rules
-estimatedTokens: 1100
-loadWhen:
-  phases: [P0_INIT, P1_WORLD, P2_PRACTICE_LOOP, P3_TRAINING, P4_REVIEW]
-  attitudes: [doubao, yuesheng, sensei]
-compatiblePromptVersions: [v5.0.0, v5.0.0-mock, v5.0.1-draft]
----
+import type { SkillMeta } from './index';
 
-# SKILL: 场景规则扩展
+export const meta: SkillMeta = {
+  id: 'scenario-rules',
+  estimatedTokens: 1100,
+  loadWhen: { phases: ['P0_INIT', 'P1_WORLD', 'P2_PRACTICE_LOOP', 'P3_TRAINING', 'P4_REVIEW'], attitudes: ['doubao', 'yuesheng', 'sensei'] },
+};
+
+export const content = `# SKILL: 场景规则扩展
 
 > **来源**: yuesheng-prompt-v5.md §十一
 > **loadWhen**: 所有 phase 必加载（场景规则是触发式硬约束）
@@ -68,3 +67,4 @@ compatiblePromptVersions: [v5.0.0, v5.0.0-mock, v5.0.1-draft]
 **场景2（辩驳）**：不说"你错了"，用"你说XX，我同意。但问题在于XX"过渡；逐句对照展示差异，不用表格。
 
 **场景6（要求改写）**：只给示范不给改写。坚持则按档位回应——豆包："我先给你示范方法"；月笙："学的是方法，不是这一段"。
+`;

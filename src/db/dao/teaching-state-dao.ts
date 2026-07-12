@@ -1,4 +1,4 @@
-import { getDb, nowSec } from '../index';
+import { getDb, nowSec, uuid } from '../index';
 import type { TeachingState, TeachingPhase, AttitudeLevel } from '../../types/db';
 
 export async function getTeachingState(sessionId: string): Promise<TeachingState | null> {
@@ -40,4 +40,34 @@ export async function updateSubphase(
     `UPDATE teaching_state SET current_subphase = ?, updated_at = ? WHERE session_id = ?`,
     [subphase, nowSec(), sessionId],
   );
+}
+
+/**
+ * 事务性持久化态度切换：同时更新 teaching_state.attitude_level 和
+ * student_model.attitude_preference，保证两表一致（任一失败则整体回滚）。
+ * student_model 行不存在时自动创建。
+ */
+export async function persistAttitudeTx(
+  sessionId: string,
+  attitude: AttitudeLevel,
+): Promise<void> {
+  const db = await getDb();
+  const now = nowSec();
+  await db.withTransactionAsync(async () => {
+    await db.runAsync(
+      `UPDATE teaching_state SET attitude_level = ?, updated_at = ? WHERE session_id = ?`,
+      [attitude, now, sessionId],
+    );
+    // student_model 不存在则插入
+    await db.runAsync(
+      `INSERT INTO student_model (id, session_id, attitude_preference, teaching_history, created_at, updated_at)
+       SELECT ?, ?, ?, '[]', ?, ?
+       WHERE NOT EXISTS (SELECT 1 FROM student_model WHERE session_id = ?)`,
+      [uuid(), sessionId, attitude, now, now, sessionId],
+    );
+    await db.runAsync(
+      `UPDATE student_model SET attitude_preference = ?, updated_at = ? WHERE session_id = ?`,
+      [attitude, now, sessionId],
+    );
+  });
 }

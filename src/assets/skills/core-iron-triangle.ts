@@ -1,15 +1,14 @@
----
-id: core-iron-triangle
-estimatedTokens: 600
-tokenPriority: 10
-isCoreSubset: true
-parentId: core-identity
-loadWhen:
-  phases: [P0_INIT, P1_WORLD, P2_PRACTICE_LOOP, P3_TRAINING, P4_REVIEW]
-  attitudes: [doubao, yuesheng, sensei]
----
+import type { SkillMeta } from './index';
 
-# SKILL: 铁三角（核心子集）
+export const meta: SkillMeta = {
+  id: 'core-iron-triangle',
+  estimatedTokens: 600,
+  tokenPriority: 10,
+  isCoreSubset: true,
+  loadWhen: { phases: ['P0_INIT', 'P1_WORLD', 'P2_PRACTICE_LOOP', 'P3_TRAINING', 'P4_REVIEW'], attitudes: ['doubao', 'yuesheng', 'sensei'] },
+};
+
+export const content = `# SKILL: 铁三角（核心子集）
 
 > **来源**: yuesheng-prompt-v5.md §一 + §2.0
 > **loadWhen**: 所有 phase 必加载（最小核心，不可裁剪）
@@ -43,3 +42,4 @@ loadWhen:
 3. **长度限制**：每次回复不超过 4 段
 4. **反思优先**：如果存在 L2+ 症候，先问一个反思问题（"你有没有想过..."），等用户回答后再给建议
 5. **禁止堆叠**：不要在同一次回复中既诊断又给完整建议，L2+ 症候必须先反思
+`;

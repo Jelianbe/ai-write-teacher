@@ -68,15 +68,32 @@
 - 计划处理：后续 Task 增加 UI 取消按钮时补上
 - 关联文件：src/services/chat-service.ts
 
-### D-008 — DEV_FALLBACK_CONFIG 硬编码 API key
+### D-009 — skill meta 的 loadWhen.phases 含未定义枚举值
 - 新增日期：2026-07-12
-- 来源：qa-report [B2]
-- 严重度：High
-- 描述：llm-client.ts 中临时硬编码了 DeepSeek API key 和 base URL 作为 dev fallback，因为 API 配置 UI 未实现（spec Out of Scope）
-- 影响：API key 暴露在源码中，有安全风险
-- 计划处理：Phase 1.2 实现 API 配置 UI 后立即移除 DEV_FALLBACK_CONFIG
-- 关联文件：src/services/llm-client.ts
+- 来源：Phase 1.2 review [P2]
+- 严重度：Low
+- 描述：部分 skill 的 meta.loadWhen.phases 含 P0_INIT / P3_TRAINING / P4_REVIEW 等值，不在 TeachingPhase 类型定义中
+- 影响：P0 不触发（loadWhen 不作为运行时条件），P1 阶段如启用运行时条件加载会类型报错
+- 计划处理：P1 阶段扩展 TeachingPhase 类型或修正 skill meta 值
+- 关联文件：src/assets/skills/*.ts, src/types/db.ts
+
+### D-010 — token 测量使用字符估算而非 tiktoken
+- 新增日期：2026-07-12
+- 来源：Phase 1.2 review [P1-3 降级]
+- 严重度：Low
+- 描述：DoD #4 的 token 实测使用字符估算（中 1.5 char/token，英 4 char/token），非 tiktoken 精确测量
+- 影响：估算值 ~4056 tokens 可能有 ±15% 偏差，对 P0 "确认 context window 不超限"已充分
+- 计划处理：后续如需精确 token 计数（如 token 预算截断），引入 js-tiktoken
+- 关联文件：scripts/measure-tokens.js
 
 ## 已偿还债务
 
-（暂无）
+### D-008 — DEV_FALLBACK_CONFIG 硬编码 API key ✅ 已偿还
+- 新增日期：2026-07-12
+- 偿还日期：2026-07-12（Phase 1.2）
+- 来源：qa-report [B2]
+- 严重度：High
+- 描述：llm-client.ts 中临时硬编码了 DeepSeek API key 和 base URL 作为 dev fallback
+- 偿还方式：Phase 1.2 实现 API 配置 UI（apps.tsx 3 个 TextInput + saveLlmConfig），删除 DEV_FALLBACK_CONFIG 常量 + DEFAULT_MODEL 常量，getLlmConfig 不再返回 fallback 值
+- 验证：grep DEV_FALLBACK_CONFIG in src/ → 0，grep 硬编码 key in src/ → 0
+- 关联文件：src/services/llm-client.ts

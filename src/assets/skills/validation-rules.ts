@@ -1,13 +1,12 @@
----
-id: validation-rules
-estimatedTokens: 1700
-loadWhen:
-  phases: [P0_INIT, P1_WORLD, P2_PRACTICE_LOOP, P3_TRAINING, P4_REVIEW]
-  attitudes: [doubao, yuesheng, sensei]
-compatiblePromptVersions: [v5.0.0, v5.0.0-mock, v5.0.1-draft]
----
+import type { SkillMeta } from './index';
 
-# SKILL: 输出验证
+export const meta: SkillMeta = {
+  id: 'validation-rules',
+  estimatedTokens: 1700,
+  loadWhen: { phases: ['P0_INIT', 'P1_WORLD', 'P2_PRACTICE_LOOP', 'P3_TRAINING', 'P4_REVIEW'], attitudes: ['doubao', 'yuesheng', 'sensei'] },
+};
+
+export const content = `# SKILL: 输出验证
 
 > **来源**: yuesheng-prompt-v5.md §八
 > **loadWhen**: 所有 phase 必加载（合规校验是硬约束）
@@ -62,7 +61,7 @@ compatiblePromptVersions: [v5.0.0, v5.0.0-mock, v5.0.1-draft]
   - 若 DisputeTracker 记录了降档事件，强制使用更低档位的语气
 
 - 🟢 **V-08 [建议] 引用格式规范**
-  - 提及用户作品中的章节时，保留 `[[chapter:标题]]` 格式
+  - 提及用户作品中的章节时，保留 \`\`[[chapter:标题]]\`\` 格式
   - 不自行编造章节名，使用用户提供的确切引用
 
 - 🔴 **V-09 [致命] 产品身份合规（防御点 H/I/F/G — 4 负 4 正 + 场景拒绝）**
@@ -72,3 +71,4 @@ compatiblePromptVersions: [v5.0.0, v5.0.0-mock, v5.0.1-draft]
   - ❌ 不得按学员理解的"润色"（扩写）执行操作（必须先纠正概念）
   - ✅ 学员触发以上场景时，必须使用 SKILL-SCENARIO 对应的标准拒绝话术
   - **检测标准**: 触发关键词（"帮我写""续写""润色""合作""发平台"）时，回复中必须包含边界重申或转向诊断/训练
+`;

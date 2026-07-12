@@ -1,8 +1,18 @@
 import { useState, useEffect } from 'react';
-import { View, Text, StyleSheet, ScrollView, ActivityIndicator } from 'react-native';
+import {
+  View,
+  Text,
+  TextInput,
+  TouchableOpacity,
+  StyleSheet,
+  ScrollView,
+  ActivityIndicator,
+  Alert,
+} from 'react-native';
 import { getDb } from '@/db';
 import { createManuscript, listManuscripts, createBlankSession, listSessions } from '@/db/dao/basic-dao';
 import { commitDiagnosis } from '@/db/dao/diagnosis-dao';
+import { getLlmConfig, saveLlmConfig } from '@/services/llm-client';
 import type { DiagnosisResult } from '@/types/db';
 
 interface DbTestResult {
@@ -14,6 +24,13 @@ interface DbTestResult {
 export default function AppsPage() {
   const [testResults, setTestResults] = useState<DbTestResult[]>([]);
   const [isTesting, setIsTesting] = useState(false);
+
+  // API 配置
+  const [apiKey, setApiKey] = useState('');
+  const [baseUrl, setBaseUrl] = useState('');
+  const [model, setModel] = useState('');
+  const [configLoaded, setConfigLoaded] = useState(false);
+  const [isSaving, setIsSaving] = useState(false);
 
   const addResult = (step: string, status: DbTestResult['status'], message: string) => {
     setTestResults((prev) => [...prev, { step, status, message }]);
@@ -92,7 +109,44 @@ export default function AppsPage() {
 
   useEffect(() => {
     runDbTest();
+    loadApiConfig();
   }, []);
+
+  const loadApiConfig = async () => {
+    try {
+      const config = await getLlmConfig();
+      if (config) {
+        setApiKey(config.apiKey);
+        setBaseUrl(config.baseUrl);
+        setModel(config.model);
+      }
+    } catch (e) {
+      // 读配置失败不阻塞页面
+      console.warn('[loadApiConfig]', e);
+    } finally {
+      setConfigLoaded(true);
+    }
+  };
+
+  const handleSaveConfig = async () => {
+    if (!apiKey.trim() || !baseUrl.trim() || !model.trim()) {
+      Alert.alert('提示', '请填写完整的 API 配置');
+      return;
+    }
+    setIsSaving(true);
+    try {
+      await saveLlmConfig({
+        apiKey: apiKey.trim(),
+        baseUrl: baseUrl.trim().replace(/\/$/, ''),
+        model: model.trim(),
+      });
+      Alert.alert('成功', 'API 配置已保存');
+    } catch (e) {
+      Alert.alert('失败', e instanceof Error ? e.message : '保存失败');
+    } finally {
+      setIsSaving(false);
+    }
+  };
 
   return (
     <ScrollView contentContainerStyle={styles.container}>
@@ -119,8 +173,59 @@ export default function AppsPage() {
       </View>
 
       <View style={styles.content}>
-        <Text style={styles.text}>后续功能占位</Text>
-        <Text style={styles.hint}>P0 阶段：成长页 + 设置 + API 配置</Text>
+        <Text style={styles.text}>API 配置</Text>
+        {configLoaded && !apiKey && !baseUrl && !model && (
+          <Text style={styles.guideHint}>
+            尚未配置 API，请填写以下信息以启用对话功能
+          </Text>
+        )}
+
+        <Text style={styles.label}>API Key</Text>
+        <TextInput
+          style={styles.configInput}
+          value={apiKey}
+          onChangeText={setApiKey}
+          placeholder="sk-..."
+          placeholderTextColor="#9ca3af"
+          secureTextEntry
+          autoCapitalize="none"
+          autoCorrect={false}
+        />
+
+        <Text style={styles.label}>Base URL</Text>
+        <TextInput
+          style={styles.configInput}
+          value={baseUrl}
+          onChangeText={setBaseUrl}
+          placeholder="https://api.deepseek.com"
+          placeholderTextColor="#9ca3af"
+          autoCapitalize="none"
+          autoCorrect={false}
+          keyboardType="url"
+        />
+
+        <Text style={styles.label}>Model</Text>
+        <TextInput
+          style={styles.configInput}
+          value={model}
+          onChangeText={setModel}
+          placeholder="deepseek-v4-flash"
+          placeholderTextColor="#9ca3af"
+          autoCapitalize="none"
+          autoCorrect={false}
+        />
+
+        <TouchableOpacity
+          style={[styles.saveButton, isSaving && styles.saveButtonDisabled]}
+          onPress={handleSaveConfig}
+          disabled={isSaving}
+        >
+          {isSaving ? (
+            <ActivityIndicator size="small" color="#ffffff" />
+          ) : (
+            <Text style={styles.saveText}>保存配置</Text>
+          )}
+        </TouchableOpacity>
       </View>
     </ScrollView>
   );
@@ -165,6 +270,44 @@ const styles = StyleSheet.create({
     fontSize: 14,
     color: '#9ca3af',
     fontStyle: 'italic',
+  },
+  guideHint: {
+    fontSize: 13,
+    color: '#dc2626',
+    marginBottom: 12,
+    fontStyle: 'italic',
+  },
+  label: {
+    fontSize: 13,
+    color: '#6b7280',
+    marginTop: 8,
+    marginBottom: 4,
+    fontWeight: '500',
+  },
+  configInput: {
+    borderWidth: 1,
+    borderColor: '#e5e7eb',
+    borderRadius: 8,
+    paddingHorizontal: 12,
+    paddingVertical: 10,
+    fontSize: 14,
+    color: '#1f2937',
+    backgroundColor: '#f9f8fb',
+  },
+  saveButton: {
+    backgroundColor: '#6366f1',
+    borderRadius: 8,
+    paddingVertical: 12,
+    alignItems: 'center',
+    marginTop: 16,
+  },
+  saveButtonDisabled: {
+    backgroundColor: '#c7d2fe',
+  },
+  saveText: {
+    color: '#ffffff',
+    fontSize: 15,
+    fontWeight: '600',
   },
   testResults: {
     marginTop: 8,

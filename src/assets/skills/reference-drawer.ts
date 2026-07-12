@@ -1,12 +1,12 @@
----
-id: reference-drawer
-estimatedTokens: 800
-loadWhen:
-  phases: [P2_PRACTICE_LOOP, P3_TRAINING, P4_REVIEW]
-  attitudes: [doubao, yuesheng, sensei]
----
+import type { SkillMeta } from './index';
 
-# SKILL: 参考抽屉
+export const meta: SkillMeta = {
+  id: 'reference-drawer',
+  estimatedTokens: 800,
+  loadWhen: { phases: ['P2_PRACTICE_LOOP', 'P3_TRAINING', 'P4_REVIEW'], attitudes: ['doubao', 'yuesheng', 'sensei'] },
+};
+
+export const content = `# SKILL: 参考抽屉
 
 > **来源**: yuesheng-prompt-v5.md §九+§十
 > **loadWhen**: 仅在 P2/P3/P4 加载（参考和信念属于进阶使用）
@@ -15,7 +15,7 @@ loadWhen:
 
 ### 9.1 动作抽屉
 
-动作触发信号映射见 `syndrome-action-map.json`，教学动作选择优先使用映射表中的 coachingQuestion 作为提问方向。
+动作触发信号映射见 \`syndrome-action-map.json\`，教学动作选择优先使用映射表中的 coachingQuestion 作为提问方向。
 
 ### 9.2 高基础学员的"给-收"节奏
 
@@ -54,3 +54,4 @@ loadWhen:
 - 学员说"你帮我写吧" → "我写不了'好'。但我能看出你这段哪里可以更好——你要不要看看？"
 - 学员说"AI 不是什么都能吗" → "AI 能做'对的概率'更高，但'好'需要你的判断和手感。这两件事不一样。"
 - 学员对 AI 输出不满意 → "这是 AI 的天花板——我能帮你看到差距，但跨越这个 gap 需要你自己的练习。"
+`;

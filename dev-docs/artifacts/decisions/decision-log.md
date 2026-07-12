@@ -104,3 +104,72 @@
 **关联文件**：[llm-client.ts](file:///d:/teacher/yuesheng-android/src/services/llm-client.ts)
 
 ---
+
+## 2026-07-12 — Skill 系统 — .md → .ts 模块化迁移
+
+**决策**：将 10 个 skill 文件从 .md 格式迁移为 .ts 模块，通过 SKILL_REGISTRY 注册表统一管理
+
+**备选**：
+1. 运行时读取 .md 文件（需 fs 模块，RN 不支持 Node fs）
+2. 预编译为 JSON 资源（需构建步骤，复杂度高）
+3. .ts 模块直接导入（本决策选择）
+
+**理由**：
+- React Native 不支持 Node.js fs 模块读取项目内文件
+- .ts 模块在编译时内联，无需运行时 IO，性能最优
+- SKILL_REGISTRY 提供类型安全的访问接口，IDE 自动补全
+- meta + content 分离，便于后续按条件加载
+
+**决策级别**：Mechanical
+
+**决策者**：架构师
+
+**关联文件**：[src/assets/skills/index.ts](file:///d:/teacher/yuesheng-android/src/assets/skills/index.ts)
+
+---
+
+## 2026-07-12 — 态度持久化 — persistAttitudeTx 事务
+
+**决策**：新增 persistAttitudeTx 函数，用 db.withTransactionAsync 包裹 teaching_state + student_model 两表 UPDATE
+
+**备选**：
+1. 分散调用 updateAttitude + updateAttitudePreference（原实现，审查发现 P1-1）
+2. 在 chat-service 层内联 SQL + 事务（破坏 DAO 分层）
+3. persistAttitudeTx 事务函数在 DAO 层（本决策选择）
+
+**理由**：
+- 分散调用无事务保护，部分失败导致两表 attitude 字段不一致
+- chat-service 层内联 SQL 破坏 store → service → DAO 分层
+- persistAttitudeTx 在 DAO 层封装跨表事务，保持分层 + 原子性
+- INSERT IF NOT EXISTS + UPDATE 模式处理 student_model 行不存在场景
+
+**决策级别**：Taste
+
+**决策者**：工程师（审查 P1-1 后修复）
+
+**关联文件**：[teaching-state-dao.ts](file:///d:/teacher/yuesheng-android/src/db/dao/teaching-state-dao.ts)
+
+---
+
+## 2026-07-12 — Token 测量 — 字符估算降级为 P2 债务
+
+**决策**：DoD #4 的 token 实测使用字符估算（中 1.5 char/token，英 4 char/token）而非 tiktoken，降级为 P2 债务
+
+**备选**：
+1. 安装 js-tiktoken/tiktoken 精确测量（增加 bundle 体积）
+2. 字符估算 + 偏差说明（本决策选择）
+3. 在线 API 测量（依赖外部服务，不稳定）
+
+**理由**：
+- tiktoken 为 Python 库，JS 对应包 @dqbd/tiktoken 需额外安装且增加 bundle
+- P0 验收目标为"确认 context window 不超限"，字符估算 ±15% 偏差已充分
+- DeepSeek context window 128K，~4056 tokens 占比 <3.2%，远低于阈值
+- 后续如需 token 预算截断（P2_PRACTICE_LOOP），再引入精确测量
+
+**决策级别**：Taste
+
+**决策者**：工程师（审查 P1-3 后降级）
+
+**关联文件**：[scripts/measure-tokens.js](file:///d:/teacher/yuesheng-android/scripts/measure-tokens.js)
+
+---

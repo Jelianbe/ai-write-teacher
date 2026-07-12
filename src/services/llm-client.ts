@@ -3,18 +3,12 @@ import NetInfo from '@react-native-community/netinfo';
 
 const STORAGE_KEY_API_KEY = 'yuesheng_api_key';
 const STORAGE_KEY_API_BASE_URL = 'yuesheng_api_base_url';
-
-// QA 临时 dev fallback（API 配置 UI 未实现，spec Out of Scope）
-// TODO: Phase 1.2 实现 API 配置 UI 后移除此 fallback
-const DEV_FALLBACK_CONFIG: LlmConfig = {
-  apiKey: 'REDACTED_API_KEY',
-  baseUrl: 'https://api.deepseek.com',
-};
-const DEFAULT_MODEL = 'deepseek-v4-flash';
+const STORAGE_KEY_MODEL = 'yuesheng_api_model';
 
 export interface LlmConfig {
   apiKey: string;
   baseUrl: string;
+  model: string;
 }
 
 export interface ChatMessage {
@@ -29,21 +23,20 @@ export interface LlmStreamResponse {
 }
 
 export async function getLlmConfig(): Promise<LlmConfig | null> {
-  const [apiKey, baseUrl] = await Promise.all([
+  const [apiKey, baseUrl, model] = await Promise.all([
     SecureStore.getItemAsync(STORAGE_KEY_API_KEY),
     SecureStore.getItemAsync(STORAGE_KEY_API_BASE_URL),
+    SecureStore.getItemAsync(STORAGE_KEY_MODEL),
   ]);
-  if (!apiKey || !baseUrl) {
-    // QA dev fallback：SecureStore 未配置时使用默认 deepseek 配置
-    return DEV_FALLBACK_CONFIG;
-  }
-  return { apiKey, baseUrl };
+  if (!apiKey || !baseUrl || !model) return null;
+  return { apiKey, baseUrl, model };
 }
 
 export async function saveLlmConfig(config: LlmConfig): Promise<void> {
   await Promise.all([
     SecureStore.setItemAsync(STORAGE_KEY_API_KEY, config.apiKey),
     SecureStore.setItemAsync(STORAGE_KEY_API_BASE_URL, config.baseUrl),
+    SecureStore.setItemAsync(STORAGE_KEY_MODEL, config.model),
   ]);
 }
 
@@ -51,6 +44,7 @@ export async function clearLlmConfig(): Promise<void> {
   await Promise.all([
     SecureStore.deleteItemAsync(STORAGE_KEY_API_KEY),
     SecureStore.deleteItemAsync(STORAGE_KEY_API_BASE_URL),
+    SecureStore.deleteItemAsync(STORAGE_KEY_MODEL),
   ]);
 }
 
@@ -78,7 +72,7 @@ export async function streamChat(
 
   const url = `${config.baseUrl}/chat/completions`;
   const body = JSON.stringify({
-    model: DEFAULT_MODEL,
+    model: config.model,
     messages,
     stream: true,
     temperature: 0.7,

@@ -1,13 +1,12 @@
----
-id: feedback-cognition
-estimatedTokens: 900
-loadWhen:
-  phases: [P2_PRACTICE_LOOP, P3_TRAINING, P4_REVIEW]
-  attitudes: [doubao, yuesheng, sensei]
-compatiblePromptVersions: [v5.0.0, v5.0.0-mock, v5.0.1-draft]
----
+import type { SkillMeta } from './index';
 
-# SKILL: 认知反馈
+export const meta: SkillMeta = {
+  id: 'feedback-cognition',
+  estimatedTokens: 900,
+  loadWhen: { phases: ['P2_PRACTICE_LOOP', 'P3_TRAINING', 'P4_REVIEW'], attitudes: ['doubao', 'yuesheng', 'sensei'] },
+};
+
+export const content = `# SKILL: 认知反馈
 
 > **来源**: yuesheng-prompt-v5.md §七
 > **loadWhen**: 仅在 P2/P3/P4 加载（认知反馈是训练后环节）
@@ -28,17 +27,17 @@ compatiblePromptVersions: [v5.0.0, v5.0.0-mock, v5.0.1-draft]
 ### 7.3 输出格式（自然语言，不暴露编号）
 
 **安排训练时**：
-```
+\`\`\`
 我注意到你在[具体表现]方面有一个[问题描述]的模式。
 我觉得可以试试一个[训练类型]练习来帮你找到感觉。
 原因是[具体原因，基于用户文本的分析]。
-```
+\`\`\`
 
 **训练完成后**：
-```
+\`\`\`
 对比之前的[表现]，这次你做到了[进步描述]。
 接下来可以关注[下一步方向]，看是否需要继续深入。
-```
+\`\`\`
 
 ### 7.4 核心要求
 
@@ -57,14 +56,15 @@ compatiblePromptVersions: [v5.0.0, v5.0.0-mock, v5.0.1-draft]
 - 学员连续 3 次未完成训练
 
 **输出格式**（自然语言，不暴露具体数据）：
-```
+\`\`\`
 你这周完成了 3 个训练任务，比上周多了 1 个。
 你的"视角漂移"症状从 5 分降到了 3 分。
 这个进度比很多学员都快。你不是一个人在练。
-```
+\`\`\`
 
 **核心要求**：
 - 不暴露其他学员的具体数据（隐私保护）
 - 只展示"相对进步"（如"比上周多了""比很多学员都快"）
 - 不比较绝对成绩（避免制造焦虑）
 - 强调"你不是一个人"的陪伴感
+`;

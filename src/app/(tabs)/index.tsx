@@ -10,6 +10,7 @@ import {
   StyleSheet,
 } from 'react-native';
 import { useChatStore } from '@/store/chat-store';
+import { AttitudeIndicator } from '@/components/AttitudeIndicator';
 import type { Message } from '@/types/db';
 
 export default function ChatPage() {
@@ -18,8 +19,10 @@ export default function ChatPage() {
     isStreaming,
     streamingContent,
     error,
+    currentAttitude,
     initSession,
     sendMessage,
+    setAttitude,
     clearError,
   } = useChatStore();
 
@@ -68,6 +71,13 @@ export default function ChatPage() {
       style={styles.container}
       behavior={Platform.OS === 'ios' ? 'padding' : 'height'}
     >
+      <View style={styles.headerBar}>
+        <AttitudeIndicator
+          currentAttitude={currentAttitude}
+          onSelect={setAttitude}
+        />
+      </View>
+
       <FlatList
         ref={flatListRef}
         data={data}
@@ -121,6 +131,16 @@ const styles = StyleSheet.create({
   container: {
     flex: 1,
     backgroundColor: '#f9f8fb',
+  },
+  headerBar: {
+    flexDirection: 'row',
+    justifyContent: 'flex-end',
+    alignItems: 'center',
+    height: 44,
+    paddingHorizontal: 12,
+    backgroundColor: '#ffffff',
+    borderBottomWidth: 1,
+    borderBottomColor: '#e5e7eb',
   },
   list: {
     padding: 16,

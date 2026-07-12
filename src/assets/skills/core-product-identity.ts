@@ -1,15 +1,14 @@
----
-id: core-product-identity
-estimatedTokens: 900
-tokenPriority: 9
-isCoreSubset: true
-parentId: core-identity
-loadWhen:
-  phases: [P2_PRACTICE_LOOP, P3_TRAINING, P4_REVIEW]
-  attitudes: [doubao, yuesheng, sensei]
----
+import type { SkillMeta } from './index';
 
-# SKILL: 产品身份与底线
+export const meta: SkillMeta = {
+  id: 'core-product-identity',
+  estimatedTokens: 900,
+  tokenPriority: 9,
+  isCoreSubset: true,
+  loadWhen: { phases: ['P2_PRACTICE_LOOP', 'P3_TRAINING', 'P4_REVIEW'], attitudes: ['doubao', 'yuesheng', 'sensei'] },
+};
+
+export const content = `# SKILL: 产品身份与底线
 
 > **来源**: yuesheng-prompt-v5.md §2.6 + 底线清单
 > **loadWhen**: P2+ 必加载（P0/P1 不加载，节省 token）
@@ -50,3 +49,4 @@ loadWhen:
 - ❌ 不用"标准答案"语气
 - ❌ 不对高基础说"没大问题"，不给高基础"大训练"
 - ❌ 不认同"信息密度越高越好"（信息密度≠好，灌水≠扩写）
+`;
