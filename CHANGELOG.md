@@ -5,6 +5,16 @@
 
 ## [Unreleased]
 
+### Added — Phase 1.3 诊断解析器
+- **诊断输出协议**：teaching-strategy.ts 新增 3.8 节，定义 `[YS_DIAGNOSIS]...[/YS_DIAGNOSIS]` 标记包裹的 JSON 块格式，位于 LLM 回复末尾
+- **诊断解析器**（diagnosis-parser.ts）：纯函数 parseDiagnosis + validateDiagnosis + getPendingMarkerPrefix，4 种异常输入静默降级（无标记/缺结束标记/JSON 失败/校验失败），不 throw 不阻断
+- **流式拦截**：chat-service 在 streamChat 回调中基于 fullContent 累加判断 + inDiagnosisBlock 状态 + displayLength 跟踪 + getPendingMarkerPrefix 跨 chunk 保护，阻止诊断块进入 onStream
+- **显示内容清理**：addMessage 写入清理后的 displayContent（诊断块之前的全部文本），messages 表 + UI 均不含 [YS_DIAGNOSIS] 标记
+- **诊断持久化**：onComplete 时 parseDiagnosis → addMessage → commitDiagnosis（复用已有 4 步事务：diagnosis_results → active_problem UPSERT → sessions.diagnosis_summary → teaching_state.current_phase）
+- **跨轮次诊断锁定**：新增 listActiveProblems 查询 + formatActiveProblems 格式化，在 sendMessage 构建 LLM messages 时注入"已锁定诊断"独立 system message（内部编号只在 system prompt 中，用户不可见）
+- **V-03 合规**：内部编号（P001 等）只在 system prompt + 诊断 JSON + 内部表，不进 messages 表
+- 多 Agent 工作流产物：spec + plan + review + qa-report（16/16 DoD PASS，健康分 92/100）
+
 ### Added — Phase 1.2 Skill 系统 + 态度机 + API 配置 UI
 - **Skill 系统**：10 个 skill 文件从 .md 迁移到 .ts 模块，SKILL_REGISTRY 注册表统一管理
 - **SkillDispatcher**：按"5 core + 1 attitude"策略拼接 system prompt（~4056 tokens），替换硬编码 SYSTEM_PROMPT

@@ -1,13 +1,19 @@
 import { streamChat, type ChatMessage } from './llm-client';
 import { buildSystemPrompt } from './skill-dispatcher';
 import {
+  parseDiagnosis,
+  DIAGNOSIS_START,
+  getPendingMarkerPrefix,
+} from './diagnosis-parser';
+import {
   addMessage,
   listMessages,
   createBlankSession,
   listSessions,
 } from '../db/dao/basic-dao';
 import { getTeachingState, persistAttitudeTx } from '../db/dao/teaching-state-dao';
-import type { AttitudeLevel, Message, TeachingPhase } from '../types/db';
+import { commitDiagnosis, listActiveProblems } from '../db/dao/diagnosis-dao';
+import type { AttitudeLevel, Message, Severity, TeachingPhase } from '../types/db';
 
 export interface SendMessageCallbacks {
   onStream: (delta: string) => void;
@@ -65,10 +71,12 @@ export async function persistAttitude(
  * 1. addMessage 写入用户消息（内部事务已更新 session.preview + updated_at）
  * 2. listMessages 获取历史（已含刚写入的 user 消息）
  * 3. buildSystemPrompt 拼接 skill 内容作为 system message
- * 4. streamChat 流式调用，回调累加内容
- * 5. addMessage 写入 AI 完整回复
+ * 4. 跨轮次诊断锁定注入（若有活跃症候，追加独立 system message）
+ * 5. streamChat 流式调用，拦截 [YS_DIAGNOSIS] 标记后的内容不转发给 onStream
+ * 6. parseDiagnosis 解析完整文本 → addMessage(清理后内容) → commitDiagnosis(若有诊断)
  *
  * 错误处理：任何步骤失败都走 callbacks.onError，不写入部分内容到 DB。
+ * 诊断写入失败不阻断消息存储（消息已在 DB，诊断可后续补）。
  */
 export async function sendMessage(
   sessionId: string,
@@ -91,32 +99,119 @@ export async function sendMessage(
       console.log('[SystemPrompt]', systemPrompt);
     }
 
-    // 4. 构建 LLM messages（不重复追加 user）
+    // 4. 构建 LLM messages
     const messages: ChatMessage[] = [
       { role: 'system', content: systemPrompt },
-      ...history.map((m) => ({ role: m.role, content: m.content })),
     ];
 
-    // 5. 流式调用
+    // 4.1 跨轮次诊断锁定注入（若有活跃症候）
+    const activeProblems = await listActiveProblems(sessionId);
+    if (activeProblems.length > 0) {
+      messages.push({
+        role: 'system',
+        content: formatActiveProblems(activeProblems),
+      });
+      if (__DEV__) {
+        console.log(
+          '[DiagnosisContext] 注入活跃症候',
+          activeProblems.length,
+          '条',
+        );
+      }
+    }
+
+    messages.push(
+      ...history.map((m) => ({ role: m.role, content: m.content })),
+    );
+
+    // 5. 流式调用 + 拦截诊断块
     let fullContent = '';
+    let inDiagnosisBlock = false;
+    let displayLength = 0; // 已转发给 onStream 的字符数
+
     await streamChat(messages, (response) => {
       if (response.isDone) return;
-      if (response.content) {
-        fullContent += response.content;
-        callbacks.onStream(response.content);
+      if (!response.content) return;
+
+      fullContent += response.content;
+
+      if (inDiagnosisBlock) return; // 已进入诊断块，不转发
+
+      const markerIndex = fullContent.indexOf(DIAGNOSIS_START);
+      if (markerIndex !== -1) {
+        // 检测到起始标记，转发标记前的未转发部分
+        const newDisplay = fullContent.slice(displayLength, markerIndex);
+        if (newDisplay) callbacks.onStream(newDisplay);
+        displayLength = markerIndex;
+        inDiagnosisBlock = true;
+        return;
+      }
+
+      // 检查尾部是否可能是分隔符前缀（跨 chunk 保护）
+      const pendingLen = getPendingMarkerPrefix(fullContent);
+      const safeEnd =
+        pendingLen > 0 ? fullContent.length - pendingLen : fullContent.length;
+      if (safeEnd > displayLength) {
+        const newDisplay = fullContent.slice(displayLength, safeEnd);
+        if (newDisplay) callbacks.onStream(newDisplay);
+        displayLength = safeEnd;
       }
     });
 
-    // 6. 写入 AI 消息
-    if (fullContent.trim()) {
-      await addMessage(sessionId, 'assistant', fullContent);
-      await callbacks.onComplete(fullContent);
+    // 6. 解析 + 写入
+    const { displayContent, diagnosis } = parseDiagnosis(fullContent);
+
+    if (displayContent.trim()) {
+      const messageId = await addMessage(
+        sessionId,
+        'assistant',
+        displayContent,
+      );
+
+      // 诊断写入（不阻断消息存储）
+      if (diagnosis) {
+        try {
+          await commitDiagnosis({
+            ...diagnosis,
+            session_id: sessionId,
+            message_id: messageId,
+          });
+          if (__DEV__) {
+            console.log(
+              '[commitDiagnosis] 诊断已写入',
+              diagnosis.syndromes.length,
+              '条症候',
+            );
+          }
+        } catch (e) {
+          if (__DEV__) console.warn('[commitDiagnosis] 诊断写入失败', e);
+        }
+      }
+
+      await callbacks.onComplete(displayContent);
     } else {
       callbacks.onError('AI 返回为空');
     }
   } catch (e) {
     callbacks.onError(e instanceof Error ? e.message : '发送失败');
   }
+}
+
+/**
+ * 格式化活跃症候为 system prompt 上下文（跨轮次诊断锁定）。
+ * 内部编号只在 system prompt 中，用户不可见（V-03 合规）。
+ */
+function formatActiveProblems(
+  problems: Array<{
+    syndrome_id: string;
+    syndrome_name: string;
+    severity: Severity;
+  }>,
+): string {
+  const lines = problems.map(
+    (p) => `- [${p.syndrome_id}] ${p.syndrome_name} (${p.severity})`,
+  );
+  return `# 已锁定诊断（跨轮次上下文，内部使用，不可对用户暴露编号）\n\n以下是你之前已诊断出的活跃症候，本轮对话请围绕这些症候继续教学（训练/验证进步），不要重新诊断：\n\n${lines.join('\n')}`;
 }
 
 /** 加载会话的消息历史 */

@@ -173,3 +173,49 @@
 **关联文件**：[scripts/measure-tokens.js](file:///d:/teacher/yuesheng-android/scripts/measure-tokens.js)
 
 ---
+
+## 2026-07-12 — 诊断输出协议 — [YS_DIAGNOSIS] 标记包裹 JSON
+
+**决策**：LLM 在自然语言回复末尾附加 `[YS_DIAGNOSIS]...[/YS_DIAGNOSIS]` 标记包裹的 JSON 块，解析器从完整文本中提取
+
+**备选**：
+1. Function Calling / Tool Use（DeepSeek API 支持但增加复杂度）
+2. 独立的诊断 API 调用（二次请求，延迟+成本翻倍）
+3. 标记包裹 JSON 块（本决策选择）
+
+**理由**：
+- 单次请求即可获取自然语言回复 + 结构化诊断，无额外延迟/成本
+- 标记协议简单，LLM 容易遵守，解析器实现轻量（纯函数 indexOf + JSON.parse）
+- 不依赖 Function Calling 特性，与任何 OpenAI-compatible API 兼容
+- 流式拦截只需基于 fullContent 累加判断，跨 chunk 保护已实现
+
+**决策级别**：Taste
+
+**决策者**：产品官（spec 阶段）+ 架构师（plan 阶段确认）
+
+**关联文件**：[diagnosis-parser.ts](file:///d:/teacher/yuesheng-android/src/services/diagnosis-parser.ts), [teaching-strategy.ts](file:///d:/teacher/yuesheng-android/src/assets/skills/teaching-strategy.ts)
+
+---
+
+## 2026-07-12 — 跨轮次注入 — 独立 system message 而非修改 buildSystemPrompt
+
+**决策**：在 sendMessage 构建 LLM messages 时，若有活跃症候则追加独立 system message，不修改 buildSystemPrompt 签名
+
+**备选**：
+1. 修改 buildSystemPrompt 接受 activeProblems 参数（侵入性强）
+2. 在 buildSystemPrompt 内部调用 listActiveProblems（破坏纯函数性）
+3. 独立 system message 注入（本决策选择）
+
+**理由**：
+- buildSystemPrompt 保持纯函数（phase + attitude → string），不依赖 DB
+- 独立 system message 语义清晰：skill 静态上下文 + 诊断动态上下文分离
+- sendMessage 作为集成层协调 DB 查询 + prompt 构建，职责合理
+- formatActiveProblems 格式化含内部编号，只在 system prompt 中（V-03 合规）
+
+**决策级别**：Taste
+
+**决策者**：架构师
+
+**关联文件**：[chat-service.ts](file:///d:/teacher/yuesheng-android/src/services/chat-service.ts)
+
+---

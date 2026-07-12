@@ -86,6 +86,24 @@
 - 计划处理：后续如需精确 token 计数（如 token 预算截断），引入 js-tiktoken
 - 关联文件：scripts/measure-tokens.js
 
+### D-011 — BlueStacks XHR 网络失败阻止新鲜端到端测试
+- 新增日期：2026-07-12
+- 来源：Phase 1.3 QA
+- 严重度：Medium
+- 描述：BlueStacks 5 中 XMLHttpRequest.onerror 触发"网络请求失败"，但主机 curl.exe 和 BlueStacks ping 均可达 api.deepseek.com
+- 影响：无法在 BlueStacks 上完成"发消息→LLM回复含诊断块→解析→写入→下轮注入"的新鲜端到端测试
+- 计划处理：排查 BlueStacks HTTPS/SSL 配置或 SecureStore 中 URL 格式（是否含 /v1）；考虑切换到 Android Studio Emulator 或 Genymotion
+- 关联文件：src/services/llm-client.ts
+
+### D-012 — onError 未调用 loadMessages 导致用户消息不显示
+- 新增日期：2026-07-12
+- 来源：Phase 1.3 QA（继承 Phase 1.1 已知问题）
+- 严重度：Low
+- 描述：chat-store 的 onError 只 set error 状态，不调 loadMessages。sendMessage 中 addMessage 已写入用户消息到 DB，但 UI 不刷新
+- 影响：LLM 请求失败时用户消息不显示在 UI（消息已在 DB，重启后可见）
+- 计划处理：onError 中增加 loadMessages 调用
+- 关联文件：src/store/chat-store.ts
+
 ## 已偿还债务
 
 ### D-008 — DEV_FALLBACK_CONFIG 硬编码 API key ✅ 已偿还

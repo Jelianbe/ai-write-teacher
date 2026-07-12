@@ -1,9 +1,10 @@
-﻿import { getDb, uuid, nowSec, stringifyJson } from '../index';
+import { getDb, uuid, nowSec, stringifyJson } from '../index';
 import { getPrimaryReference } from './reference-dao';
 import type {
   DiagnosisResult,
   DiagnosisSummary,
   RefType,
+  Severity,
   Syndrome,
   TeachingPhase,
 } from '../../types/db';
@@ -157,5 +158,21 @@ export async function listDiagnosesForRef(refType: RefType, refId: string) {
       WHERE target_ref_type = ? AND target_ref_id = ?
       ORDER BY timestamp DESC`,
     [refType, refId],
+  );
+}
+
+/** 跨轮次诊断锁定：取当前会话活跃症候列表（status='active'） */
+export async function listActiveProblems(
+  sessionId: string,
+): Promise<
+  Array<{ syndrome_id: string; syndrome_name: string; severity: Severity }>
+> {
+  const db = await getDb();
+  return db.getAllAsync(
+    `SELECT syndrome_id, syndrome_name, severity
+       FROM active_problem
+      WHERE session_id = ? AND status = 'active'
+      ORDER BY severity DESC`,
+    [sessionId],
   );
 }

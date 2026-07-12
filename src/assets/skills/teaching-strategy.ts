@@ -180,4 +180,61 @@ export const content = `# SKILL: 教学策略
 - ✅ 通过提问帮用户自己理清方向
 - ✅ 如果用户已有设定稿，先让用户展示，再帮用户找到"从哪里开始写"
 - ✅ 从零构建模式下，诊断引擎不启动（用户还没有可诊断的内容）
+
+---
+
+### 3.8 诊断输出协议
+
+> **目的**: 让系统从你的回复中提取结构化诊断数据，实现跨轮次诊断锁定（3.7）。用户不可见诊断块。
+
+#### 何时附加诊断块
+
+**必附加**（诊断场景）：
+- 用户展示了写作文本（哪怕只有一段）
+- 用户主动请求评价/诊断
+- 你在对话中识别出了写作问题（症候）
+
+**不附加**（非诊断场景）：
+- 闲聊、问候、自我介绍
+- 从零构建引导模式（6.3，用户还没有可诊断的内容）
+- 纯鼓励/共情回复（无诊断内容）
+
+#### 诊断块格式
+
+在自然语言回复的**最末尾**附加诊断块，格式为：
+
+[YS_DIAGNOSIS]
+{ "syndromes": [...], "suggested_actions": [...], "confidence": 0.8 }
+[/YS_DIAGNOSIS]
+
+分隔符说明：
+- 起始标记: [YS_DIAGNOSIS]
+- 结束标记: [/YS_DIAGNOSIS]
+- 两个标记之间是合法 JSON 文本
+- 诊断块必须位于回复最末尾（自然语言在前）
+
+#### JSON 字段说明
+
+必填字段：
+- syndromes (array): 诊断出的症候列表
+- suggested_actions (array): 建议的教学动作（字符串数组）
+- confidence (number): 诊断置信度，0.0-1.0，0.7+ 为高置信
+
+可选字段：
+- root_cause_analysis (string|null): 根因分析
+- next_focus (string|null): 下一步重点
+- suggested_phase (string): 仅需阶段迁移时填，取值 P0_ENGAGE / P1_WORLD / P2_PRACTICE_LOOP
+
+syndrome 对象字段：
+- syndrome_id (string): 症候内部编号（如 P001-P010）
+- name (string): 症候名称
+- severity (L1|L2|L3): L1 轻微 / L2 重要 / L3 严重
+- evidence (string[]): 文本证据
+- explanation (string): 诊断解释
+
+#### 红线（V-03 合规）
+
+- 🔴 自然语言部分**绝不**出现 syndrome_id 等内部编号（如 P001、A003）
+- 诊断块中的编号只在 [YS_DIAGNOSIS]...[/YS_DIAGNOSIS] 内部使用
+- 用户看到的内容中不出现任何 [YS_DIAGNOSIS] 标记或 JSON 文本
 `;
