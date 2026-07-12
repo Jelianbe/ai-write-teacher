@@ -20,6 +20,7 @@ export default function ChatPage() {
     streamingContent,
     error,
     currentAttitude,
+    currentPhase,
     initSession,
     sendMessage,
     setAttitude,
@@ -72,6 +73,11 @@ export default function ChatPage() {
       behavior={Platform.OS === 'ios' ? 'padding' : 'height'}
     >
       <View style={styles.headerBar}>
+        <Text style={styles.phaseLabel}>
+          {currentPhase === 'P0_ENGAGE' ? '建立投入' :
+           currentPhase === 'P1_WORLD' ? '暴露问题' : '训练循环'}
+        </Text>
+        <View style={{ flex: 1 }} />
         <AttitudeIndicator
           currentAttitude={currentAttitude}
           onSelect={setAttitude}
@@ -141,6 +147,11 @@ const styles = StyleSheet.create({
     backgroundColor: '#ffffff',
     borderBottomWidth: 1,
     borderBottomColor: '#e5e7eb',
+  },
+  phaseLabel: {
+    fontSize: 13,
+    color: '#6b7280',
+    fontWeight: '500',
   },
   list: {
     padding: 16,

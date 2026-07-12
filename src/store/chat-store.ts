@@ -63,6 +63,12 @@ export const useChatStore = create<ChatState & ChatActions>((set, get) => ({
         },
         onComplete: async () => {
           await get().loadMessages();
+          // 刷新 currentPhase（commitDiagnosis 可能写入新阶段）
+          const sessionId = get().currentSessionId;
+          if (sessionId) {
+            const { phase } = await serviceLoadAttitudeState(sessionId);
+            set({ currentPhase: phase });
+          }
           set({ isStreaming: false, streamingContent: '' });
         },
         onError: (error) => {

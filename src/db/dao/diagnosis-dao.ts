@@ -1,5 +1,6 @@
 import { getDb, uuid, nowSec, stringifyJson } from '../index';
 import { getPrimaryReference } from './reference-dao';
+import { validatePhaseTransition } from '../../services/phase-validator';
 import type {
   DiagnosisResult,
   DiagnosisSummary,
@@ -85,7 +86,20 @@ export async function commitDiagnosis(result: DiagnosisResult): Promise<string> 
     const total = counts?.total ?? 0;
     const resolved = counts?.resolved ?? 0;
 
-    const phase: TeachingPhase = result.suggested_phase ?? (await getPhase(result.session_id));
+    const currentPhase = await getPhase(result.session_id);
+    let phase: TeachingPhase = currentPhase;
+    if (result.suggested_phase) {
+      if (validatePhaseTransition(currentPhase, result.suggested_phase)) {
+        phase = result.suggested_phase;
+      } else {
+        if (__DEV__) {
+          console.warn(
+            `[commitDiagnosis] 拒绝不合法阶段迁移: ${currentPhase} → ${result.suggested_phase}`,
+          );
+        }
+        // phase 保持 currentPhase，不合法迁移不写入
+      }
+    }
 
     const summary: DiagnosisSummary = {
       latest_diagnosed_at: now,
@@ -108,11 +122,11 @@ export async function commitDiagnosis(result: DiagnosisResult): Promise<string> 
       ],
     );
 
-    // ---------- 4. UPDATE teaching_state.current_phase（有迁移才写）----------
-    if (result.suggested_phase) {
+    // ---------- 4. UPDATE teaching_state.current_phase（仅合法迁移才写）----------
+    if (result.suggested_phase && phase !== currentPhase) {
       await db.runAsync(
         `UPDATE teaching_state SET current_phase = ?, updated_at = ? WHERE session_id = ?`,
-        [result.suggested_phase, now, result.session_id],
+        [phase, now, result.session_id],
       );
     }
   });

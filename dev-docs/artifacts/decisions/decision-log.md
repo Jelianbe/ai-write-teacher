@@ -219,3 +219,83 @@
 **关联文件**：[chat-service.ts](file:///d:/teacher/yuesheng-android/src/services/chat-service.ts)
 
 ---
+
+## 2026-07-12 — Phase 1.4 迁移规则策略 — LLM 驱动 + 最小校验
+
+**背景**：Phase 1.3 打通诊断持久化闭环后，`commitDiagnosis` 中 `if (result.suggested_phase)` 直接 UPDATE `teaching_state.current_phase`，完全信任 LLM 建议，无任何规则校验。LLM 可能因上下文理解偏差给出不合理的阶段建议（如第 1 轮就建议 P2 跳过建立投入），导致教学阶段混乱。
+
+**决策**：采用"LLM 驱动 + 最小校验"策略——纯函数 `validatePhaseTransition` 校验 P0→P1→P2 单向递进，拒绝跳级（P0→P2）和回退（P2→P0/P1→P0），不合法时保持当前阶段；迁移仍由 LLM suggested_phase 驱动，系统只做合法性兜底。
+
+**备选**：
+1. 严格状态机：定义所有迁移条件包括复合条件（如"诊断出 ≥2 个 L2 症候才允许 P1→P2"），基于 active_problem 自动判断
+2. 自由迁移：完全信任 LLM suggested_phase，不做校验（Phase 1.3 现状）
+3. LLM 驱动 + 最小校验：纯函数校验单向递进，不合法拒绝写入（本决策选择）
+
+**理由**：
+- P0 阶段 LLM 偶发不合理建议需兜底，但复合条件需查询 active_problem 表，增加 DAO 耦合与事务复杂度
+- 最小校验是纯函数（无副作用、不依赖 DB、不 throw），在 commitDiagnosis 事务内调用不影响事务结构
+- 不合法迁移只跳过 teaching_state UPDATE，诊断数据完整写入（DoD-10），不阻断核心数据流
+- 与 spec R1 一致：P0 可接受 LLM 不完美遵守行为指引，系统校验作为安全网
+- 为后续复合条件迁移（如 active_problem 驱动）留接口，validatePhaseTransition 可扩展
+
+**影响**：阶段迁移由"LLM 建议 + 系统校验"双重保障，不合法建议被忽略并 `__DEV__` console.warn；诊断数据仍完整写入；teaching-strategy.ts 3.8/3.9 节向 LLM 透明声明校验规则，引导 LLM 合理建议。
+
+**决策级别**：Taste
+
+**决策者**：产品官（spec 阶段）+ 架构师（plan 阶段确认）
+
+**关联文件**：[phase-validator.ts](file:///d:/teacher/yuesheng-android/src/services/phase-validator.ts), [diagnosis-dao.ts](file:///d:/teacher/yuesheng-android/src/db/dao/diagnosis-dao.ts), [teaching-strategy.ts](file:///d:/teacher/yuesheng-android/src/assets/skills/teaching-strategy.ts)
+
+---
+
+## 2026-07-12 — Phase 1.4 subphase 范围 — 不实现，推迟后续 Phase
+
+**背景**：teaching_state 表已含 current_subphase 字段（Phase 0 schema 设计），spec 讨论是否在 Phase 1.4 实现 subphase 管理（如 P2_PRACTICE_LOOP 下细分"诊断/训练/反馈"子阶段）。
+
+**决策**：Phase 1.4 不实现 subphase，current_subphase 保持 NULL，推迟到后续 Phase。
+
+**备选**：
+1. Phase 1.4 实现 subphase：增加 current_subphase 写入 + subphase skill 指引 + subphase 迁移规则 + subphase UI
+2. Phase 1.4 不实现 subphase（本决策选择）
+
+**理由**：
+- P0 教学阶段递进（P0→P1→P2）已满足"循序渐进"核心用户故事，subphase 是锦上添花
+- subphase 增加复杂度：迁移规则需定义子阶段状态机、skill 指引需为每个子阶段编写内容、UI 需展示子阶段进度
+- schema 字段已存在不阻塞——current_subphase 保持 NULL，后续 Phase 可无缝启用，无需迁移
+- Out of Scope 明确守卫：current_subphase 管理 / subphase skill 内容 / entry-exit action 均不实现
+
+**影响**：current_subphase 字段保持 NULL；teaching-strategy.ts 3.9 节无 subphase 指引；validatePhaseTransition 只校验主阶段；后续启用 subphase 时需扩展校验函数 + skill 指引 + UI 标签。
+
+**决策级别**：Taste
+
+**决策者**：产品官
+
+**关联文件**：[phase1-4-teaching-state-machine-spec.md](file:///d:/teacher/yuesheng-android/dev-docs/artifacts/specs/phase1-4-teaching-state-machine-spec.md), [teaching-strategy.ts](file:///d:/teacher/yuesheng-android/src/assets/skills/teaching-strategy.ts)
+
+---
+
+## 2026-07-12 — D-012 修复时机 — 先修 D-012 再开 Phase 1.4
+
+**背景**：D-012（onError 未调用 loadMessages 导致用户消息不显示）是 Phase 1.3 QA 发现的 Low 级债务，影响错误态下用户消息不显示。Phase 1.4 需修改 chat-store 的 onComplete 回调（与 onError 相邻代码）。
+
+**决策**：先偿还 D-012 再启动 Phase 1.4 实现，作为前置修复独立 commit。
+
+**备选**：
+1. Phase 1.4 期间修复 D-012：混入功能改动，commit 不 bisectable
+2. Phase 1.4 后修复 D-012：推迟债务，Phase 1.4 QA 验证 onError 路径时问题混淆
+3. 先修 D-012 再开 Phase 1.4（本决策选择）
+
+**理由**：
+- D-012 影响 onError 路径，Phase 1.4 改动 onComplete 相邻代码，若 D-012 未修，Phase 1.4 QA 验证错误处理路径时会混淆问题来源（是 D-012 遗留还是 Phase 1.4 引入）
+- 独立 commit（8e955c6）保证 bisectable：git revert D-012 修复不影响 Phase 1.4 功能
+- 修复极小（onError 中增加 `get().loadMessages()` 调用），tsc 0 错误，无阻塞
+
+**影响**：D-012 作为 Phase 1.4 前置修复独立 commit（8e955c6），debt.md 标记为已偿还；Phase 1.4 QA 健康分计算不受 D-012 干扰，onError 路径验证基于已修复基线。
+
+**决策级别**：Mechanical
+
+**决策者**：发布师（前置修复时机决策）
+
+**关联文件**：[chat-store.ts](file:///d:/teacher/yuesheng-android/src/store/chat-store.ts), [debt.md](file:///d:/teacher/yuesheng-android/dev-docs/artifacts/debt.md)
+
+---

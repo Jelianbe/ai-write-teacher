@@ -95,15 +95,23 @@
 - 计划处理：排查 BlueStacks HTTPS/SSL 配置或 SecureStore 中 URL 格式（是否含 /v1）；考虑切换到 Android Studio Emulator 或 Genymotion
 - 关联文件：src/services/llm-client.ts
 
-### D-012 — onError 未调用 loadMessages 导致用户消息不显示 ✅ 已偿还
+### D-013 — phaseLabel 文案映射使用三元表达式链，扩展性差
 - 新增日期：2026-07-12
-- 偿还日期：2026-07-12（Phase 1.4 前置修复）
-- 来源：Phase 1.3 QA（继承 Phase 1.1 已知问题）
+- 来源：Phase 1.4 review [MINOR-2]
 - 严重度：Low
-- 描述：chat-store 的 onError 只 set error 状态，不调 loadMessages。sendMessage 中 addMessage 已写入用户消息到 DB，但 UI 不刷新
-- 偿还方式：onError 回调中增加 `get().loadMessages()` 调用，在 set error 前刷新消息列表
-- 验证：tsc 0 错误
-- 关联文件：src/store/chat-store.ts
+- 描述：index.tsx:77-78 phaseLabel 用嵌套三元表达式映射三阶段中文文字，else 分支隐式映射到 P2_PRACTICE_LOOP。若未来新增 TeachingPhase 枚举值（如 P3_REVIEW），else 分支会静默返回"训练循环"，导致文案错误
+- 影响：Phase 1.4 只有 3 个阶段，当前功能正确；扩展时易遗漏修改
+- 计划处理：改为 lookup map `Record<TeachingPhase, string>`，新增阶段时 tsc 报缺字段提醒
+- 关联文件：src/app/(tabs)/index.tsx
+
+### D-014 — validatePhaseTransition 无自动化单元测试
+- 新增日期：2026-07-12
+- 来源：Phase 1.4 review [INFO-1]
+- 严重度：Low
+- 描述：validatePhaseTransition 纯函数无对应 .test.ts 文件，spec DoD-1 验证方式为"代码检查 + 构造迁移组合断言"，QA 通过代码审查验证 9 种组合全部正确
+- 影响：纯函数逻辑简单不易退化，但缺乏回归保障；后续如扩展迁移规则（如复合条件）时回归风险增加
+- 计划处理：后续 Phase 引入 jest 测试框架后，为 validatePhaseTransition 补充 .test.ts（覆盖 9 种合法组合 + 非法值边界）
+- 关联文件：src/services/phase-validator.ts
 
 ## 已偿还债务
 
@@ -116,3 +124,13 @@
 - 偿还方式：Phase 1.2 实现 API 配置 UI（apps.tsx 3 个 TextInput + saveLlmConfig），删除 DEV_FALLBACK_CONFIG 常量 + DEFAULT_MODEL 常量，getLlmConfig 不再返回 fallback 值
 - 验证：grep DEV_FALLBACK_CONFIG in src/ → 0，grep 硬编码 key in src/ → 0
 - 关联文件：src/services/llm-client.ts
+
+### D-012 — onError 未调用 loadMessages 导致用户消息不显示 ✅ 已偿还
+- 新增日期：2026-07-12
+- 偿还日期：2026-07-12（Phase 1.4 前置修复，commit 8e955c6）
+- 来源：Phase 1.3 QA（继承 Phase 1.1 已知问题）
+- 严重度：Low
+- 描述：chat-store 的 onError 只 set error 状态，不调 loadMessages。sendMessage 中 addMessage 已写入用户消息到 DB，但 UI 不刷新
+- 偿还方式：onError 回调中增加 `get().loadMessages()` 调用，在 set error 前刷新消息列表
+- 验证：tsc 0 错误
+- 关联文件：src/store/chat-store.ts

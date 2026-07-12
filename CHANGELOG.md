@@ -5,6 +5,15 @@
 
 ## [Unreleased]
 
+### Added — Phase 1.4 教学状态机
+- **迁移规则校验**：新增 `validatePhaseTransition` 纯函数（src/services/phase-validator.ts），P0→P1→P2 单向递进，拒绝跳级（P0→P2）和回退（P2→P0/P1→P0 等），同阶段合法；无副作用、不依赖 DB、不 throw，9 种迁移组合全部正确
+- **commitDiagnosis 接入校验**：diagnosis-dao.ts 在事务第 3 步调用 validatePhaseTransition，合法时 phase=suggested_phase，不合法时保持 currentPhase 并 `__DEV__` console.warn 记录拒绝原因；第 4 步 teaching_state UPDATE 加条件 `phase !== currentPhase` 仅合法迁移才写入
+- **事务完整性**：不合法迁移只跳过 teaching_state UPDATE，诊断数据（diagnosis_results / active_problem / sessions.diagnosis_summary / teaching_progress）完整写入；summary.current_phase 与 teaching_state.current_phase 使用同一 phase 变量保证一致
+- **教学阶段行为指引**：teaching-strategy.ts 新增 3.9 节，按 P0_ENGAGE / P1_WORLD / P2_PRACTICE_LOOP 三阶段分别说明教学重点/禁止行为/典型话术/迁移信号/迁移动作 + 系统强制迁移规则；3.8 节 suggested_phase 说明更新（迁移信号 + 日常不填 + 系统校验三层语义）
+- **阶段进度 UI**：对话页 header 加阶段标签（P0→"建立投入" / P1→"暴露问题" / P2→"训练循环"），左标签 + flex spacer + 右态度指示器布局；不暴露枚举值（仅用于条件判断）与内部编号（V-03 合规）
+- **状态刷新**：chat-store onComplete 回调增加 serviceLoadAttitudeState 读取最新 phase 并 set；commitDiagnosis → onComplete → serviceLoadAttitudeState sequential await，无竞态
+- 多 Agent 工作流产物：spec + plan + review + qa-report（12/12 DoD PASS，健康分 91/100）
+
 ### Added — Phase 1.3 诊断解析器
 - **诊断输出协议**：teaching-strategy.ts 新增 3.8 节，定义 `[YS_DIAGNOSIS]...[/YS_DIAGNOSIS]` 标记包裹的 JSON 块格式，位于 LLM 回复末尾
 - **诊断解析器**（diagnosis-parser.ts）：纯函数 parseDiagnosis + validateDiagnosis + getPendingMarkerPrefix，4 种异常输入静默降级（无标记/缺结束标记/JSON 失败/校验失败），不 throw 不阻断
