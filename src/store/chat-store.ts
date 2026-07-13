@@ -16,6 +16,7 @@ import {
   createBlankSession,
   deleteMessage as daoDeleteMessage,
 } from '../db/dao/basic-dao';
+import { perf } from '../services/performance';
 
 const LAST_SESSION_KEY = 'yuesheng_last_session_id';
 
@@ -112,6 +113,9 @@ export const useChatStore = create<ChatState & ChatActions>((set, get) => ({
     }
     if (get().isStreaming) return;
 
+    const perfMark = `sendMessage:${sessionId}:${Date.now()}`;
+    perf.mark(perfMark);
+
     set({ isStreaming: true, streamingContent: '', error: null });
 
     await serviceSendMessage(
@@ -150,10 +154,12 @@ export const useChatStore = create<ChatState & ChatActions>((set, get) => ({
           } catch (e) {
             if (__DEV__) console.warn('[onComplete] 加载会话列表失败', e);
           }
+          perf.measure('chat:sendMessage', perfMark);
           set({ isStreaming: false, streamingContent: '' });
         },
         onError: (error) => {
           get().loadMessages();
+          perf.measure('chat:sendMessage:error', perfMark);
           // 标记最后一条用户消息为失败
           set((state) => {
             const msgs = [...state.messages];

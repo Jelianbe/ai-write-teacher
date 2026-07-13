@@ -18,6 +18,7 @@ import type { ProgressSummary } from '@/services/progress-service';
 import { listManuscripts, createManuscript } from '@/db/dao/basic-dao';
 import type { Manuscript } from '@/types/db';
 import { EmptyState } from '@/components/EmptyState';
+import { perf } from '@/services/performance';
 
 export default function BookshelfPage() {
   const router = useRouter();
@@ -49,6 +50,8 @@ export default function BookshelfPage() {
 
   const loadManuscripts = async () => {
     setLoading(true);
+    const perfMark = 'bookshelf:loadManuscripts';
+    perf.mark(perfMark);
     try {
       const list = await listManuscripts();
       setManuscripts(list);
@@ -56,6 +59,7 @@ export default function BookshelfPage() {
       Alert.alert('加载失败', e instanceof Error ? e.message : '请稍后重试');
     } finally {
       setLoading(false);
+      perf.measure('bookshelf:loadManuscripts', perfMark);
     }
   };
 

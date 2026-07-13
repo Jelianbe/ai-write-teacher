@@ -14,10 +14,16 @@
 - 新增 npm run lint:a11y 脚本
 - 运行并生成报告
 
-### M2：性能监控集成
-- 安装 @shopify/react-native-performance
-- 在关键页面添加性能埋点
-- 配置性能监控输出
+### M2：性能监控集成（方案变更 2026-07-13）
+
+> 原方案：安装 @shopify/react-native-performance
+> 变更原因：该包已被 Shopify 官方废弃（4 年未更新，标记 "Package no longer supported"）
+> 新方案：自建轻量性能埋点，零外部依赖
+
+- 创建 src/services/performance.ts 核心埋点服务（mark/measure/log/getMetrics）
+- 创建 src/components/PerfMonitor.tsx（React Profiler API 集成）
+- 在关键页面（对话/书架/应用）添加性能埋点
+- 开发环境 console 输出，预留远程上报接口
 
 ### M3：代码质量诊断
 - 运行 npx react-doctor
@@ -58,22 +64,25 @@ npm run lint:a11y > dev-docs/artifacts/audits/a11y-lint-report.md
 
 ### M2 步骤
 
-**步骤1：安装依赖**
-```bash
-npm i @shopify/react-native-performance
-```
+**步骤1：创建核心埋点服务** `src/services/performance.ts`
+- 使用 `performance.now()` 高精度计时
+- 提供 `perf.mark(name)` / `perf.measure(name, start)` / `perf.log()` / `perf.getMetrics()` API
+- 开发环境自动输出到 console，生产环境静默
+- 预留 `setReporter(fn)` 接口供远程上报扩展
 
-**步骤2：初始化性能监控**
-- 在 App.tsx 或 _layout.tsx 中调用 Performance.initialize()
+**步骤2：创建 React Profiler 组件** `src/components/PerfMonitor.tsx`
+- 使用 React.Profiler API 包裹子组件树
+- onRender 回调记录 mount/update 阶段耗时
+- 递归过滤实际耗时（actualDuration）
 
 **步骤3：页面埋点**
-- 对话页：发送消息耗时、TTI
-- 书架页：列表渲染耗时
-- 应用页：工具加载耗时
+- 对话页：消息发送耗时（sendMessage start → onComplete/onError）
+- 书架页：列表加载耗时（loadManuscripts start → end）
+- 应用页：页面渲染耗时（Profiler 自动采集）
 
-**步骤4：配置输出**
-- 开发环境输出到 console
-- 生产环境可配置远程上报
+**步骤4：布局集成**
+- 在 `_layout.tsx` 中用 PerfMonitor 包裹 Stack 导航
+- 开发环境可通过 __DEV__ 开关控制
 
 ### M3 步骤
 

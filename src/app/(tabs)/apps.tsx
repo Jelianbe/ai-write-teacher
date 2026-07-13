@@ -17,6 +17,7 @@ import { commitDiagnosis } from '@/db/dao/diagnosis-dao';
 import { getLlmConfig, saveLlmConfig, clearLlmConfig, testLlmConnection } from '@/services/llm-client';
 import type { TestConnectionResult } from '@/services/llm-client';
 import type { DiagnosisResult, Manuscript, Chapter } from '@/types/db';
+import { perf } from '@/services/performance';
 
 interface DbTestResult {
   step: string;
@@ -111,6 +112,8 @@ export default function AppsPage() {
   }, []);
 
   const loadApiConfig = async () => {
+    const perfMark = 'apps:loadApiConfig';
+    perf.mark(perfMark);
     try {
       const config = await getLlmConfig();
       if (config) {
@@ -122,6 +125,7 @@ export default function AppsPage() {
       console.warn('[loadApiConfig]', e);
     } finally {
       setConfigLoaded(true);
+      perf.measure('apps:loadApiConfig', perfMark);
     }
   };
 
