@@ -5,7 +5,7 @@ export const DIAGNOSIS_START = '[YS_DIAGNOSIS]';
 export const DIAGNOSIS_END = '[/YS_DIAGNOSIS]';
 
 const VALID_SEVERITIES: Severity[] = ['L1', 'L2', 'L3'];
-const VALID_PHASES: TeachingPhase[] = ['P0_ENGAGE', 'P1_WORLD', 'P2_PRACTICE_LOOP'];
+const VALID_PHASES: TeachingPhase[] = ['P0_ENGAGE', 'P1_WORLD', 'P2_PRACTICE_LOOP', 'P3_TRAINING', 'P4_REVIEW'];
 
 export interface ParseResult {
   displayContent: string;
