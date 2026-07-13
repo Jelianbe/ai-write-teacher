@@ -121,15 +121,35 @@ export const useChatStore = create<ChatState & ChatActions>((set, get) => ({
         onStream: (delta) => {
           set((state) => ({ streamingContent: state.streamingContent + delta }));
         },
-        onComplete: async () => {
-          await get().loadMessages();
+        onComplete: async (fullContent, messageId) => {
+          set((state) => ({
+            messages: [
+              ...state.messages,
+              {
+                id: messageId,
+                session_id: state.currentSessionId!,
+                role: 'assistant',
+                content: fullContent,
+                timestamp: Date.now() / 1000,
+                status: 'sent',
+              },
+            ],
+          }));
           const sessionId = get().currentSessionId;
           if (sessionId) {
-            const { phase } = await serviceLoadAttitudeState(sessionId);
-            const subphase = await serviceLoadSubphase(sessionId);
-            set({ currentPhase: phase, currentSubphase: subphase });
+            try {
+              const { phase } = await serviceLoadAttitudeState(sessionId);
+              const subphase = await serviceLoadSubphase(sessionId);
+              set({ currentPhase: phase, currentSubphase: subphase });
+            } catch (e) {
+              if (__DEV__) console.warn('[onComplete] 加载状态失败', e);
+            }
           }
-          await get().loadSessions();
+          try {
+            await get().loadSessions();
+          } catch (e) {
+            if (__DEV__) console.warn('[onComplete] 加载会话列表失败', e);
+          }
           set({ isStreaming: false, streamingContent: '' });
         },
         onError: (error) => {

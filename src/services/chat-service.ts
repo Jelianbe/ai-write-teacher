@@ -17,13 +17,14 @@ import type { AttitudeLevel, Message, Severity, TeachingPhase, TeachingSubphase 
 
 export interface SendMessageCallbacks {
   onStream: (delta: string) => void;
-  onComplete: (fullContent: string) => Promise<void> | void;
+  onComplete: (fullContent: string, messageId: string) => Promise<void> | void;
   onError: (error: string) => void;
 }
 
 export interface SendMessageOptions {
   phase: TeachingPhase;
   attitude: AttitudeLevel;
+  abortSignal?: AbortSignal;
 }
 
 /**
@@ -135,11 +136,10 @@ export async function sendMessage(
 
       fullContent += response.content;
 
-      if (inDiagnosisBlock) return; // 已进入诊断块，不转发
+      if (inDiagnosisBlock) return;
 
       const markerIndex = fullContent.indexOf(DIAGNOSIS_START);
       if (markerIndex !== -1) {
-        // 检测到起始标记，转发标记前的未转发部分
         const newDisplay = fullContent.slice(displayLength, markerIndex);
         if (newDisplay) callbacks.onStream(newDisplay);
         displayLength = markerIndex;
@@ -147,7 +147,6 @@ export async function sendMessage(
         return;
       }
 
-      // 检查尾部是否可能是分隔符前缀（跨 chunk 保护）
       const pendingLen = getPendingMarkerPrefix(fullContent);
       const safeEnd =
         pendingLen > 0 ? fullContent.length - pendingLen : fullContent.length;
@@ -156,7 +155,7 @@ export async function sendMessage(
         if (newDisplay) callbacks.onStream(newDisplay);
         displayLength = safeEnd;
       }
-    });
+    }, options.abortSignal);
 
     // 6. 解析 + 写入
     const { displayContent, diagnosis } = parseDiagnosis(fullContent);
@@ -170,25 +169,25 @@ export async function sendMessage(
 
       // 诊断写入（不阻断消息存储）
       if (diagnosis) {
-        try {
-          await commitDiagnosis({
-            ...diagnosis,
-            session_id: sessionId,
-            message_id: messageId,
-          });
-          if (__DEV__) {
-            console.log(
-              '[commitDiagnosis] 诊断已写入',
-              diagnosis.syndromes.length,
-              '条症候',
-            );
+            try {
+              await commitDiagnosis({
+                ...diagnosis,
+                session_id: sessionId,
+                message_id: messageId,
+              });
+              if (__DEV__) {
+                console.log(
+                  '[commitDiagnosis] 诊断已写入',
+                  diagnosis.syndromes.length,
+                  '条症候',
+                );
+              }
+            } catch (e) {
+              if (__DEV__) console.warn('[commitDiagnosis] 诊断写入失败', e);
+            }
           }
-        } catch (e) {
-          if (__DEV__) console.warn('[commitDiagnosis] 诊断写入失败', e);
-        }
-      }
 
-      await callbacks.onComplete(displayContent);
+          await callbacks.onComplete(displayContent, messageId);
     } else {
       callbacks.onError('AI 返回为空');
     }

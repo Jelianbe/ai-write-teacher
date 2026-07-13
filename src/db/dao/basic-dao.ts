@@ -182,7 +182,7 @@ export async function addMessage(
 export async function listMessages(sessionId: string): Promise<Message[]> {
   const db = await getDb();
   return db.getAllAsync<Message>(
-    `SELECT * FROM messages WHERE session_id = ? ORDER BY timestamp`,
+    `SELECT * FROM messages WHERE session_id = ? ORDER BY timestamp, id`,
     [sessionId],
   );
 }
