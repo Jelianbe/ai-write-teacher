@@ -1,8 +1,10 @@
 import { getDb, uuid, nowSec, stringifyJson } from '../index';
 import { getPrimaryReference } from './reference-dao';
+import { updateChapterDiagnosedAt } from './basic-dao';
 import { validatePhaseTransition } from '../../services/phase-validator';
 import type {
   DiagnosisResult,
+  DiagnosisRow,
   DiagnosisSummary,
   RefType,
   Severity,
@@ -129,6 +131,11 @@ export async function commitDiagnosis(result: DiagnosisResult): Promise<string> 
         [phase, now, result.session_id],
       );
     }
+
+    // ---------- 5. UPDATE chapters.last_diagnosed_at（仅章节引用时）----------
+    if (targetType === 'chapter' && targetId) {
+      await updateChapterDiagnosedAt(targetId);
+    }
   });
 
   return diagnosisId;
@@ -187,6 +194,33 @@ export async function listActiveProblems(
        FROM active_problem
       WHERE session_id = ? AND status = 'active'
       ORDER BY severity DESC`,
+    [sessionId],
+  );
+}
+
+/** 取当前会话最新一条诊断结果 */
+export async function getLatestDiagnosis(
+  sessionId: string,
+): Promise<DiagnosisRow | null> {
+  const db = await getDb();
+  return db.getFirstAsync<DiagnosisRow>(
+    `SELECT * FROM diagnosis_results
+       WHERE session_id = ?
+       ORDER BY timestamp DESC
+       LIMIT 1`,
+    [sessionId],
+  );
+}
+
+/** 取会话的诊断历史列表（按时间倒序） */
+export async function listDiagnosisHistory(
+  sessionId: string,
+): Promise<DiagnosisRow[]> {
+  const db = await getDb();
+  return db.getAllAsync<DiagnosisRow>(
+    `SELECT * FROM diagnosis_results
+       WHERE session_id = ?
+       ORDER BY timestamp DESC`,
     [sessionId],
   );
 }

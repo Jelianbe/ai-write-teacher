@@ -53,6 +53,81 @@ export async function checkNetwork(): Promise<boolean> {
   return state.isConnected ?? false;
 }
 
+export interface TestConnectionResult {
+  success: boolean;
+  message: string;
+  latencyMs?: number;
+}
+
+/**
+ * 测试 LLM API 连通性：发送一个最小非流式请求，检查 HTTP 响应。
+ * 用于 API 配置 UI 的"测试连接"按钮。
+ */
+export async function testLlmConnection(config?: LlmConfig): Promise<TestConnectionResult> {
+  const cfg = config ?? await getLlmConfig();
+  if (!cfg) {
+    return { success: false, message: 'API 配置未设置，请先填写并保存' };
+  }
+
+  const isOnline = await checkNetwork();
+  if (!isOnline) {
+    return { success: false, message: '设备网络不可用' };
+  }
+
+  const url = `${cfg.baseUrl}/chat/completions`;
+  const body = JSON.stringify({
+    model: cfg.model,
+    messages: [{ role: 'user', content: 'hi' }],
+    stream: false,
+    max_tokens: 5,
+  });
+
+  const startTime = Date.now();
+
+  return new Promise<TestConnectionResult>((resolve) => {
+    const xhr = new XMLHttpRequest();
+    xhr.timeout = 15000;
+
+    xhr.open('POST', url, true);
+    xhr.setRequestHeader('Content-Type', 'application/json');
+    xhr.setRequestHeader('Authorization', `Bearer ${cfg.apiKey}`);
+
+    xhr.onload = () => {
+      const latencyMs = Date.now() - startTime;
+      if (xhr.status >= 200 && xhr.status < 300) {
+        resolve({
+          success: true,
+          message: `连接成功（${latencyMs}ms）`,
+          latencyMs,
+        });
+      } else {
+        let errorMsg = `HTTP ${xhr.status}`;
+        try {
+          const errJson = JSON.parse(xhr.responseText);
+          if (errJson.error?.message) {
+            errorMsg += `: ${errJson.error.message}`;
+          }
+        } catch {
+          if (xhr.responseText) {
+            errorMsg += `: ${xhr.responseText.slice(0, 100)}`;
+          }
+        }
+        resolve({ success: false, message: errorMsg, latencyMs });
+      }
+    };
+
+    xhr.onerror = () => {
+      resolve({ success: false, message: '网络请求失败（无法连接到服务器，检查 URL 或网络）' });
+    };
+
+    xhr.ontimeout = () => {
+      resolve({ success: false, message: '请求超时（15秒无响应）' });
+    };
+
+    xhr.send(body);
+  });
+}
+
 type StreamCallback = (response: LlmStreamResponse) => void;
 
 export async function streamChat(

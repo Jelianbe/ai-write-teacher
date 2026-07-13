@@ -1,4 +1,4 @@
-﻿/**
+/**
  * 数据实体与诊断 payload 类型定义
  * 对应 PRD-V2.1-数据模型规格.md 的 9 张表（含 V2.1.1 增补的 session_reference）。
  * DB 存 unix 秒（number）；JSON 字段在 DAO 层 parse 成对象。
@@ -8,7 +8,8 @@
 export type ManuscriptStatus = 'active' | 'archived';
 export type ChapterStatus = 'draft' | 'revising' | 'complete';
 export type MessageRole = 'user' | 'assistant' | 'system';
-export type TeachingPhase = 'P0_ENGAGE' | 'P1_WORLD' | 'P2_PRACTICE_LOOP';
+export type TeachingPhase = 'P0_ENGAGE' | 'P1_WORLD' | 'P2_PRACTICE_LOOP' | 'P3_TRAINING' | 'P4_REVIEW';
+export type TeachingSubphase = 'DIAGNOSIS' | 'PRACTICE' | 'FEEDBACK';
 export type ProblemStatus = 'active' | 'resolved';
 export type Severity = 'L1' | 'L2' | 'L3';
 export type AttitudeLevel = 'doubao' | 'yuesheng' | 'sensei';
@@ -36,6 +37,7 @@ export interface Chapter {
   word_count: number;
   sort_order: number;
   status: ChapterStatus;
+  last_diagnosed_at: number | null;
   created_at: number;
   updated_at: number;
 }
@@ -67,12 +69,14 @@ export interface DiagnosisSummary {
 }
 
 // ---------- 4. messages ----------
+export type MessageStatus = 'sent' | 'failed';
 export interface Message {
   id: string;
   session_id: string;
   role: MessageRole;
   content: string;
   timestamp: number;
+  status?: MessageStatus;
 }
 
 // ---------- 5. diagnosis_results ----------

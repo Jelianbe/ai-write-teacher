@@ -17,7 +17,7 @@ interface AttitudeIndicatorProps {
 
 const COLOR_MAP: Record<string, string> = {
   green: '#22c55e',
-  yellow: '#eab308',
+  yellow: '#f59e0b',
   red: '#ef4444',
 };
 

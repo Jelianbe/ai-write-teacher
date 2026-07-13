@@ -2,6 +2,7 @@ import type { SkillMeta } from './index';
 
 export const meta: SkillMeta = {
   id: 'feedback-cognition',
+  group: 'diagnosis',
   estimatedTokens: 900,
   loadWhen: { phases: ['P2_PRACTICE_LOOP', 'P3_TRAINING', 'P4_REVIEW'], attitudes: ['doubao', 'yuesheng', 'sensei'] },
 };

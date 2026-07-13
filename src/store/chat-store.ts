@@ -1,12 +1,37 @@
 import { create } from 'zustand';
-import type { AttitudeLevel, Message, TeachingPhase } from '../types/db';
+import * as SecureStore from 'expo-secure-store';
+import type { AttitudeLevel, Message, TeachingPhase, TeachingSubphase, Severity } from '../types/db';
+import type { SessionWithPhase } from '../db/dao/basic-dao';
 import {
   sendMessage as serviceSendMessage,
   initSession as serviceInitSession,
   loadMessages as serviceLoadMessages,
   loadAttitudeState as serviceLoadAttitudeState,
   persistAttitude as servicePersistAttitude,
+  loadSubphase as serviceLoadSubphase,
+  setSubphase as serviceSetSubphase,
 } from '../services/chat-service';
+import {
+  listSessionsWithPhase,
+  createBlankSession,
+  deleteMessage as daoDeleteMessage,
+} from '../db/dao/basic-dao';
+
+const LAST_SESSION_KEY = 'yuesheng_last_session_id';
+
+export interface PracticeTask {
+  syndromeId: string;
+  syndromeName: string;
+  severity: Severity;
+  taskDescription: string;
+  taskGoal: string;
+}
+
+export interface AttitudeSuggestion {
+  direction: 'upgrade' | 'downgrade';
+  targetLevel: AttitudeLevel;
+  reason: string;
+}
 
 interface ChatState {
   currentSessionId: string | null;
@@ -16,14 +41,36 @@ interface ChatState {
   error: string | null;
   currentAttitude: AttitudeLevel;
   currentPhase: TeachingPhase;
+  currentSubphase: TeachingSubphase | null;
+  sessions: SessionWithPhase[];
+  activePracticeTask: PracticeTask | null;
+  attitudeSuggestion: AttitudeSuggestion | null;
+  messageDraft: Record<string, string>;
+  showDeleteConfirm: { sessionId: string; messageId: string } | null;
+  deletingMessageId: string | null;
 }
 
 interface ChatActions {
-  initSession: () => Promise<void>;
+  initSession: (sessionId?: string) => Promise<void>;
   sendMessage: (content: string) => Promise<void>;
+  retryLastMessage: () => Promise<void>;
   loadMessages: () => Promise<void>;
   setAttitude: (attitude: AttitudeLevel) => Promise<void>;
+  setSubphase: (subphase: TeachingSubphase | null) => Promise<void>;
   clearError: () => void;
+  loadSessions: () => Promise<void>;
+  switchSession: (id: string) => Promise<void>;
+  createAndSwitchSession: () => Promise<void>;
+  startPractice: (task: PracticeTask) => Promise<void>;
+  submitPractice: (content: string) => Promise<void>;
+  skipPractice: () => Promise<void>;
+  suggestAttitude: (suggestion: AttitudeSuggestion) => void;
+  dismissAttitudeSuggestion: () => void;
+  saveDraft: (content: string) => void;
+  loadDraft: () => string;
+  deleteMessage: (messageId: string) => Promise<void>;
+  showDeleteConfirmDialog: (sessionId: string, messageId: string) => void;
+  hideDeleteConfirmDialog: () => void;
 }
 
 export const useChatStore = create<ChatState & ChatActions>((set, get) => ({
@@ -34,15 +81,24 @@ export const useChatStore = create<ChatState & ChatActions>((set, get) => ({
   error: null,
   currentAttitude: 'doubao',
   currentPhase: 'P0_ENGAGE',
+  currentSubphase: null,
+  sessions: [],
+  activePracticeTask: null,
+  attitudeSuggestion: null,
+  messageDraft: {},
+  showDeleteConfirm: null,
+  deletingMessageId: null,
 
-  initSession: async () => {
+  initSession: async (sessionId?: string) => {
     try {
-      const sessionId = await serviceInitSession();
-      set({ currentSessionId: sessionId });
-      // 加载态度状态（teaching_state 不存在或为 NULL 时取默认值）
-      const { attitude, phase } = await serviceLoadAttitudeState(sessionId);
-      set({ currentAttitude: attitude, currentPhase: phase });
+      const id = sessionId ?? await serviceInitSession();
+      set({ currentSessionId: id });
+      await SecureStore.setItemAsync(LAST_SESSION_KEY, id);
+      const { attitude, phase } = await serviceLoadAttitudeState(id);
+      const subphase = await serviceLoadSubphase(id);
+      set({ currentAttitude: attitude, currentPhase: phase, currentSubphase: subphase });
       await get().loadMessages();
+      await get().loadSessions();
     } catch (e) {
       set({ error: e instanceof Error ? e.message : '初始化失败' });
     }
@@ -50,7 +106,11 @@ export const useChatStore = create<ChatState & ChatActions>((set, get) => ({
 
   sendMessage: async (content: string) => {
     const sessionId = get().currentSessionId;
-    if (!sessionId || get().isStreaming) return;
+    if (!sessionId) {
+      set({ error: '会话未初始化，请稍后重试' });
+      return;
+    }
+    if (get().isStreaming) return;
 
     set({ isStreaming: true, streamingContent: '', error: null });
 
@@ -63,23 +123,46 @@ export const useChatStore = create<ChatState & ChatActions>((set, get) => ({
         },
         onComplete: async () => {
           await get().loadMessages();
-          // 刷新 currentPhase（commitDiagnosis 可能写入新阶段）
           const sessionId = get().currentSessionId;
           if (sessionId) {
             const { phase } = await serviceLoadAttitudeState(sessionId);
-            set({ currentPhase: phase });
+            const subphase = await serviceLoadSubphase(sessionId);
+            set({ currentPhase: phase, currentSubphase: subphase });
           }
+          await get().loadSessions();
           set({ isStreaming: false, streamingContent: '' });
         },
         onError: (error) => {
-          // 用户消息已在 sendMessage 内 addMessage 写入 DB，
-          // 需刷新消息列表以显示用户消息（AI 回复失败不写入）
           get().loadMessages();
-          set({ isStreaming: false, streamingContent: '', error });
+          // 标记最后一条用户消息为失败
+          set((state) => {
+            const msgs = [...state.messages];
+            for (let i = msgs.length - 1; i >= 0; i--) {
+              if (msgs[i].role === 'user') {
+                msgs[i] = { ...msgs[i], status: 'failed' as const };
+                break;
+              }
+            }
+            return { messages: msgs, isStreaming: false, streamingContent: '', error };
+          });
         },
       },
       { phase: get().currentPhase, attitude: get().currentAttitude },
     );
+  },
+
+  retryLastMessage: async () => {
+    const msgs = get().messages;
+    const lastFailed = [...msgs].reverse().find((m) => m.role === 'user' && m.status === 'failed');
+    if (!lastFailed) return;
+    // 清除失败标记
+    set((state) => ({
+      messages: state.messages.map((m) =>
+        m.id === lastFailed.id ? { ...m, status: 'sent' as const } : m,
+      ),
+      error: null,
+    }));
+    await get().sendMessage(lastFailed.content);
   },
 
   loadMessages: async () => {
@@ -93,12 +176,10 @@ export const useChatStore = create<ChatState & ChatActions>((set, get) => ({
     const sessionId = get().currentSessionId;
     if (!sessionId) return;
     const prevAttitude = get().currentAttitude;
-    // 乐观更新
     set({ currentAttitude: attitude });
     try {
       await servicePersistAttitude(sessionId, attitude);
     } catch (e) {
-      // 失败时 revert，避免 UI 与 DB 不一致
       set({
         currentAttitude: prevAttitude,
         error: e instanceof Error ? e.message : '态度切换失败',
@@ -106,5 +187,117 @@ export const useChatStore = create<ChatState & ChatActions>((set, get) => ({
     }
   },
 
+  setSubphase: async (subphase: TeachingSubphase | null) => {
+    const sessionId = get().currentSessionId;
+    if (!sessionId) return;
+    const prevSubphase = get().currentSubphase;
+    set({ currentSubphase: subphase });
+    try {
+      await serviceSetSubphase(sessionId, subphase);
+    } catch (e) {
+      set({
+        currentSubphase: prevSubphase,
+        error: e instanceof Error ? e.message : '子阶段切换失败',
+      });
+    }
+  },
+
   clearError: () => set({ error: null }),
+
+  loadSessions: async () => {
+    try {
+      const sessions = await listSessionsWithPhase();
+      set({ sessions });
+    } catch (e) {
+      console.warn('加载会话列表失败', e);
+    }
+  },
+
+  switchSession: async (id: string) => {
+    const prevId = get().currentSessionId;
+    try {
+      set({ activePracticeTask: null, attitudeSuggestion: null });
+      await get().initSession(id);
+    } catch (e) {
+      set({ currentSessionId: prevId, error: e instanceof Error ? e.message : '切换会话失败' });
+    }
+  },
+
+  createAndSwitchSession: async () => {
+    try {
+      const id = await createBlankSession();
+      set({ activePracticeTask: null, attitudeSuggestion: null });
+      await get().initSession(id);
+    } catch (e) {
+      set({ error: e instanceof Error ? e.message : '新建会话失败' });
+    }
+  },
+
+  startPractice: async (task: PracticeTask) => {
+    const sessionId = get().currentSessionId;
+    if (!sessionId) return;
+    set({ activePracticeTask: task });
+    await get().setSubphase('PRACTICE');
+  },
+
+  submitPractice: async (content: string) => {
+    const sessionId = get().currentSessionId;
+    if (!sessionId) return;
+    await get().setSubphase('FEEDBACK');
+    await get().sendMessage(content);
+  },
+
+  skipPractice: async () => {
+    set({ activePracticeTask: null });
+    await get().setSubphase('DIAGNOSIS');
+  },
+
+  suggestAttitude: (suggestion: AttitudeSuggestion) => {
+    set({ attitudeSuggestion: suggestion });
+  },
+
+  dismissAttitudeSuggestion: () => {
+    set({ attitudeSuggestion: null });
+  },
+
+  saveDraft: (content: string) => {
+    const sessionId = get().currentSessionId;
+    if (!sessionId) return;
+    set((state) => ({
+      messageDraft: { ...state.messageDraft, [sessionId]: content },
+    }));
+  },
+
+  loadDraft: () => {
+    const sessionId = get().currentSessionId;
+    if (!sessionId) return '';
+    return get().messageDraft[sessionId] || '';
+  },
+
+  deleteMessage: async (messageId: string) => {
+    const sessionId = get().currentSessionId;
+    if (!sessionId) return;
+    set({ deletingMessageId: messageId });
+    try {
+      await daoDeleteMessage(sessionId, messageId);
+      await get().loadMessages();
+      set({ showDeleteConfirm: null });
+    } catch (e) {
+      set({ error: e instanceof Error ? e.message : '删除失败' });
+    } finally {
+      set({ deletingMessageId: null });
+    }
+  },
+
+  showDeleteConfirmDialog: (sessionId: string, messageId: string) => {
+    set({ showDeleteConfirm: { sessionId, messageId } });
+  },
+
+  hideDeleteConfirmDialog: () => {
+    set({ showDeleteConfirm: null });
+  },
 }));
+
+export async function getLastSessionId(): Promise<string | null> {
+  return SecureStore.getItemAsync(LAST_SESSION_KEY);
+}

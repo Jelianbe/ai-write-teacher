@@ -1,9 +1,14 @@
+import type { TeachingPhase, AttitudeLevel } from '@/types/db';
+
+/** Skill group classification */
+export type SkillGroup = 'core' | 'attitude' | 'diagnosis' | 'coaching' | 'reference' | 'advanced';
+
 export interface SkillMeta {
   id: string;
+  group: SkillGroup;
   estimatedTokens: number;
   tokenPriority?: number;
-  isCoreSubset?: boolean;
-  loadWhen: { phases: string[]; attitudes: string[] };
+  loadWhen: { phases: TeachingPhase[]; attitudes: AttitudeLevel[] };
 }
 
 export interface Skill {
@@ -21,6 +26,9 @@ import { meta as attitudeYueshengMeta, content as attitudeYueshengContent } from
 import { meta as attitudeSenseiMeta, content as attitudeSenseiContent } from './attitude-sensei';
 import { meta as feedbackCognitionMeta, content as feedbackCognitionContent } from './feedback-cognition';
 import { meta as referenceDrawerMeta, content as referenceDrawerContent } from './reference-drawer';
+import { meta as syndromeDiagnosisMeta, content as syndromeDiagnosisContent } from './syndrome-diagnosis';
+import { meta as coachingActionsMeta, content as coachingActionsContent } from './coaching-actions';
+import { meta as advancedPhasesMeta, content as advancedPhasesContent } from './advanced-phases';
 
 export const SKILL_REGISTRY: Record<string, Skill> = {
   'core-iron-triangle': { meta: coreIronTriangleMeta, content: coreIronTriangleContent },
@@ -33,4 +41,7 @@ export const SKILL_REGISTRY: Record<string, Skill> = {
   'attitude-sensei': { meta: attitudeSenseiMeta, content: attitudeSenseiContent },
   'feedback-cognition': { meta: feedbackCognitionMeta, content: feedbackCognitionContent },
   'reference-drawer': { meta: referenceDrawerMeta, content: referenceDrawerContent },
+  'syndrome-diagnosis': { meta: syndromeDiagnosisMeta, content: syndromeDiagnosisContent },
+  'coaching-actions': { meta: coachingActionsMeta, content: coachingActionsContent },
+  'advanced-phases': { meta: advancedPhasesMeta, content: advancedPhasesContent },
 };

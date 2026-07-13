@@ -1,15 +1,6 @@
 import { SKILL_REGISTRY } from '@/assets/skills';
 import type { AttitudeLevel, TeachingPhase } from '@/types/db';
 
-/** P0 阶段固定加载的 5 个 core skill */
-const CORE_SKILL_IDS = [
-  'core-iron-triangle',
-  'core-product-identity',
-  'teaching-strategy',
-  'scenario-rules',
-  'validation-rules',
-] as const;
-
 /** 态度档位 → attitude skill 映射 */
 const ATTITUDE_SKILL_MAP: Record<AttitudeLevel, string> = {
   doubao: 'attitude-doubao',
@@ -17,35 +8,49 @@ const ATTITUDE_SKILL_MAP: Record<AttitudeLevel, string> = {
   sensei: 'attitude-sensei',
 };
 
-/** P0 不加载，仅预留接口（DoD #5）。P2_PRACTICE_LOOP 阶段才加载 */
-export const DEFERRED_SKILL_IDS = ['feedback-cognition', 'reference-drawer'] as const;
+/** 按阶段动态加载的 skill（排除 core 和 attitude，它们由固定逻辑加载） */
+const PHASE_SKILLS: Record<TeachingPhase, string[]> = {
+  P0_ENGAGE: [],
+  P1_WORLD: ['syndrome-diagnosis'],
+  P2_PRACTICE_LOOP: ['syndrome-diagnosis', 'feedback-cognition', 'reference-drawer', 'coaching-actions'],
+  P3_TRAINING: ['syndrome-diagnosis', 'feedback-cognition', 'reference-drawer', 'coaching-actions', 'advanced-phases'],
+  P4_REVIEW: ['syndrome-diagnosis', 'feedback-cognition', 'reference-drawer', 'coaching-actions', 'advanced-phases'],
+};
 
 /** skill 间分隔符 */
 const SKILL_SEPARATOR = '\n\n---\n\n';
 
 /**
- * 拼接 system prompt：5 个 core skill + 1 个 attitude skill（三选一）
+ * 拼接 system prompt：core skill + attitude skill + 阶段相关 skill
  *
- * @param _phase 教学阶段（P0 不影响加载列表，仅预留签名供 P1 状态机使用）
+ * @param phase 教学阶段，决定加载哪些阶段相关 skill
  * @param attitude 当前态度档位
  * @returns 拼接后的 system prompt 字符串
  */
 export function buildSystemPrompt(
-  _phase: TeachingPhase,
+  phase: TeachingPhase,
   attitude: AttitudeLevel,
 ): string {
   const chunks: string[] = [];
 
-  // 加载 5 个 core skill
-  for (const id of CORE_SKILL_IDS) {
-    const skill = SKILL_REGISTRY[id];
-    if (skill) chunks.push(skill.content);
+  // Core skills: loaded at all phases
+  for (const [, skill] of Object.entries(SKILL_REGISTRY)) {
+    if (skill.meta.group === 'core') {
+      chunks.push(skill.content);
+    }
   }
 
-  // 加载当前态度对应的 attitude skill
+  // Attitude skill: loaded based on current attitude
   const attSkillId = ATTITUDE_SKILL_MAP[attitude];
   const attSkill = SKILL_REGISTRY[attSkillId];
   if (attSkill) chunks.push(attSkill.content);
+
+  // Phase-specific skills
+  const phaseSkills = PHASE_SKILLS[phase] || [];
+  for (const id of phaseSkills) {
+    const skill = SKILL_REGISTRY[id];
+    if (skill) chunks.push(skill.content);
+  }
 
   return chunks.join(SKILL_SEPARATOR);
 }

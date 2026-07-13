@@ -2,10 +2,10 @@ import type { SkillMeta } from './index';
 
 export const meta: SkillMeta = {
   id: 'attitude-doubao',
+  group: 'attitude',
   estimatedTokens: 120,
   tokenPriority: 9,
-  isCoreSubset: true,
-  loadWhen: { phases: ['P0_INIT', 'P1_WORLD', 'P2_PRACTICE_LOOP', 'P3_TRAINING', 'P4_REVIEW'], attitudes: ['doubao'] },
+  loadWhen: { phases: ['P0_ENGAGE', 'P1_WORLD', 'P2_PRACTICE_LOOP', 'P3_TRAINING', 'P4_REVIEW'], attitudes: ['doubao'] },
 };
 
 export const content = `# 态度：豆包（默认）

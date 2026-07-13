@@ -2,8 +2,9 @@ import type { SkillMeta } from './index';
 
 export const meta: SkillMeta = {
   id: 'validation-rules',
+  group: 'core',
   estimatedTokens: 1700,
-  loadWhen: { phases: ['P0_INIT', 'P1_WORLD', 'P2_PRACTICE_LOOP', 'P3_TRAINING', 'P4_REVIEW'], attitudes: ['doubao', 'yuesheng', 'sensei'] },
+  loadWhen: { phases: ['P0_ENGAGE', 'P1_WORLD', 'P2_PRACTICE_LOOP', 'P3_TRAINING', 'P4_REVIEW'], attitudes: ['doubao', 'yuesheng', 'sensei'] },
 };
 
 export const content = `# SKILL: 输出验证

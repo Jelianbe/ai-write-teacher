@@ -2,10 +2,10 @@ import type { SkillMeta } from './index';
 
 export const meta: SkillMeta = {
   id: 'attitude-yuesheng',
+  group: 'attitude',
   estimatedTokens: 130,
   tokenPriority: 9,
-  isCoreSubset: true,
-  loadWhen: { phases: ['P0_INIT', 'P1_WORLD', 'P2_PRACTICE_LOOP', 'P3_TRAINING', 'P4_REVIEW'], attitudes: ['yuesheng'] },
+  loadWhen: { phases: ['P0_ENGAGE', 'P1_WORLD', 'P2_PRACTICE_LOOP', 'P3_TRAINING', 'P4_REVIEW'], attitudes: ['yuesheng'] },
 };
 
 export const content = `# 态度：月笙如歌

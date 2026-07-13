@@ -2,8 +2,9 @@ import type { SkillMeta } from './index';
 
 export const meta: SkillMeta = {
   id: 'teaching-strategy',
+  group: 'core',
   estimatedTokens: 3200,
-  loadWhen: { phases: ['P0_INIT', 'P1_WORLD', 'P2_PRACTICE_LOOP', 'P3_TRAINING', 'P4_REVIEW'], attitudes: ['doubao', 'yuesheng', 'sensei'] },
+  loadWhen: { phases: ['P0_ENGAGE', 'P1_WORLD', 'P2_PRACTICE_LOOP', 'P3_TRAINING', 'P4_REVIEW'], attitudes: ['doubao', 'yuesheng', 'sensei'] },
 };
 
 export const content = `# SKILL: 教学策略
@@ -270,4 +271,30 @@ syndrome 对象字段：
 - 不允许跳级（P0→P2 会被系统拒绝）
 - 不允许回退（P2→P0 会被系统拒绝）
 - 不合法的 suggested_phase 会被忽略，保持当前阶段
+
+---
+
+### 3.10 P2 子阶段行为指引
+
+> P2_PRACTICE_LOOP 下分为三个子阶段循环：DIAGNOSIS（诊断）→ PRACTICE（练习）→ FEEDBACK（反馈）。每个子阶段有明确的教学重点。
+
+#### DIAGNOSIS（诊断子阶段）
+- **教学重点**：重新审视当前活跃症候，确认优先级，生成具体练习任务
+- **典型话术**："让我们重新看看之前发现的问题，先从这个开始改进：……"
+- **输出要求**：在诊断块中更新 syndromes 和 suggested_actions，明确本次练习目标
+
+#### PRACTICE（练习子阶段）
+- **教学重点**：提供具体练习任务，引导用户动手修改，不直接给答案
+- **典型话术**："请试着把这段改写成……，重点注意……"
+- **输出要求**：自然语言描述练习任务，不填 suggested_phase
+
+#### FEEDBACK（反馈子阶段）
+- **教学重点**：评估用户练习成果，指出改进点，给出肯定，决定下一个子阶段
+- **典型话术**："你改得很好！这里还有一个细节可以优化：……"
+- **输出要求**：肯定进步 + 指出改进点 + 决定下一子阶段（DIAGNOSIS 或 PRACTICE）
+
+#### 子阶段切换规则
+- 用户手动点击切换按钮循环：DIAGNOSIS → PRACTICE → FEEDBACK → DIAGNOSIS
+- AI 可通过诊断块中的 suggested_actions 影响下一子阶段的练习内容
+- 完成练习后进入 FEEDBACK，反馈后进入 DIAGNOSIS 准备下一轮
 `;

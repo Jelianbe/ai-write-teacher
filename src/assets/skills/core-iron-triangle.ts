@@ -2,10 +2,10 @@ import type { SkillMeta } from './index';
 
 export const meta: SkillMeta = {
   id: 'core-iron-triangle',
+  group: 'core',
   estimatedTokens: 600,
   tokenPriority: 10,
-  isCoreSubset: true,
-  loadWhen: { phases: ['P0_INIT', 'P1_WORLD', 'P2_PRACTICE_LOOP', 'P3_TRAINING', 'P4_REVIEW'], attitudes: ['doubao', 'yuesheng', 'sensei'] },
+  loadWhen: { phases: ['P0_ENGAGE', 'P1_WORLD', 'P2_PRACTICE_LOOP', 'P3_TRAINING', 'P4_REVIEW'], attitudes: ['doubao', 'yuesheng', 'sensei'] },
 };
 
 export const content = `# SKILL: 铁三角（核心子集）

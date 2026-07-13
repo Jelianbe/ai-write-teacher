@@ -2,9 +2,9 @@ import type { SkillMeta } from './index';
 
 export const meta: SkillMeta = {
   id: 'core-product-identity',
+  group: 'core',
   estimatedTokens: 900,
   tokenPriority: 9,
-  isCoreSubset: true,
   loadWhen: { phases: ['P2_PRACTICE_LOOP', 'P3_TRAINING', 'P4_REVIEW'], attitudes: ['doubao', 'yuesheng', 'sensei'] },
 };
 

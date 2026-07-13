@@ -11,9 +11,9 @@ import {
   createBlankSession,
   listSessions,
 } from '../db/dao/basic-dao';
-import { getTeachingState, persistAttitudeTx } from '../db/dao/teaching-state-dao';
+import { getTeachingState, persistAttitudeTx, updateSubphase } from '../db/dao/teaching-state-dao';
 import { commitDiagnosis, listActiveProblems } from '../db/dao/diagnosis-dao';
-import type { AttitudeLevel, Message, Severity, TeachingPhase } from '../types/db';
+import type { AttitudeLevel, Message, Severity, TeachingPhase, TeachingSubphase } from '../types/db';
 
 export interface SendMessageCallbacks {
   onStream: (delta: string) => void;
@@ -217,4 +217,18 @@ function formatActiveProblems(
 /** 加载会话的消息历史 */
 export async function loadMessages(sessionId: string): Promise<Message[]> {
   return listMessages(sessionId);
+}
+
+export async function loadSubphase(sessionId: string): Promise<TeachingSubphase | null> {
+  const ts = await getTeachingState(sessionId);
+  const subphase = ts?.current_subphase;
+  if (!subphase) return null;
+  if (subphase === 'DIAGNOSIS' || subphase === 'PRACTICE' || subphase === 'FEEDBACK') {
+    return subphase;
+  }
+  return null;
+}
+
+export async function setSubphase(sessionId: string, subphase: TeachingSubphase | null): Promise<void> {
+  await updateSubphase(sessionId, subphase);
 }

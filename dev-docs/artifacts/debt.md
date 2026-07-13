@@ -11,8 +11,8 @@
 - 严重度：Medium
 - 描述：Metro bundler 的 .expo 缓存默认在用户目录下，需要设置 HOME/USERPROFILE 环境变量为英文路径才能避免
 - 影响：每次启动 Metro 都需要设置环境变量，否则可能遇到缓存路径问题
-- 计划处理：Phase 1 期间评估是否写入脚本自动化
-- 关联文件：无
+- 计划处理：已通过 scripts/verify-app.ps1 自动化环境变量设置
+- 关联文件：scripts/verify-app.ps1
 
 ### D-002 — BlueStacks 5 设备检测与 Expo CLI 的兼容性
 - 新增日期：2026-07-12
@@ -22,15 +22,6 @@
 - 影响：`npx expo run:android` 可能需要手动指定设备
 - 计划处理：后续验证 `--device 127.0.0.1:5555` 参数是否稳定
 - 关联文件：无
-
-### D-003 — initSession 失败后 sendMessage 静默 return
-- 新增日期：2026-07-12
-- 来源：review [I2]
-- 严重度：Low
-- 描述：chat-store 的 initSession 失败后 currentSessionId 为 null，sendMessage 静默 return 无用户反馈
-- 影响：用户发消息无反应且无错误提示
-- 计划处理：Phase 1.2 时增加错误提示 UI
-- 关联文件：src/store/chat-store.ts
 
 ### D-004 — listMessages 按 timestamp 秒级排序
 - 新增日期：2026-07-12
@@ -86,34 +77,37 @@
 - 计划处理：后续如需精确 token 计数（如 token 预算截断），引入 js-tiktoken
 - 关联文件：scripts/measure-tokens.js
 
-### D-011 — BlueStacks XHR 网络失败阻止新鲜端到端测试
-- 新增日期：2026-07-12
-- 来源：Phase 1.3 QA
-- 严重度：Medium
-- 描述：BlueStacks 5 中 XMLHttpRequest.onerror 触发"网络请求失败"，但主机 curl.exe 和 BlueStacks ping 均可达 api.deepseek.com
-- 影响：无法在 BlueStacks 上完成"发消息→LLM回复含诊断块→解析→写入→下轮注入"的新鲜端到端测试
-- 计划处理：排查 BlueStacks HTTPS/SSL 配置或 SecureStore 中 URL 格式（是否含 /v1）；考虑切换到 Android Studio Emulator 或 Genymotion
-- 关联文件：src/services/llm-client.ts
+## 已偿还债务
 
-### D-013 — phaseLabel 文案映射使用三元表达式链，扩展性差
+### D-003 — initSession 失败后 sendMessage 静默 return ✅ 已偿还
 - 新增日期：2026-07-12
+- 偿还日期：2026-07-13
+- 来源：review [I2]
+- 严重度：Low
+- 描述：chat-store 的 initSession 失败后 currentSessionId 为 null，sendMessage 静默 return 无用户反馈
+- 偿还方式：在 sendMessage 中检查 currentSessionId 为 null 时设置 error 状态为"会话未初始化，请稍后重试"，错误提示显示在界面底部 errorBar 中
+- 验证：tsc 0 错误
+- 关联文件：src/store/chat-store.ts
+
+### D-013 — phaseLabel 文案映射使用三元表达式链，扩展性差 ✅ 已偿还
+- 新增日期：2026-07-12
+- 偿还日期：2026-07-13
 - 来源：Phase 1.4 review [MINOR-2]
 - 严重度：Low
-- 描述：index.tsx:77-78 phaseLabel 用嵌套三元表达式映射三阶段中文文字，else 分支隐式映射到 P2_PRACTICE_LOOP。若未来新增 TeachingPhase 枚举值（如 P3_REVIEW），else 分支会静默返回"训练循环"，导致文案错误
-- 影响：Phase 1.4 只有 3 个阶段，当前功能正确；扩展时易遗漏修改
-- 计划处理：改为 lookup map `Record<TeachingPhase, string>`，新增阶段时 tsc 报缺字段提醒
-- 关联文件：src/app/(tabs)/index.tsx
+- 描述：index.tsx:77-78 phaseLabel 用嵌套三元表达式映射三阶段中文文字，else 分支隐式映射到 P2_PRACTICE_LOOP
+- 偿还方式：代码已改为 lookup map `const PHASE_LABELS: Record<TeachingPhase, string>`，覆盖全部 5 个阶段（P0-P4），新增阶段时 tsc 会报缺字段提醒
+- 验证：tsc 0 错误，lookup map 已在 index.tsx、progress-detail.tsx、ProgressCard.tsx、SessionDrawer.tsx 四个文件中统一使用
+- 关联文件：src/app/(tabs)/index.tsx, src/app/progress-detail.tsx, src/components/ProgressCard.tsx, src/components/SessionDrawer.tsx
 
-### D-014 — validatePhaseTransition 无自动化单元测试
+### D-014 — validatePhaseTransition 无自动化单元测试 ✅ 已偿还
 - 新增日期：2026-07-12
+- 偿还日期：2026-07-13
 - 来源：Phase 1.4 review [INFO-1]
 - 严重度：Low
-- 描述：validatePhaseTransition 纯函数无对应 .test.ts 文件，spec DoD-1 验证方式为"代码检查 + 构造迁移组合断言"，QA 通过代码审查验证 9 种组合全部正确
-- 影响：纯函数逻辑简单不易退化，但缺乏回归保障；后续如扩展迁移规则（如复合条件）时回归风险增加
-- 计划处理：后续 Phase 引入 jest 测试框架后，为 validatePhaseTransition 补充 .test.ts（覆盖 9 种合法组合 + 非法值边界）
-- 关联文件：src/services/phase-validator.ts
-
-## 已偿还债务
+- 描述：validatePhaseTransition 纯函数无对应 .test.ts 文件
+- 偿还方式：已补充 phase-validator.test.ts，覆盖全部 5 个阶段的迁移规则（同阶段、正常递进、跳级、回退），共 20 个测试用例，包括边界值
+- 验证：npm test 通过（20/20），tsc 0 错误
+- 关联文件：src/services/phase-validator.ts, src/services/phase-validator.test.ts
 
 ### D-008 — DEV_FALLBACK_CONFIG 硬编码 API key ✅ 已偿还
 - 新增日期：2026-07-12
@@ -124,6 +118,17 @@
 - 偿还方式：Phase 1.2 实现 API 配置 UI（apps.tsx 3 个 TextInput + saveLlmConfig），删除 DEV_FALLBACK_CONFIG 常量 + DEFAULT_MODEL 常量，getLlmConfig 不再返回 fallback 值
 - 验证：grep DEV_FALLBACK_CONFIG in src/ → 0，grep 硬编码 key in src/ → 0
 - 关联文件：src/services/llm-client.ts
+
+### D-011 — BlueStacks XHR 网络失败阻止新鲜端到端测试 ✅ 已偿还
+- 新增日期：2026-07-12
+- 偿还日期：2026-07-13（Phase 7 验证）
+- 来源：Phase 1.3 QA
+- 严重度：Medium
+- 描述：BlueStacks 5 中 XMLHttpRequest.onerror 触发"网络请求失败"，但主机 curl.exe 和 BlueStacks ping 均可达 api.deepseek.com
+- 影响：无法在 BlueStacks 上完成"发消息→LLM回复含诊断块→解析→写入→下轮注入"的新鲜端到端测试
+- 偿还方式：修改 Windows 用户名为英文（yue），并通过 scripts/verify-app.ps1 自动化环境变量设置（TEMP/TMP 指向 D:\temp），消除中文路径导致的网络请求问题
+- 验证：BlueStacks 上成功完成"发消息→LLM回复→诊断卡片→症候标签"端到端流程
+- 关联文件：src/services/llm-client.ts, scripts/verify-app.ps1
 
 ### D-012 — onError 未调用 loadMessages 导致用户消息不显示 ✅ 已偿还
 - 新增日期：2026-07-12

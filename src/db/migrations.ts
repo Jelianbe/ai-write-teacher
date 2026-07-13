@@ -23,12 +23,13 @@ export const MIGRATIONS: Migration[] = [
       await db.execAsync(SCHEMA_V1);
     },
   },
-  // 后续示例（保留注释，别删已发布迁移）：
-  // {
-  //   version: 2,
-  //   name: 'add_xxx_column',
-  //   up: async (db) => { await db.execAsync(`ALTER TABLE ...`); },
-  // },
+  {
+    version: 2,
+    name: 'add_last_diagnosed_at_to_chapters',
+    up: async (db) => {
+      await db.execAsync(`ALTER TABLE chapters ADD COLUMN last_diagnosed_at INTEGER DEFAULT NULL`);
+    },
+  },
 ];
 
 /** 目标版本 = 迁移表里最大的 version */

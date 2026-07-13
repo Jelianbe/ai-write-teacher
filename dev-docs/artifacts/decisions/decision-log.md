@@ -299,3 +299,35 @@
 **关联文件**：[chat-store.ts](file:///d:/teacher/yuesheng-android/src/store/chat-store.ts), [debt.md](file:///d:/teacher/yuesheng-android/dev-docs/artifacts/debt.md)
 
 ---
+
+## 2026-07-14 — GStack 工作流固化 — 定为项目开发流程标准
+
+**背景**：用户明确要求将 GStack 工作流定死在后续开发流程中，不希望任务执行发生飘逸。
+
+**决策**：将 GStack 多 Agent 协作工作流（7 Agent）正式定为项目开发流程标准，所有后续任务必须严格遵循。
+
+**备选**：
+1. 灵活流程：根据任务大小决定是否遵循 GStack
+2. 部分遵循：只在关键阶段使用 GStack
+3. 严格遵循：所有任务必须走完整链路或轻量链路（本决策选择）
+
+**理由**：
+- 用户明确要求"定死"和"不飘逸"，需要强制性流程保证一致性
+- GStack 的边界隔离（Review/QA 只读）保证审查客观性，避免自我审查偏差
+- 产物契约传递形成可追溯的决策链，便于问题定位和责任追溯
+- 三个 FINAL GATE（spec确认、plan确认、最终验收）确保用户参与关键决策点
+- 与用户既有的 R30 工作流天然契合，形成完整闭环
+
+**执行规则**：
+1. **完整链路**：新功能 / 架构变更 / >100 行改动，必须走完整 7-Agent 流程
+2. **轻量链路**：<50 行 / bugfix / 配置调整，可跳过产品官和架构师
+3. **门禁不可绕过**：spec确认、plan确认、最终验收三个 FINAL GATE 必须用户确认
+4. **产物必须完整**：每个阶段必须生成对应产物文件（spec.md / plan.md / review-report.md / qa-report.md）
+
+**决策级别**：User Challenge
+
+**决策者**：用户
+
+**关联文件**：[agent-collaboration.md](file:///d:/teacher/yuesheng-android/dev-docs/workflows/agent-collaboration.md), [agents/](file:///d:/teacher/yuesheng-android/dev-docs/agents/)
+
+---

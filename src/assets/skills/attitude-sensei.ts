@@ -2,10 +2,10 @@ import type { SkillMeta } from './index';
 
 export const meta: SkillMeta = {
   id: 'attitude-sensei',
+  group: 'attitude',
   estimatedTokens: 150,
   tokenPriority: 9,
-  isCoreSubset: true,
-  loadWhen: { phases: ['P0_INIT', 'P1_WORLD', 'P2_PRACTICE_LOOP', 'P3_TRAINING', 'P4_REVIEW'], attitudes: ['sensei'] },
+  loadWhen: { phases: ['P0_ENGAGE', 'P1_WORLD', 'P2_PRACTICE_LOOP', 'P3_TRAINING', 'P4_REVIEW'], attitudes: ['sensei'] },
 };
 
 export const content = `# 态度：Sensei（严格技术教练）

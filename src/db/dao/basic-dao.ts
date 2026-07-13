@@ -1,6 +1,6 @@
-﻿import { getDb, uuid, nowSec } from '../index';
+import { getDb, uuid, nowSec } from '../index';
 import { addReference } from './reference-dao';
-import type { Manuscript, Chapter, SessionRow, Message, MessageRole } from '../../types/db';
+import type { Manuscript, Chapter, SessionRow, Message, MessageRole, TeachingPhase } from '../../types/db';
 
 /**
  * 基础 CRUD 骨架（manuscript / chapter / session / message）。
@@ -56,6 +56,30 @@ export async function listChapters(manuscriptId: string): Promise<Chapter[]> {
   return db.getAllAsync<Chapter>(
     `SELECT * FROM chapters WHERE manuscript_id = ? ORDER BY sort_order`,
     [manuscriptId],
+  );
+}
+
+export async function getChapter(chapterId: string): Promise<Chapter | null> {
+  const db = await getDb();
+  return db.getFirstAsync<Chapter>(
+    `SELECT * FROM chapters WHERE id = ? LIMIT 1`,
+    [chapterId],
+  );
+}
+
+export async function updateChapterTitle(chapterId: string, title: string): Promise<void> {
+  const db = await getDb();
+  await db.runAsync(
+    `UPDATE chapters SET title = ?, updated_at = ? WHERE id = ?`,
+    [title, nowSec(), chapterId],
+  );
+}
+
+export async function updateChapterDiagnosedAt(chapterId: string): Promise<void> {
+  const db = await getDb();
+  await db.runAsync(
+    `UPDATE chapters SET last_diagnosed_at = ?, updated_at = ? WHERE id = ?`,
+    [nowSec(), nowSec(), chapterId],
   );
 }
 
@@ -121,6 +145,18 @@ export async function listSessions(): Promise<SessionRow[]> {
   return db.getAllAsync<SessionRow>(`SELECT * FROM sessions ORDER BY updated_at DESC`);
 }
 
+export type SessionWithPhase = SessionRow & { current_phase: TeachingPhase | null };
+
+export async function listSessionsWithPhase(): Promise<SessionWithPhase[]> {
+  const db = await getDb();
+  return db.getAllAsync<SessionWithPhase>(`
+    SELECT s.*, ts.current_phase
+    FROM sessions s
+    LEFT JOIN teaching_state ts ON s.id = ts.session_id
+    ORDER BY s.updated_at DESC
+  `);
+}
+
 // ---------- messages ----------
 export async function addMessage(
   sessionId: string,
@@ -148,5 +184,13 @@ export async function listMessages(sessionId: string): Promise<Message[]> {
   return db.getAllAsync<Message>(
     `SELECT * FROM messages WHERE session_id = ? ORDER BY timestamp`,
     [sessionId],
+  );
+}
+
+export async function deleteMessage(sessionId: string, messageId: string): Promise<void> {
+  const db = await getDb();
+  await db.runAsync(
+    `DELETE FROM messages WHERE session_id = ? AND id = ?`,
+    [sessionId, messageId],
   );
 }

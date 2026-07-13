@@ -1,4 +1,4 @@
-﻿/**
+/**
  * 建表语句（9 张表）— 严格对应 PRD-V2.1-数据模型规格.md（含 V2.1.1 增补 session_reference）。
  * 用 TS 字符串常量而非 .sql 文件：RN/Metro 默认不打包 .sql，字符串最省事。
  * 所有 CREATE 都带 IF NOT EXISTS，作为迁移 v1 的内容执行。
@@ -16,15 +16,16 @@ CREATE TABLE IF NOT EXISTS manuscripts (
 );
 
 CREATE TABLE IF NOT EXISTS chapters (
-  id            TEXT PRIMARY KEY,
-  manuscript_id TEXT NOT NULL REFERENCES manuscripts(id) ON DELETE CASCADE,
-  title         TEXT NOT NULL DEFAULT '',
-  content       TEXT NOT NULL DEFAULT '',
-  word_count    INTEGER NOT NULL DEFAULT 0,
-  sort_order    INTEGER NOT NULL DEFAULT 0,
-  status        TEXT NOT NULL DEFAULT 'draft' CHECK(status IN ('draft','revising','complete')),
-  created_at    INTEGER NOT NULL DEFAULT (unixepoch()),
-  updated_at    INTEGER NOT NULL DEFAULT (unixepoch())
+  id                 TEXT PRIMARY KEY,
+  manuscript_id      TEXT NOT NULL REFERENCES manuscripts(id) ON DELETE CASCADE,
+  title              TEXT NOT NULL DEFAULT '',
+  content            TEXT NOT NULL DEFAULT '',
+  word_count         INTEGER NOT NULL DEFAULT 0,
+  sort_order         INTEGER NOT NULL DEFAULT 0,
+  status             TEXT NOT NULL DEFAULT 'draft' CHECK(status IN ('draft','revising','complete')),
+  last_diagnosed_at  INTEGER DEFAULT NULL,
+  created_at         INTEGER NOT NULL DEFAULT (unixepoch()),
+  updated_at         INTEGER NOT NULL DEFAULT (unixepoch())
 );
 CREATE INDEX IF NOT EXISTS idx_chapters_manuscript_id ON chapters(manuscript_id);
 CREATE INDEX IF NOT EXISTS idx_chapters_sort_order    ON chapters(manuscript_id, sort_order);

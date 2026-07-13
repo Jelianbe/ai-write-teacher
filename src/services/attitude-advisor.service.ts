@@ -1,0 +1,133 @@
+import type { AttitudeLevel, DiagnosisResult, TeachingPhase } from '../types/db';
+import type { AttitudeSuggestion } from '../store/chat-store';
+
+const ATTITUDE_ORDER: AttitudeLevel[] = ['doubao', 'yuesheng', 'sensei'];
+
+interface AdvisorInput {
+  currentAttitude: AttitudeLevel;
+  currentPhase: TeachingPhase;
+  diagnosis?: DiagnosisResult | null;
+  messageCount: number;
+  consecutivePositiveFeedback?: number;
+  consecutiveNegativeFeedback?: number;
+  lastSuggestionTime?: number | null;
+  now?: number;
+}
+
+const COOLDOWN_MS = 10 * 60 * 1000;
+
+export function suggestAttitudeAdjustment(input: AdvisorInput): AttitudeSuggestion | null {
+  const {
+    currentAttitude,
+    currentPhase,
+    diagnosis,
+    messageCount,
+    consecutivePositiveFeedback = 0,
+    consecutiveNegativeFeedback = 0,
+    lastSuggestionTime,
+    now = Date.now(),
+  } = input;
+
+  if (messageCount < 5) return null;
+
+  if (lastSuggestionTime && now - lastSuggestionTime < COOLDOWN_MS) {
+    return null;
+  }
+
+  const currentIndex = ATTITUDE_ORDER.indexOf(currentAttitude);
+
+  const avgSeverity = diagnosis && diagnosis.syndromes.length > 0
+    ? diagnosis.syndromes.reduce((sum, s) => {
+        const sev = s.severity === 'L3' ? 3 : s.severity === 'L2' ? 2 : 1;
+        return sum + sev;
+      }, 0) / diagnosis.syndromes.length
+    : 0;
+
+  const isHighPhase = currentPhase === 'P2_PRACTICE_LOOP' || currentPhase === 'P3_TRAINING';
+
+  if (currentIndex < ATTITUDE_ORDER.length - 1) {
+    const canUpgrade =
+      (isHighPhase && avgSeverity >= 2.2 && diagnosis && diagnosis.syndromes.length >= 2) ||
+      consecutiveNegativeFeedback >= 3 ||
+      (messageCount >= 15 && isHighPhase && avgSeverity >= 1.8);
+
+    if (canUpgrade) {
+      const target = ATTITUDE_ORDER[currentIndex + 1];
+      return {
+        direction: 'upgrade',
+        targetLevel: target,
+        reason: generateUpgradeReason(target, diagnosis, avgSeverity, isHighPhase),
+      };
+    }
+  }
+
+  if (currentIndex > 0) {
+    const canDowngrade =
+      consecutivePositiveFeedback >= 4 ||
+      (avgSeverity <= 1.2 && diagnosis && diagnosis.syndromes.length <= 1 && messageCount >= 10);
+
+    if (canDowngrade) {
+      const target = ATTITUDE_ORDER[currentIndex - 1];
+      return {
+        direction: 'downgrade',
+        targetLevel: target,
+        reason: generateDowngradeReason(target, diagnosis, avgSeverity),
+      };
+    }
+  }
+
+  return null;
+}
+
+function generateUpgradeReason(
+  target: AttitudeLevel,
+  diagnosis: DiagnosisResult | null | undefined,
+  avgSeverity: number,
+  isHighPhase: boolean,
+): string {
+  const targetLabel = target === 'doubao' ? '豆包' : target === 'yuesheng' ? '月笙' : '老师';
+  const reasons: string[] = [];
+
+  if (diagnosis && diagnosis.syndromes.length >= 2) {
+    reasons.push(`当前发现 ${diagnosis.syndromes.length} 个写作问题`);
+  }
+  if (avgSeverity >= 2) {
+    reasons.push('问题严重度偏高');
+  }
+  if (isHighPhase) {
+    reasons.push('已进入训练阶段');
+  }
+
+  const reasonText = reasons.length > 0 ? reasons.join('，') : '学习状态良好';
+  return `${reasonText}，建议切换到「${targetLabel}」模式，获得更${target === 'sensei' ? '严格专业' : '有针对性'}的指导。`;
+}
+
+function generateDowngradeReason(
+  target: AttitudeLevel,
+  diagnosis: DiagnosisResult | null | undefined,
+  avgSeverity: number,
+): string {
+  const targetLabel = target === 'doubao' ? '豆包' : target === 'yuesheng' ? '月笙' : '老师';
+  const reasons: string[] = [];
+
+  if (diagnosis && diagnosis.syndromes.length <= 1) {
+    reasons.push('当前问题较少');
+  }
+  if (avgSeverity <= 1.2) {
+    reasons.push('严重度较低');
+  }
+
+  const reasonText = reasons.length > 0 ? reasons.join('，') : '状态不错';
+  return `${reasonText}，建议切换到「${targetLabel}」模式，保持轻松学习氛围。`;
+}
+
+export function getAttitudeLabel(level: AttitudeLevel): string {
+  switch (level) {
+    case 'doubao':
+      return '豆包';
+    case 'yuesheng':
+      return '月笙';
+    case 'sensei':
+      return '老师';
+  }
+}
