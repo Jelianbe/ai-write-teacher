@@ -13,23 +13,29 @@ import {
 } from 'react-native';
 import { useLocalSearchParams, useRouter } from 'expo-router';
 import { useChatStore, getLastSessionId } from '@/store/chat-store';
-import { AttitudeIndicator } from '@/components/AttitudeIndicator';
-import { SubphaseIndicator } from '@/components/SubphaseIndicator';
-import { TaskPanel } from '@/components/TaskPanel';
-import { ReferencePicker } from '@/components/ReferencePicker';
-import { SessionDrawer } from '@/components/SessionDrawer';
-import { DiagnosisCard } from '@/components/DiagnosisCard';
-import { PracticeTaskCard } from '@/components/PracticeTaskCard';
-import { AttitudeSuggestionBanner } from '@/components/AttitudeSuggestionBanner';
-import { EvaluationReportPanel } from '@/components/EvaluationReportPanel';
-import { StudentProfilePanel } from '@/components/StudentProfilePanel';
+import { AttitudeIndicator } from '@/components/chat/AttitudeIndicator';
+import { SubphaseIndicator } from '@/components/chat/SubphaseIndicator';
+import { TaskPanel } from '@/components/chat/TaskPanel';
+import { ReferencePicker } from '@/components/reference/ReferencePicker';
+import { ReferenceBar } from '@/components/reference/ReferenceBar';
+import { SessionDrawer } from '@/components/chat/SessionDrawer';
+import { DiagnosisCard } from '@/components/diagnosis/DiagnosisCard';
+import { PracticeTaskCard } from '@/components/diagnosis/PracticeTaskCard';
+import { AttitudeSuggestionBanner } from '@/components/chat/AttitudeSuggestionBanner';
+import { EvaluationReportPanel } from '@/components/profile/EvaluationReportPanel';
+import { StudentProfilePanel } from '@/components/profile/StudentProfilePanel';
 import { AbandonPracticeModal } from '@/components/modals/AbandonPracticeModal';
 import { DiagnosisFailedModal } from '@/components/modals/DiagnosisFailedModal';
+import { PhaseUpgradeModal } from '@/components/modals/PhaseUpgradeModal';
+import { PartialAgreementModal } from '@/components/modals/PartialAgreementModal';
+import { PhaseSummaryModal } from '@/components/modals/PhaseSummaryModal';
+import { SyndromeDetailModal } from '@/components/diagnosis/SyndromeDetailModal';
+import { FileUploadModal } from '@/components/reference/FileUploadModal';
 import { listActiveProblems, resolveProblem, getLatestDiagnosis } from '@/db/dao/diagnosis-dao';
 import { suggestAttitudeAdjustment } from '@/services/attitude-advisor.service';
 import type { DiagnosisResult, Syndrome } from '@/types/db';
 import type { PracticeTask } from '@/store/chat-store';
-import { getPrimaryReference, addReference } from '@/db/dao/reference-dao';
+import { addReference } from '@/db/dao/reference-dao';
 import type { Message, TeachingPhase, TeachingSubphase, RefType, ReferencedItem } from '@/types/db';
 import { runProgressiveDiagnosis } from '@/services/progressive-diagnosis';
 
@@ -110,6 +116,18 @@ export default function ChatPage() {
     showDiagnosisFailed,
     dismissDiagnosisFailed,
     diagnosisFailedCount,
+    // P1 弹窗状态
+    phaseUpgrade,
+    markPhaseUpgradeShown,
+    partialAgreement,
+    closePartialAgreement,
+    submitPartialFeedback,
+    showSyndromeDetail,
+    debugSyndrome,
+    debugDismissSyndromeDetail,
+    showPhaseSummary,
+    debugPhaseSummary,
+    debugDismissPhaseSummary,
   } = useChatStore();
 
   const [input, setInput] = useState('');
@@ -120,10 +138,35 @@ export default function ChatPage() {
   const [primaryRef, setPrimaryRef] = useState<ReferencedItem | null>(null);
   const [latestDiagnosis, setLatestDiagnosis] = useState<DiagnosisResult | null>(null);
   const [lastSuggestionTime, setLastSuggestionTime] = useState<number | null>(null);
+  const [showUploadModal, setShowUploadModal] = useState(false);
+  const [allReferences, setAllReferences] = useState<ReferencedItem[]>([]);
   const flatListRef = useRef<FlatList<Message>>(null);
   const initializedRef = useRef(false);
   const diagnosisStartedRef = useRef(false);
   const breathAnim = useRef(new Animated.Value(1)).current;
+
+  const handleUploadFile = () => {
+    setShowUploadModal(true);
+  };
+
+  const handleUploadComplete = async (_manuscriptId: string, firstChapterId: string) => {
+    loadPrimaryReference();
+    try {
+      const { getChapter } = await import('@/db/dao/basic-dao');
+      const chapter = await getChapter(firstChapterId);
+      if (chapter) {
+        await runProgressiveDiagnosis(
+          { content: chapter.content, title: chapter.title },
+          (content) => {
+            sendMessage(content);
+          },
+          () => {},
+        );
+      }
+    } catch (e) {
+      console.warn('自动诊断失败', e);
+    }
+  };
 
   // 流式回复时 AI 气泡呼吸动画（opacity 1 ↔ 0.6）
   useEffect(() => {
@@ -224,18 +267,16 @@ export default function ChatPage() {
   };
 
   const loadPrimaryReference = async () => {
-    if (!currentSessionId) return;
-    // 先通过 getPrimaryReference 拿基础 ref_type/ref_id，再用 listReferencesOfSession 拿详情
-    const ref = await getPrimaryReference(currentSessionId);
-    if (ref) {
-      // 用 listReferencesOfSession 获取 title 等详情
-      const { listReferencesOfSession } = await import('@/db/dao/reference-dao');
-      const refs = await listReferencesOfSession(currentSessionId);
-      const primary = refs.find((r) => r.is_primary === 1);
-      setPrimaryRef(primary ?? null);
-    } else {
+    if (!currentSessionId) {
       setPrimaryRef(null);
+      setAllReferences([]);
+      return;
     }
+    const { listReferencesOfSession } = await import('@/db/dao/reference-dao');
+    const refs = await listReferencesOfSession(currentSessionId);
+    setAllReferences(refs);
+    const primary = refs.find((r) => r.is_primary === 1);
+    setPrimaryRef(primary ?? null);
   };
 
   useEffect(() => {
@@ -544,25 +585,12 @@ export default function ChatPage() {
         />
       )}
 
-      <TouchableOpacity
-        style={styles.referenceBar}
-        onPress={() => setShowReferencePicker(true)}
-      >
-        <Text style={styles.referenceIcon}>📚</Text>
-        {primaryRef ? (
-          <View style={styles.referenceInfo}>
-            <Text style={styles.referenceLabel} numberOfLines={1}>
-              {primaryRef.ref_type === 'chapter' ? '章节' : '作品'}
-            </Text>
-            <Text style={styles.referenceTitle} numberOfLines={1}>
-              {primaryRef.title || '未命名'}
-            </Text>
-          </View>
-        ) : (
-          <Text style={styles.referencePlaceholder}>点击添加作品或章节引用</Text>
-        )}
-        <Text style={styles.referenceArrow}>›</Text>
-      </TouchableOpacity>
+      <ReferenceBar
+        references={allReferences}
+        sessionId={currentSessionId ?? ''}
+        onPressPicker={() => setShowReferencePicker(true)}
+        onReferencesChanged={loadPrimaryReference}
+      />
 
       {isP2Phase && (
         <TouchableOpacity
@@ -609,6 +637,13 @@ export default function ChatPage() {
       )}
 
       <View style={styles.inputBar}>
+        <TouchableOpacity
+          style={styles.uploadButton}
+          onPress={handleUploadFile}
+          activeOpacity={0.7}
+        >
+          <Text style={styles.uploadIcon}>📎</Text>
+        </TouchableOpacity>
         <TextInput
           style={styles.input}
           value={input}
@@ -660,10 +695,67 @@ export default function ChatPage() {
         }}
       />
 
+      {/* P1-3: 阶段升级弹窗 */}
+      <PhaseUpgradeModal
+        visible={phaseUpgrade !== null}
+        fromPhase={phaseUpgrade?.from ?? 'P0_ENGAGE'}
+        toPhase={phaseUpgrade?.to ?? 'P1_WORLD'}
+        onContinue={markPhaseUpgradeShown}
+        onViewProfile={() => {
+          markPhaseUpgradeShown();
+          openStudentProfile();
+        }}
+        onClose={markPhaseUpgradeShown}
+      />
+
+      {/* P1-5: 部分认同反馈弹窗 */}
+      <PartialAgreementModal
+        visible={partialAgreement !== null}
+        syndromeId={partialAgreement?.syndromeId ?? ''}
+        syndromeName={partialAgreement?.syndromeName ?? ''}
+        severity={partialAgreement?.severity ?? 'L2'}
+        onSubmit={(feedback, quickOption) => {
+          if (partialAgreement) {
+            submitPartialFeedback(partialAgreement.syndromeId, quickOption ? `${quickOption}: ${feedback}` : feedback);
+          }
+        }}
+        onSkip={closePartialAgreement}
+        onClose={closePartialAgreement}
+      />
+
+      {/* P1-6: 阶段总结弹窗 */}
+      <PhaseSummaryModal
+        visible={showPhaseSummary && debugPhaseSummary !== null}
+        result={debugPhaseSummary?.result ?? 'partial'}
+        resolvedSyndromeCount={debugPhaseSummary?.resolvedSyndromeCount ?? 0}
+        trainingCount={debugPhaseSummary?.trainingCount ?? 0}
+        trend={debugPhaseSummary?.trend ?? 'stable'}
+        syndromeChanges={debugPhaseSummary?.syndromeChanges ?? []}
+        onContinueTraining={debugDismissPhaseSummary}
+        onViewProfile={() => {
+          debugDismissPhaseSummary();
+          openStudentProfile();
+        }}
+        onBackToChat={debugDismissPhaseSummary}
+        onClose={debugDismissPhaseSummary}
+      />
+
+      {/* 症候详情弹窗 */}
+      <SyndromeDetailModal
+        visible={showSyndromeDetail}
+        syndrome={debugSyndrome}
+        onClose={debugDismissSyndromeDetail}
+      />
+
       <ReferencePicker
         visible={showReferencePicker}
         onClose={() => setShowReferencePicker(false)}
         onSelect={handleSelectReference}
+      />
+      <FileUploadModal
+        visible={showUploadModal}
+        onClose={() => setShowUploadModal(false)}
+        onUploadComplete={handleUploadComplete}
       />
       <SessionDrawer
         visible={showSessionDrawer}
@@ -769,43 +861,6 @@ const styles = StyleSheet.create({
     fontSize: 13,
     color: '#374151',
     fontWeight: '500',
-  },
-  referenceBar: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    paddingHorizontal: 14,
-    paddingVertical: 10,
-    backgroundColor: '#ffffff',
-    borderBottomWidth: 1,
-    borderBottomColor: '#f0f0f0',
-    gap: 10,
-  },
-  referenceIcon: {
-    fontSize: 18,
-  },
-  referenceInfo: {
-    flex: 1,
-  },
-  referenceLabel: {
-    fontSize: 11,
-    color: '#6366f1',
-    fontWeight: '500',
-    marginBottom: 1,
-  },
-  referenceTitle: {
-    fontSize: 14,
-    fontWeight: '500',
-    color: '#1f2937',
-  },
-  referencePlaceholder: {
-    flex: 1,
-    fontSize: 14,
-    color: '#9ca3af',
-  },
-  referenceArrow: {
-    fontSize: 20,
-    color: '#d1d5db',
-    fontWeight: '300',
   },
   phaseLabel: {
     fontSize: 13,
@@ -955,6 +1010,18 @@ const styles = StyleSheet.create({
     color: '#ffffff',
     fontSize: 15,
     fontWeight: '600',
+  },
+  uploadButton: {
+    width: 40,
+    height: 40,
+    justifyContent: 'center',
+    alignItems: 'center',
+    backgroundColor: '#f3f4f6',
+    borderRadius: 20,
+    marginRight: 8,
+  },
+  uploadIcon: {
+    fontSize: 20,
   },
   deleteConfirmOverlay: {
     ...StyleSheet.absoluteFillObject,

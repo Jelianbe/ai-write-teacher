@@ -1,7 +1,7 @@
 import { useEffect } from 'react';
 import { Stack } from 'expo-router';
-import { ErrorBoundary } from '@/components/ErrorBoundary';
-import { PerfMonitor } from '@/components/PerfMonitor';
+import { ErrorBoundary } from '@/components/shared/ErrorBoundary';
+import { PerfMonitor } from '@/components/dev/PerfMonitor';
 import { setupGlobalErrorHandlers } from '@/services/error-logger';
 
 export default function RootLayout() {

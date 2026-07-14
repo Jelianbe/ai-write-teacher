@@ -12,8 +12,8 @@ import {
 } from '@/services/syndrome-tracker.service';
 import type { ProgressSummary, DiagnosisRecord, ProblemStat } from '@/services/progress-service';
 import type { SyndromeTracked } from '@/services/syndrome-tracker.service';
-import { SyndromeTrendList } from '@/components/SyndromeTrendList';
-import { SyndromeDetailModal } from '@/components/SyndromeDetailModal';
+import { SyndromeTrendList } from '@/components/profile/SyndromeTrendList';
+import { SyndromeDetailModal } from '@/components/diagnosis/SyndromeDetailModal';
 import type { TeachingPhase, Severity } from '@/types/db';
 
 const PHASE_LABELS: Record<TeachingPhase, string> = {

@@ -12,7 +12,7 @@ import {
 import { useRouter, useLocalSearchParams } from 'expo-router';
 import { listChapters, createChapter, getOrCreateSessionForManuscript } from '@/db/dao/basic-dao';
 import type { Chapter, ChapterStatus } from '@/types/db';
-import { EmptyState } from '@/components/EmptyState';
+import { EmptyState } from '@/components/shared/EmptyState';
 
 const CHAPTER_STATUS_DISPLAY: Record<ChapterStatus, { label: string; color: string }> = {
   draft: { label: '草稿', color: '#9ca3af' },

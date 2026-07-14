@@ -12,12 +12,12 @@ import {
 } from 'react-native';
 import { useRouter } from 'expo-router';
 import { useChatStore } from '@/store/chat-store';
-import { ProgressCard } from '@/components/ProgressCard';
+import { ProgressCard } from '@/components/profile/ProgressCard';
 import { getProgressSummary } from '@/services/progress-service';
 import type { ProgressSummary } from '@/services/progress-service';
 import { listManuscripts, createManuscript } from '@/db/dao/basic-dao';
 import type { Manuscript } from '@/types/db';
-import { EmptyState } from '@/components/EmptyState';
+import { EmptyState } from '@/components/shared/EmptyState';
 import { perf } from '@/services/performance';
 
 export default function BookshelfPage() {
