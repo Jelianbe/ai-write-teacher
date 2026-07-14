@@ -1,10 +1,17 @@
+import { useEffect } from 'react';
 import { Stack } from 'expo-router';
 import { ErrorBoundary } from '@/components/ErrorBoundary';
 import { PerfMonitor } from '@/components/PerfMonitor';
+import { setupGlobalErrorHandlers } from '@/services/error-logger';
 
 export default function RootLayout() {
+  useEffect(() => {
+    // 初始化全局错误处理器
+    setupGlobalErrorHandlers();
+  }, []);
+
   return (
-    <ErrorBoundary>
+    <ErrorBoundary componentName="RootLayout">
       <PerfMonitor name="root">
         <Stack>
           <Stack.Screen name="(tabs)" options={{ headerShown: false }} />

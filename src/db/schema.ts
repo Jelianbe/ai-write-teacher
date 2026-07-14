@@ -60,6 +60,7 @@ CREATE TABLE IF NOT EXISTS diagnosis_results (
   suggested_actions   TEXT NOT NULL DEFAULT '[]',
   root_cause_analysis TEXT,
   next_focus          TEXT,
+  feedback_summary    TEXT,
   confidence          REAL NOT NULL DEFAULT 0,
   teaching_progress   TEXT DEFAULT NULL,
   target_ref_type     TEXT DEFAULT NULL CHECK(target_ref_type IS NULL OR target_ref_type IN ('manuscript','chapter')),
@@ -124,4 +125,26 @@ CREATE UNIQUE INDEX IF NOT EXISTS uq_session_reference
 CREATE INDEX IF NOT EXISTS idx_session_reference_session ON session_reference(session_id);
 -- 反向：某书/章 → 引用它的对话（书/章详情页反查）
 CREATE INDEX IF NOT EXISTS idx_session_reference_target  ON session_reference(ref_type, ref_id);
+
+-- 10. app_state：应用级 key-value 存储（FSRS 卡片、配置等跨会话数据）
+CREATE TABLE IF NOT EXISTS app_state (
+  key        TEXT PRIMARY KEY,
+  value      TEXT NOT NULL DEFAULT '',
+  updated_at INTEGER NOT NULL DEFAULT (unixepoch())
+);
+
+-- 11. error_logs：应用错误日志（调试和故障排查）
+CREATE TABLE IF NOT EXISTS error_logs (
+  id          TEXT PRIMARY KEY,
+  level       TEXT NOT NULL DEFAULT 'error' CHECK(level IN ('debug','info','warn','error','fatal')),
+  category    TEXT NOT NULL DEFAULT 'general' CHECK(category IN ('general','api','database','render','network','skill','validation')),
+  message     TEXT NOT NULL,
+  stack       TEXT DEFAULT NULL,
+  context     TEXT DEFAULT NULL,    -- JSON：{ sessionId, phase, subphase, component, ... }
+  device_info TEXT DEFAULT NULL,    -- JSON：{ platform, version, model }
+  created_at  INTEGER NOT NULL DEFAULT (unixepoch())
+);
+CREATE INDEX IF NOT EXISTS idx_error_logs_level    ON error_logs(level, created_at DESC);
+CREATE INDEX IF NOT EXISTS idx_error_logs_category ON error_logs(category, created_at DESC);
+CREATE INDEX IF NOT EXISTS idx_error_logs_created  ON error_logs(created_at DESC);
 `;

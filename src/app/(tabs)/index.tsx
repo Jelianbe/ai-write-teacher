@@ -21,6 +21,10 @@ import { SessionDrawer } from '@/components/SessionDrawer';
 import { DiagnosisCard } from '@/components/DiagnosisCard';
 import { PracticeTaskCard } from '@/components/PracticeTaskCard';
 import { AttitudeSuggestionBanner } from '@/components/AttitudeSuggestionBanner';
+import { EvaluationReportPanel } from '@/components/EvaluationReportPanel';
+import { StudentProfilePanel } from '@/components/StudentProfilePanel';
+import { AbandonPracticeModal } from '@/components/modals/AbandonPracticeModal';
+import { DiagnosisFailedModal } from '@/components/modals/DiagnosisFailedModal';
 import { listActiveProblems, resolveProblem, getLatestDiagnosis } from '@/db/dao/diagnosis-dao';
 import { suggestAttitudeAdjustment } from '@/services/attitude-advisor.service';
 import type { DiagnosisResult, Syndrome } from '@/types/db';
@@ -93,6 +97,19 @@ export default function ChatPage() {
     setTrainingResult,
     syndromeTeachingStates,
     loadSyndromeTeachingStates,
+    // P1 states
+    evaluationReports,
+    dismissEvaluationReport,
+    studentProfile,
+    showStudentProfile,
+    openStudentProfile,
+    closeStudentProfile,
+    showAbandonPractice,
+    cancelAbandonPractice,
+    confirmAbandonPractice,
+    showDiagnosisFailed,
+    dismissDiagnosisFailed,
+    diagnosisFailedCount,
   } = useChatStore();
 
   const [input, setInput] = useState('');
@@ -445,6 +462,13 @@ export default function ChatPage() {
             }}
           />
         )}
+        {/* P1-1: 评估报告面板 - 挂载在AI消息上 */}
+        {item.role === 'assistant' && evaluationReports[item.id] && (
+          <EvaluationReportPanel
+            evaluation={evaluationReports[item.id]}
+            onDismiss={() => dismissEvaluationReport(item.id)}
+          />
+        )}
       </Animated.View>
     );
   };
@@ -482,6 +506,12 @@ export default function ChatPage() {
             </Text>
           </TouchableOpacity>
         )}
+        <TouchableOpacity
+          style={styles.profileButton}
+          onPress={openStudentProfile}
+        >
+          <Text style={styles.profileButtonText}>画像</Text>
+        </TouchableOpacity>
         <AttitudeIndicator
           currentAttitude={currentAttitude}
           onSelect={setAttitude}
@@ -602,6 +632,34 @@ export default function ChatPage() {
         </TouchableOpacity>
       </View>
 
+      {/* P1-2: 学员画像面板 */}
+      <StudentProfilePanel
+        visible={showStudentProfile}
+        profile={studentProfile}
+        onClose={closeStudentProfile}
+      />
+
+      {/* P1-4: 放弃训练确认弹窗 */}
+      <AbandonPracticeModal
+        visible={showAbandonPractice}
+        onContinue={cancelAbandonPractice}
+        onConfirmSkip={confirmAbandonPractice}
+      />
+
+      {/* P1-7: 诊断失败提示弹窗 */}
+      <DiagnosisFailedModal
+        visible={showDiagnosisFailed}
+        failureCount={diagnosisFailedCount}
+        onClose={dismissDiagnosisFailed}
+        onAddContent={() => {
+          dismissDiagnosisFailed();
+          setShowReferencePicker(true);
+        }}
+        onContinueChat={() => {
+          dismissDiagnosisFailed();
+        }}
+      />
+
       <ReferencePicker
         visible={showReferencePicker}
         onClose={() => setShowReferencePicker(false)}
@@ -675,6 +733,18 @@ const styles = StyleSheet.create({
   sessionButtonText: {
     fontSize: 13,
     color: '#4f46e5',
+    fontWeight: '500',
+  },
+  profileButton: {
+    paddingHorizontal: 10,
+    paddingVertical: 5,
+    backgroundColor: '#f0fdf4',
+    borderRadius: 8,
+    marginRight: 4,
+  },
+  profileButtonText: {
+    fontSize: 13,
+    color: '#16a34a',
     fontWeight: '500',
   },
   breadcrumbBar: {
