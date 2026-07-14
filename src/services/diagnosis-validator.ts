@@ -1,0 +1,167 @@
+import { z } from 'zod';
+import type { DiagnosisResult, TeachingMode, TeachingPhase } from '../types/db';
+
+const VALID_SEVERITIES = ['L1', 'L2', 'L3'] as const;
+const VALID_PHASES: TeachingPhase[] = ['P0_ENGAGE', 'P1_WORLD', 'P2_PRACTICE_LOOP', 'P3_TRAINING', 'P4_REVIEW'];
+const VALID_TEACHING_MODES: TeachingMode[] = ['socratic', 'mirror', 'conflict', 'direct'];
+
+const SyndromeSchema = z.object({
+  syndrome_id: z.string().min(1),
+  name: z.string().min(1),
+  severity: z.enum(VALID_SEVERITIES),
+  evidence: z.array(z.string()),
+  explanation: z.string().min(1),
+  reader_impact: z.string().optional(),
+});
+
+const DiagnosisSchema = z.object({
+  syndromes: z.array(SyndromeSchema).min(1),
+  suggested_actions: z.array(z.string()),
+  confidence: z.number().min(0).max(1),
+  root_cause_analysis: z.string().optional().nullable(),
+  next_focus: z.string().optional().nullable(),
+  feedback_summary: z.string().optional().nullable(),
+  suggested_phase: z.enum(VALID_PHASES as [string, ...string[]]).optional().nullable(),
+  teaching_mode: z.enum(VALID_TEACHING_MODES as [string, ...string[]]).optional().nullable(),
+});
+
+export interface ValidationError {
+  field: string;
+  message: string;
+}
+
+export interface DiagnosisValidationResult {
+  valid: boolean;
+  errors: ValidationError[];
+  data?: z.infer<typeof DiagnosisSchema>;
+}
+
+export function validateDiagnosisSchema(raw: unknown): DiagnosisValidationResult {
+  const result = DiagnosisSchema.safeParse(raw);
+  if (result.success) {
+    return { valid: true, errors: [], data: result.data };
+  }
+
+  const errors: ValidationError[] = result.error.issues.map((issue) => ({
+    field: issue.path.join('.'),
+    message: issue.message,
+  }));
+
+  return { valid: false, errors };
+}
+
+const SYNDROME_CODE_RE = /P0[0-9]{2}/;
+const ACTION_CODE_RE = /A0[0-9]{2}/;
+const REWRITE_THRESHOLD = 50;
+const SUGARY_WORDS = ['加油', '真棒', '你可以的', '已经很好了', '没关系', '别灰心', '继续努力'];
+const DECISION_RE = /你(应该|务必|必须|要|可以试着)/;
+
+export interface NLValidationResult {
+  valid: boolean;
+  fixes: Array<{ type: string; original: string; replacement: string }>;
+  cleaned: string;
+}
+
+export function validateNaturalLanguage(raw: string): NLValidationResult {
+  const fixes: NLValidationResult['fixes'] = [];
+  let cleaned = raw;
+
+  const codeFix: Array<{ code: string }> = [];
+  cleaned = cleaned.replace(SYNDROME_CODE_RE, (match) => {
+    codeFix.push({ code: match });
+    return `【症候】`;
+  });
+  cleaned = cleaned.replace(ACTION_CODE_RE, (match) => {
+    codeFix.push({ code: match });
+    return `【动作】`;
+  });
+  if (codeFix.length > 0) {
+    const codes = codeFix.map(c => c.code).join(', ');
+    fixes.push({ type: 'V-03', original: codes, replacement: '【症候】/【动作】' });
+  }
+
+  const paragraphs = cleaned.split('\n').filter(p => p.trim().length > 0);
+  for (const para of paragraphs) {
+    if (para.length > REWRITE_THRESHOLD && !para.includes('"') && !para.includes('「') && !para.includes('『')) {
+      fixes.push({ type: 'V-01', original: para.slice(0, 60) + '...', replacement: '（检测到连续改写，已在日志中记录）' });
+    }
+  }
+
+  for (const word of SUGARY_WORDS) {
+    if (cleaned.includes(word)) {
+      fixes.push({ type: 'V-04', original: word, replacement: '（已记录）' });
+    }
+  }
+
+  const decisionMatch = cleaned.match(DECISION_RE);
+  if (decisionMatch) {
+    fixes.push({ type: 'V-02', original: decisionMatch[0], replacement: '（已记录）' });
+  }
+
+  return { valid: fixes.filter(f => f.type === 'V-03').length === 0, fixes, cleaned };
+}
+
+export interface FullValidationResult {
+  passed: boolean;
+  displayContent: string;
+  diagnosis: Omit<DiagnosisResult, 'session_id' | 'message_id'> | null;
+  jsonValidation: DiagnosisValidationResult;
+  nlValidation: NLValidationResult;
+}
+
+export function validateDiagnosisOutput(
+  displayContent: string,
+  diagnosisJson: unknown,
+): FullValidationResult {
+  const jsonValidation = validateDiagnosisSchema(diagnosisJson);
+  const nlValidation = validateNaturalLanguage(displayContent);
+
+  const passed = jsonValidation.valid && nlValidation.valid;
+
+  let diagnosis: Omit<DiagnosisResult, 'session_id' | 'message_id'> | null = null;
+  if (jsonValidation.valid && jsonValidation.data) {
+    diagnosis = {
+      syndromes: jsonValidation.data.syndromes.map(s => ({
+        syndrome_id: s.syndrome_id,
+        name: s.name,
+        severity: s.severity as 'L1' | 'L2' | 'L3',
+        evidence: s.evidence,
+        explanation: s.explanation,
+        reader_impact: s.reader_impact ?? null,
+      })),
+      suggested_actions: jsonValidation.data.suggested_actions,
+      confidence: jsonValidation.data.confidence,
+      root_cause_analysis: jsonValidation.data.root_cause_analysis ?? null,
+      next_focus: jsonValidation.data.next_focus ?? null,
+      feedback_summary: jsonValidation.data.feedback_summary ?? null,
+      suggested_phase: (jsonValidation.data.suggested_phase as TeachingPhase) ?? undefined,
+      teaching_mode: (jsonValidation.data.teaching_mode as TeachingMode) ?? undefined,
+    };
+  }
+
+  return {
+    passed,
+    displayContent: nlValidation.cleaned,
+    diagnosis,
+    jsonValidation,
+    nlValidation,
+  };
+}
+
+export function formatValidationErrors(result: FullValidationResult): string {
+  const parts: string[] = [];
+  if (!result.jsonValidation.valid) {
+    parts.push(`[JSON 校验] ${result.jsonValidation.errors.length} 个错误:`);
+    for (const e of result.jsonValidation.errors) {
+      parts.push(`  - ${e.field}: ${e.message}`);
+    }
+  }
+  if (!result.nlValidation.valid) {
+    for (const fix of result.nlValidation.fixes) {
+      if (fix.type === 'V-03') {
+        parts.push(`[V-03 编号泄漏] 已替换: ${fix.original} → ${fix.replacement}`);
+      }
+    }
+  }
+  return parts.join('\n');
+}
