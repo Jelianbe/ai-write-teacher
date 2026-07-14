@@ -1,0 +1,130 @@
+import { View, Text, StyleSheet, Modal, TouchableOpacity } from 'react-native';
+import { colors } from '@/config/theme';
+
+interface AbandonPracticeModalProps {
+  visible: boolean;
+  onContinue: () => void;
+  onConfirmSkip: () => void;
+}
+
+export function AbandonPracticeModal({
+  visible,
+  onContinue,
+  onConfirmSkip,
+}: AbandonPracticeModalProps) {
+  return (
+    <Modal
+      visible={visible}
+      animationType="fade"
+      transparent
+      onRequestClose={() => {
+        // 阻断式弹窗，点击遮罩不关闭
+      }}
+    >
+      <View style={styles.overlay}>
+        <View style={styles.modal}>
+          <View style={styles.iconContainer}>
+            <Text style={styles.icon}>⚠️</Text>
+          </View>
+
+          <Text style={styles.title}>确定跳过本次练习？</Text>
+          <Text style={styles.message}>
+            已输入的内容将丢失，练习进度不会保存。
+          </Text>
+
+          <View style={styles.buttonRow}>
+            <TouchableOpacity
+              style={styles.continueButton}
+              onPress={onContinue}
+              activeOpacity={0.8}
+            >
+              <Text style={styles.continueButtonText}>继续练习</Text>
+            </TouchableOpacity>
+
+            <TouchableOpacity
+              style={styles.skipButton}
+              onPress={onConfirmSkip}
+              activeOpacity={0.8}
+            >
+              <Text style={styles.skipButtonText}>确认跳过</Text>
+            </TouchableOpacity>
+          </View>
+        </View>
+      </View>
+    </Modal>
+  );
+}
+
+const styles = StyleSheet.create({
+  overlay: {
+    flex: 1,
+    backgroundColor: 'rgba(0, 0, 0, 0.5)',
+    justifyContent: 'center',
+    alignItems: 'center',
+    padding: 20,
+  },
+  modal: {
+    backgroundColor: '#ffffff',
+    borderRadius: 16,
+    padding: 24,
+    width: '100%',
+    maxWidth: 340,
+    alignItems: 'center',
+    gap: 16,
+  },
+  iconContainer: {
+    width: 56,
+    height: 56,
+    borderRadius: 28,
+    backgroundColor: colors.dangerBg,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  icon: {
+    fontSize: 28,
+  },
+  title: {
+    fontSize: 18,
+    fontWeight: '700',
+    color: '#1f2937',
+    textAlign: 'center',
+  },
+  message: {
+    fontSize: 14,
+    color: '#6b7280',
+    textAlign: 'center',
+    lineHeight: 20,
+  },
+  buttonRow: {
+    flexDirection: 'row',
+    gap: 12,
+    marginTop: 8,
+    width: '100%',
+  },
+  continueButton: {
+    flex: 1,
+    backgroundColor: colors.brand,
+    borderRadius: 10,
+    paddingVertical: 14,
+    alignItems: 'center',
+  },
+  continueButtonText: {
+    fontSize: 15,
+    fontWeight: '600',
+    color: '#ffffff',
+  },
+  skipButton: {
+    flex: 1,
+    backgroundColor: '#ffffff',
+    borderWidth: 1,
+    borderColor: '#d1d5db',
+    borderRadius: 10,
+    paddingVertical: 14,
+    alignItems: 'center',
+  },
+  skipButtonText: {
+    fontSize: 15,
+    fontWeight: '600',
+    color: '#6b7280',
+  },
+});

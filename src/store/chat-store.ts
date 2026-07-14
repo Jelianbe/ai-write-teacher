@@ -2,6 +2,7 @@ import { create } from 'zustand';
 import * as SecureStore from 'expo-secure-store';
 import type { AttitudeLevel, Message, TeachingPhase, TeachingSubphase, Severity } from '../types/db';
 import type { TeachingState } from '../types/profile';
+import type { EvaluationData, StudentProfileView } from '../types/display';
 import type { SessionWithPhase } from '../db/dao/basic-dao';
 import {
   sendMessage as serviceSendMessage,
@@ -22,6 +23,7 @@ import {
 } from '../db/dao/basic-dao';
 import { listActiveProblems } from '../db/dao/diagnosis-dao';
 import { perf } from '../services/performance';
+import { computeRoundEvaluation } from '../services/evaluation-service';
 
 const LAST_SESSION_KEY = 'yuesheng_last_session_id';
 
@@ -60,6 +62,28 @@ interface ChatState {
   trainingResult: 'passed' | 'partial' | 'failed' | null;
   /** P0-3: 症候教学状态映射 */
   syndromeTeachingStates: Record<string, TeachingState>;
+
+  // ===== P1 展示层状态 =====
+  /** P1-1: 当前评估轮次 */
+  currentEvaluationRound: number;
+  /** P1-1: 挂载在消息上的评估报告 */
+  evaluationReports: Record<string, EvaluationData>;
+  /** P1-2: 学员画像数据 */
+  studentProfile: StudentProfileView | null;
+  /** P1-2: 学员画像面板是否显示 */
+  showStudentProfile: boolean;
+  /** P1-3: 阶段升级弹窗数据 */
+  phaseUpgrade: { from: TeachingPhase; to: TeachingPhase } | null;
+  /** P1-4: 放弃训练弹窗是否显示 */
+  showAbandonPractice: boolean;
+  /** P1-5: 部分认同弹窗上下文 */
+  partialAgreement: { syndromeId: string; syndromeName: string; severity: Severity } | null;
+  /** P1-6: 阶段总结弹窗是否已展示 */
+  shownPhaseSummaryForResult: boolean;
+  /** P1-7: 连续诊断失败次数 */
+  diagnosisFailedCount: number;
+  /** P1-7: 诊断失败弹窗是否显示 */
+  showDiagnosisFailed: boolean;
 }
 
 interface ChatActions {
@@ -91,6 +115,36 @@ interface ChatActions {
   setTrainingResult: (result: 'passed' | 'partial' | 'failed' | null) => void;
   /** P0-3: 加载症候教学状态 */
   loadSyndromeTeachingStates: () => Promise<void>;
+
+  // ===== P1 展示层 Actions =====
+  /** P1-1: 构建评估报告 */
+  buildEvaluationReport: (messageId: string) => Promise<void>;
+  /** P1-1: 关闭评估报告 */
+  dismissEvaluationReport: (messageId: string) => void;
+  /** P1-2: 打开学员画像面板 */
+  openStudentProfile: () => void;
+  /** P1-2: 关闭学员画像面板 */
+  closeStudentProfile: () => void;
+  /** P1-3: 标记阶段升级已展示 */
+  markPhaseUpgradeShown: () => void;
+  /** P1-4: 请求放弃训练 */
+  requestAbandonPractice: () => void;
+  /** P1-4: 取消放弃训练 */
+  cancelAbandonPractice: () => void;
+  /** P1-4: 确认放弃训练 */
+  confirmAbandonPractice: () => Promise<void>;
+  /** P1-5: 打开部分认同弹窗 */
+  openPartialAgreement: (syndromeId: string, syndromeName: string, severity: Severity) => void;
+  /** P1-5: 关闭部分认同弹窗 */
+  closePartialAgreement: () => void;
+  /** P1-5: 提交部分认同反馈 */
+  submitPartialFeedback: (syndromeId: string, feedback: string) => Promise<void>;
+  /** P1-6: 标记阶段总结已展示 */
+  markPhaseSummaryShown: () => void;
+  /** P1-7: 标记诊断失败 */
+  markDiagnosisFailed: () => void;
+  /** P1-7: 关闭诊断失败弹窗 */
+  dismissDiagnosisFailed: () => void;
 }
 
 export const useChatStore = create<ChatState & ChatActions>((set, get) => ({
@@ -111,6 +165,18 @@ export const useChatStore = create<ChatState & ChatActions>((set, get) => ({
   diagnosisConfirmationStatus: {},
   trainingResult: null,
   syndromeTeachingStates: {},
+
+  // ===== P1 展示层状态初始化 =====
+  currentEvaluationRound: 0,
+  evaluationReports: {},
+  studentProfile: null,
+  showStudentProfile: false,
+  phaseUpgrade: null,
+  showAbandonPractice: false,
+  partialAgreement: null,
+  shownPhaseSummaryForResult: false,
+  diagnosisFailedCount: 0,
+  showDiagnosisFailed: false,
 
   initSession: async (sessionId?: string) => {
     try {
@@ -270,6 +336,17 @@ export const useChatStore = create<ChatState & ChatActions>((set, get) => ({
         diagnosisConfirmationStatus: {},
         trainingResult: null,
         syndromeTeachingStates: {},
+        // P1 状态重置
+        currentEvaluationRound: 0,
+        evaluationReports: {},
+        studentProfile: null,
+        showStudentProfile: false,
+        phaseUpgrade: null,
+        showAbandonPractice: false,
+        partialAgreement: null,
+        shownPhaseSummaryForResult: false,
+        diagnosisFailedCount: 0,
+        showDiagnosisFailed: false,
       });
       await get().initSession(id);
     } catch (e) {
@@ -286,6 +363,17 @@ export const useChatStore = create<ChatState & ChatActions>((set, get) => ({
         diagnosisConfirmationStatus: {},
         trainingResult: null,
         syndromeTeachingStates: {},
+        // P1 状态重置
+        currentEvaluationRound: 0,
+        evaluationReports: {},
+        studentProfile: null,
+        showStudentProfile: false,
+        phaseUpgrade: null,
+        showAbandonPractice: false,
+        partialAgreement: null,
+        shownPhaseSummaryForResult: false,
+        diagnosisFailedCount: 0,
+        showDiagnosisFailed: false,
       });
       await get().initSession(id);
     } catch (e) {
@@ -413,6 +501,94 @@ export const useChatStore = create<ChatState & ChatActions>((set, get) => ({
     } catch (e) {
       console.warn('[loadSyndromeTeachingStates] 加载失败', e);
     }
+  },
+
+  // ===== P1 展示层 Actions 实现 =====
+
+  buildEvaluationReport: async (messageId: string) => {
+    const sessionId = get().currentSessionId;
+    if (!sessionId) return;
+
+    try {
+      const round = get().currentEvaluationRound;
+      const evaluation = await computeRoundEvaluation(sessionId, round);
+      if (!evaluation) return;
+
+      set((state) => ({
+        evaluationReports: {
+          ...state.evaluationReports,
+          [messageId]: evaluation,
+        },
+        currentEvaluationRound: state.currentEvaluationRound + 1,
+      }));
+    } catch (e) {
+      console.warn('[buildEvaluationReport] 构建评估报告失败', e);
+    }
+  },
+
+  dismissEvaluationReport: (messageId: string) => {
+    set((state) => {
+      const reports = { ...state.evaluationReports };
+      delete reports[messageId];
+      return { evaluationReports: reports };
+    });
+  },
+
+  openStudentProfile: () => {
+    set({ showStudentProfile: true });
+  },
+
+  closeStudentProfile: () => {
+    set({ showStudentProfile: false });
+  },
+
+  markPhaseUpgradeShown: () => {
+    set({ phaseUpgrade: null });
+  },
+
+  requestAbandonPractice: () => {
+    set({ showAbandonPractice: true });
+  },
+
+  cancelAbandonPractice: () => {
+    set({ showAbandonPractice: false });
+  },
+
+  confirmAbandonPractice: async () => {
+    set({ showAbandonPractice: false, activePracticeTask: null });
+    await get().setSubphase('DIAGNOSIS');
+  },
+
+  openPartialAgreement: (syndromeId: string, syndromeName: string, severity: Severity) => {
+    set({
+      partialAgreement: { syndromeId, syndromeName, severity },
+    });
+  },
+
+  closePartialAgreement: () => {
+    set({ partialAgreement: null });
+  },
+
+  submitPartialFeedback: async (syndromeId: string, feedback: string) => {
+    // 简化实现：直接提交反馈并关闭弹窗
+    set({ partialAgreement: null });
+    // TODO: 实际应该调用服务层提交反馈
+    console.log('[submitPartialFeedback]', syndromeId, feedback);
+  },
+
+  markPhaseSummaryShown: () => {
+    set({ shownPhaseSummaryForResult: true });
+  },
+
+  markDiagnosisFailed: () => {
+    set((state) => ({
+      diagnosisFailedCount: state.diagnosisFailedCount + 1,
+      showDiagnosisFailed: true,
+    }));
+  },
+
+  dismissDiagnosisFailed: () => {
+    set({ showDiagnosisFailed: false });
   },
 }));
 
