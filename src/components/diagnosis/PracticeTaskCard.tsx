@@ -8,7 +8,7 @@ import {
 } from 'react-native';
 import { SyndromeTag } from './SyndromeTag';
 import { PracticeResultIndicator } from './PracticeResultIndicator';
-import type { PracticeTask } from '@/store/chat-store';
+import type { PracticeTask } from '@/store/practice-store';
 
 interface PracticeTaskCardProps {
   task: PracticeTask;

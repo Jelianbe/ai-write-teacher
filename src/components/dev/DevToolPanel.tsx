@@ -6,7 +6,8 @@ import {
   StyleSheet,
 } from 'react-native';
 import { useRouter } from 'expo-router';
-import { useChatStore } from '@/store/chat-store';
+import { useModalStore } from '@/store/modal-store';
+import { usePracticeStore } from '@/store/practice-store';
 import { createManuscript, createChapter } from '@/db/dao/basic-dao';
 import type { SyndromeTracked } from '@/services/syndrome-tracker.service';
 import type { SyndromeEvaluationDetail, EvaluationTrend } from '@/types/display';
@@ -24,9 +25,12 @@ export default function DevToolPanel() {
     openPartialAgreement,
     markDiagnosisFailed,
     openStudentProfile,
-    debugInjectPractice,
     requestAbandonPractice,
-  } = useChatStore();
+  } = useModalStore();
+
+  const {
+    debugInjectPractice,
+  } = usePracticeStore();
 
   const triggerPhaseUpgrade = () => {
     debugTriggerPhaseUpgrade('P0_ENGAGE', 'P1_WORLD');

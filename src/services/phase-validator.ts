@@ -2,11 +2,11 @@ import type { TeachingPhase } from '../types/db';
 
 /**
  * 教学阶段迁移合法性校验（纯函数）。
- * 规则：P0→P1→P2→P3→P4 单向递进，拒绝跳级和回退。
+ * 规则：P0→P1→P2→P3→P4 单向递进，P4→P2 允许回退（下一训练周期重新进入循环）。
  * - 同阶段（P0→P0 等）：合法（无迁移）
  * - P0→P1、P1→P2、P2→P3、P3→P4：合法（正常递进）
- * - P0→P2、P0→P3 等：不合法（跳级）
- * - P2→P1、P4→P0 等：不合法（回退）
+ * - P4→P2：合法（下一个训练周期重新进入）
+ * - 其他跳级或回退：不合法
  */
 export function validatePhaseTransition(
   current: TeachingPhase,
@@ -16,5 +16,10 @@ export function validatePhaseTransition(
   const order: TeachingPhase[] = ['P0_ENGAGE', 'P1_WORLD', 'P2_PRACTICE_LOOP', 'P3_TRAINING', 'P4_REVIEW'];
   const currentIdx = order.indexOf(current);
   const suggestedIdx = order.indexOf(suggested);
-  return currentIdx !== -1 && suggestedIdx !== -1 && suggestedIdx === currentIdx + 1;
+  if (currentIdx === -1 || suggestedIdx === -1) return false;
+  // 正常递进：P0→P1→P2→P3→P4
+  if (suggestedIdx === currentIdx + 1) return true;
+  // 允许回退：P4→P2（下一训练周期重新进入）
+  if (current === 'P4_REVIEW' && suggested === 'P2_PRACTICE_LOOP') return true;
+  return false;
 }

@@ -1,6 +1,28 @@
 import { getDb, uuid, nowSec, stringifyJson, parseJson } from '../index';
 import type { StudentModelRow, AttitudeLevel } from '../../types/db';
 
+export interface DiagnosisRecord {
+  type: 'diagnosis';
+  syndromes: string[];
+  teaching_mode?: 'socratic' | 'mirror' | 'conflict' | 'direct';
+  effectiveness?: 'improved' | 'no_change' | 'worsened';
+  maxSeverity: string;
+  timestamp: number;
+  sessionId: string;
+}
+
+export interface ConfirmationRecord {
+  type: 'confirmation';
+  syndromes: string[];
+  syndromeName: string;
+  severity?: string;
+  action: 'confirmed' | 'disputed';
+  timestamp: number;
+  sessionId: string;
+}
+
+export type TeachingHistoryRecord = DiagnosisRecord | ConfirmationRecord;
+
 export async function getStudentModel(sessionId: string): Promise<StudentModelRow | null> {
   const db = await getDb();
   return db.getFirstAsync<StudentModelRow>(
@@ -47,4 +69,13 @@ export async function appendTeachingHistory(
     `UPDATE student_model SET teaching_history = ?, updated_at = ? WHERE session_id = ?`,
     [stringifyJson(history), nowSec(), sessionId],
   );
+}
+
+export async function getTeachingHistory(sessionId: string): Promise<TeachingHistoryRecord[]> {
+  const db = await getDb();
+  const row = await db.getFirstAsync<{ teaching_history: string }>(
+    `SELECT teaching_history FROM student_model WHERE session_id = ? LIMIT 1`,
+    [sessionId],
+  );
+  return parseJson<TeachingHistoryRecord[]>(row?.teaching_history ?? '[]', []);
 }

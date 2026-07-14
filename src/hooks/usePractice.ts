@@ -1,8 +1,9 @@
 import { useCallback } from 'react';
 import { useRouter } from 'expo-router';
 import { useChatStore } from '@/store/chat-store';
+import { usePracticeStore } from '@/store/practice-store';
 import type { DiagnosisResult, Syndrome, TeachingSubphase, ReferencedItem } from '@/types/db';
-import type { PracticeTask } from '@/store/chat-store';
+import type { PracticeTask } from '@/store/practice-store';
 
 interface UsePracticeParams {
   latestDiagnosis: DiagnosisResult | null;
@@ -24,7 +25,8 @@ export function usePractice({
   subphaseOptions,
 }: UsePracticeParams): UsePracticeReturn {
   const router = useRouter();
-  const { startPractice, setSubphase } = useChatStore();
+  const { startPractice } = usePracticeStore();
+  const { setSubphase } = useChatStore();
 
   const handleStartPractice = useCallback(() => {
     if (!latestDiagnosis || latestDiagnosis.syndromes.length === 0) return;

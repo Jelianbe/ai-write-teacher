@@ -14,10 +14,16 @@ import type {
 
 /**
  * ★ 诊断落库事务（PRD-V2.1 第 10 节，含 V2.1.1 的 target_ref）
+ *
+ * 包含记忆合并策略（Mem0 风格）：
+ * - ADD:    全新症候 → 正常写入
+ * - UPDATE: 同症候但严重度变化 → 正常写入（新的严重度记录）
+ * - NO_OP:  同症候同严重度 → 跳过 INSERT（不追加重复记录），但 active_problem 仍更新
+ *
  * 一次诊断 = 一个事务，任一步失败整体回滚：
  *   0) 解析本次诊断针对的引用（target_ref）：优先用传入值，缺省取会话主引用
- *   1) INSERT diagnosis_results（含 target_ref_type / target_ref_id）
- *   2) UPSERT active_problem（新症候→active）
+ *   1) INSERT diagnosis_results（跳过 NO_OP 症候）
+ *   2) UPSERT active_problem（全部症候，含 NO_OP）
  *   3) UPDATE sessions.diagnosis_summary（重算分子分母 + top_syndromes）
  *   4) UPDATE teaching_state.current_phase（若本轮有阶段迁移）
  *
@@ -27,6 +33,31 @@ export async function commitDiagnosis(result: DiagnosisResult): Promise<string> 
   const db = await getDb();
   const now = nowSec();
   const diagnosisId = uuid();
+
+  // ---------- 0. 记忆合并：识别 NO_OP 症候 ----------
+  const latestRow = await db.getFirstAsync<Pick<DiagnosisRow, 'syndromes'>>(
+    `SELECT syndromes FROM diagnosis_results WHERE session_id = ? ORDER BY timestamp DESC LIMIT 1`,
+    [result.session_id],
+  );
+  const latestSyndromes: Syndrome[] = latestRow
+    ? safeParseSyndromes(latestRow.syndromes)
+    : [];
+  const noOpSyndromeIds = new Set<string>();
+  for (const s of result.syndromes) {
+    const match = latestSyndromes.find(ls => ls.syndrome_id === s.syndrome_id);
+    if (match && match.severity === s.severity) {
+      noOpSyndromeIds.add(s.syndrome_id);
+    }
+  }
+  const filteredSyndromes = result.syndromes.filter(
+    s => !noOpSyndromeIds.has(s.syndrome_id),
+  );
+  if (__DEV__ && noOpSyndromeIds.size > 0) {
+    console.log(
+      '[MemMerge] NO_OP 症候（同症候同严重度，跳过 INSERT）:',
+      [...noOpSyndromeIds].join(', '),
+    );
+  }
 
   // ---------- 0. 解析 target_ref ----------
   let targetType: RefType | null = result.target_ref_type ?? null;
@@ -38,23 +69,24 @@ export async function commitDiagnosis(result: DiagnosisResult): Promise<string> 
   }
 
   await db.withTransactionAsync(async () => {
-    // ---------- 1. INSERT diagnosis_results ----------
+    // ---------- 1. INSERT diagnosis_results（仅非 NO_OP 的症候）----------
     await db.runAsync(
       `INSERT OR REPLACE INTO diagnosis_results
        (id, session_id, message_id, syndromes, suggested_actions,
-        root_cause_analysis, next_focus, confidence, teaching_progress,
+        root_cause_analysis, next_focus, feedback_summary, confidence, teaching_progress,
         target_ref_type, target_ref_id, timestamp, created_at)
-       VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
+       VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
       [
         diagnosisId,
         result.session_id,
         result.message_id,
-        stringifyJson(result.syndromes),
+        stringifyJson(filteredSyndromes),
         stringifyJson(result.suggested_actions),
         result.root_cause_analysis ?? null,
         result.next_focus ?? null,
+        result.feedback_summary ?? null,
         result.confidence,
-        null, // teaching_progress 在算完 summary 后回填
+        null,
         targetType,
         targetId,
         now,
@@ -62,7 +94,7 @@ export async function commitDiagnosis(result: DiagnosisResult): Promise<string> 
       ],
     );
 
-    // ---------- 2. UPSERT active_problem ----------
+    // ---------- 2. UPSERT active_problem（全部症候，含 NO_OP）----------
     for (const s of result.syndromes) {
       await db.runAsync(
         `INSERT INTO active_problem
@@ -160,6 +192,16 @@ function pickTopSyndromes(syndromes: Syndrome[]) {
     .map((s) => ({ syndrome_id: s.syndrome_id, name: s.name, severity: s.severity }));
 }
 
+/** 安全解析 syndromes JSON 字段 */
+function safeParseSyndromes(raw: string): Syndrome[] {
+  try {
+    const parsed = JSON.parse(raw);
+    return Array.isArray(parsed) ? parsed : [];
+  } catch {
+    return [];
+  }
+}
+
 /** 把某症候标记为已解决（供后续对话判定"这个问题改好了"时调用） */
 export async function resolveProblem(sessionId: string, syndromeId: string): Promise<void> {
   const db = await getDb();
@@ -168,6 +210,51 @@ export async function resolveProblem(sessionId: string, syndromeId: string): Pro
      WHERE session_id = ? AND syndrome_id = ?`,
     [nowSec(), sessionId, syndromeId],
   );
+}
+
+/** 学员确认诊断：记录到 teaching_history，强化症候置信度 */
+export async function confirmDiagnosis(
+  sessionId: string,
+  syndromeId: string,
+  syndromeName: string,
+  severity: Severity,
+): Promise<void> {
+  const db = await getDb();
+  await db.runAsync(
+    `UPDATE active_problem SET
+       severity = CASE WHEN severity < ? THEN ? ELSE severity END,
+       status = 'active'
+     WHERE session_id = ? AND syndrome_id = ?`,
+    [severity, severity, sessionId, syndromeId],
+  );
+  const { appendTeachingHistory } = await import('./student-model-dao');
+  await appendTeachingHistory(sessionId, {
+    type: 'confirmation',
+    syndromes: [syndromeId],
+    syndromeName,
+    severity,
+    action: 'confirmed',
+    timestamp: nowSec(),
+    sessionId,
+  });
+}
+
+/** 学员质疑诊断：标记已解决，记录到 teaching_history */
+export async function disputeDiagnosis(
+  sessionId: string,
+  syndromeId: string,
+  syndromeName: string,
+): Promise<void> {
+  await resolveProblem(sessionId, syndromeId);
+  const { appendTeachingHistory } = await import('./student-model-dao');
+  await appendTeachingHistory(sessionId, {
+    type: 'confirmation',
+    syndromes: [syndromeId],
+    syndromeName,
+    action: 'disputed',
+    timestamp: nowSec(),
+    sessionId,
+  });
 }
 
 /** 成长页：某书/章被诊断出的历史症候（按 target_ref 聚合，M:N 用）*/
@@ -196,6 +283,49 @@ export async function listActiveProblems(
       ORDER BY severity DESC`,
     [sessionId],
   );
+}
+
+/** 扁平化症候条目（供跨会话画像聚合使用） */
+export interface SyndromeFlatEntry {
+  syndromeId: string;
+  syndromeName: string;
+  severity: Severity;
+  timestamp: number;
+  sessionId: string;
+}
+
+/** 获取所有诊断记录的扁平化症候列表（跨所有会话）。不传 sessionId 则全量 */
+export async function getAllDiagnoses(sessionId?: string): Promise<SyndromeFlatEntry[]> {
+  const db = await getDb();
+  const rows = sessionId
+    ? await db.getAllAsync<Pick<DiagnosisRow, 'syndromes' | 'session_id' | 'timestamp'>>(
+        `SELECT syndromes, session_id, timestamp FROM diagnosis_results WHERE session_id = ? ORDER BY timestamp ASC`,
+        [sessionId],
+      )
+    : await db.getAllAsync<Pick<DiagnosisRow, 'syndromes' | 'session_id' | 'timestamp'>>(
+        `SELECT syndromes, session_id, timestamp FROM diagnosis_results ORDER BY timestamp ASC`,
+      );
+
+  const result: SyndromeFlatEntry[] = [];
+  for (const row of rows) {
+    let syndromes: Syndrome[] = [];
+    try {
+      syndromes = JSON.parse(row.syndromes);
+      if (!Array.isArray(syndromes)) syndromes = [];
+    } catch {
+      continue;
+    }
+    for (const s of syndromes) {
+      result.push({
+        syndromeId: s.syndrome_id,
+        syndromeName: s.name,
+        severity: s.severity,
+        timestamp: row.timestamp,
+        sessionId: row.session_id,
+      });
+    }
+  }
+  return result;
 }
 
 /** 取当前会话最新一条诊断结果 */

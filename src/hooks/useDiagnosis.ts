@@ -1,7 +1,7 @@
 import { useState, useCallback } from 'react';
 import { listActiveProblems, resolveProblem, getLatestDiagnosis } from '@/db/dao/diagnosis-dao';
 import { suggestAttitudeAdjustment } from '@/services/attitude-advisor.service';
-import { useChatStore } from '@/store/chat-store';
+import { useModalStore } from '@/store/modal-store';
 import type { DiagnosisResult, Syndrome, AttitudeLevel, TeachingPhase, Message } from '@/types/db';
 
 interface ActiveProblemView {
@@ -38,7 +38,7 @@ export function useDiagnosis({
 }: UseDiagnosisParams): UseDiagnosisReturn {
   const [activeProblems, setActiveProblems] = useState<ActiveProblemView[]>([]);
   const [latestDiagnosis, setLatestDiagnosis] = useState<DiagnosisResult | null>(null);
-  const { attitudeSuggestion, suggestAttitude } = useChatStore();
+  const { attitudeSuggestion, suggestAttitude } = useModalStore();
 
   const loadActiveProblems = useCallback(async () => {
     if (!currentSessionId) return;

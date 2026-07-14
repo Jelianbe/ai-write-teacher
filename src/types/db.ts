@@ -112,6 +112,8 @@ export interface DiagnosisRow {
 }
 
 /** 诊断解析层产出、经白名单校验后的结构化结果（写库前用） */
+export type TeachingMode = 'socratic' | 'mirror' | 'conflict' | 'direct';
+
 export interface DiagnosisResult {
   session_id: string;
   message_id: string;
@@ -120,8 +122,12 @@ export interface DiagnosisResult {
   root_cause_analysis?: string | null;
   next_focus?: string | null;
   confidence: number;
+  /** FABRIC feedback_summary：方向性反馈（一句话概括改进方向，不暴露具体修改） */
+  feedback_summary?: string | null;
   /** LLM 结构化输出建议的阶段，用于驱动状态机迁移（PRD 决定 3） */
   suggested_phase?: TeachingPhase;
+  /** AI 自述本轮使用的教学方式（用于闭环教学循环策略效果追踪） */
+  teaching_mode?: TeachingMode;
   /** 本次诊断针对哪个引用（哪本书/哪章）；不传则默认取会话主引用 */
   target_ref_type?: RefType;
   target_ref_id?: string;

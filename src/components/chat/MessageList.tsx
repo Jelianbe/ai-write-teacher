@@ -8,7 +8,7 @@ import {
 } from 'react-native';
 import { MessageBubble } from './MessageBubble';
 import type { Message, DiagnosisResult, TeachingSubphase, ReferencedItem } from '@/types/db';
-import type { PracticeTask } from '@/store/chat-store';
+import type { PracticeTask } from '@/store/practice-store';
 import type { TeachingState } from '@/types/profile';
 import type { EvaluationData } from '@/types/display';
 

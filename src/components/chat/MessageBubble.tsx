@@ -3,7 +3,7 @@ import { DiagnosisCard } from '../diagnosis/DiagnosisCard';
 import { PracticeTaskCard } from '../diagnosis/PracticeTaskCard';
 import { EvaluationReportPanel } from '../profile/EvaluationReportPanel';
 import type { Message, DiagnosisResult, Syndrome, TeachingSubphase, ReferencedItem } from '@/types/db';
-import type { PracticeTask } from '@/store/chat-store';
+import type { PracticeTask } from '@/store/practice-store';
 import type { TeachingState } from '@/types/profile';
 import type { EvaluationData } from '@/types/display';
 

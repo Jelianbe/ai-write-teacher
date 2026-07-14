@@ -5,8 +5,8 @@ $ADB_PATH = "D:\Android\Sdk\platform-tools\adb.exe"
 $DEVICE = "127.0.0.1:5555"
 $OUTPUT_DIR = "D:\teacher\verify-output"
 $PACKAGE = "com.yuesheng.writingcoach"
+$DEV_HOME = "D:\dev\yuesheng"
 
-# 环境变量配置（避免中文路径问题）
 $env:ANDROID_HOME = "D:\Android\Sdk"
 $env:ANDROID_SDK_ROOT = "D:\Android\Sdk"
 $env:JAVA_HOME = "D:\jdk-17"
@@ -15,6 +15,10 @@ $env:NODE_ENV = "development"
 $env:CI = $null
 $env:TEMP = "D:\temp"
 $env:TMP = "D:\temp"
+$env:HOME = $DEV_HOME
+$env:USERPROFILE = $DEV_HOME
+$env:EXPO_HOME = "$DEV_HOME\.expo"
+$env:EXPO_METRO_CACHE_DIR = "$DEV_HOME\.metro-cache"
 $env:PATH = "D:\Android\Sdk\platform-tools;D:\Android\Sdk\tools;D:\jdk-17\bin;$env:PATH"
 
 New-Item -ItemType Directory -Path $OUTPUT_DIR -Force | Out-Null

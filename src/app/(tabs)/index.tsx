@@ -12,6 +12,9 @@ import {
 } from 'react-native';
 import { useLocalSearchParams, useRouter } from 'expo-router';
 import { useChatStore, getLastSessionId } from '@/store/chat-store';
+import { useDiagnosisStore } from '@/store/diagnosis-store';
+import { usePracticeStore } from '@/store/practice-store';
+import { useModalStore } from '@/store/modal-store';
 import { ChatHeader } from '@/components/chat/ChatHeader';
 import { MessageList } from '@/components/chat/MessageList';
 import { ChatInput } from '@/components/chat/ChatInput';
@@ -70,11 +73,6 @@ export default function ChatPage() {
     sessions,
     switchSession,
     createAndSwitchSession,
-    activePracticeTask,
-    submitPractice,
-    skipPractice,
-    attitudeSuggestion,
-    dismissAttitudeSuggestion,
     saveDraft,
     loadDraft,
     deleteMessage,
@@ -83,13 +81,27 @@ export default function ChatPage() {
     showDeleteConfirm,
     deletingMessageId,
     retryLastMessage,
+  } = useChatStore();
+
+  const {
     diagnosisConfirmationStatus,
     confirmDiagnosis,
     disputeDiagnosis,
-    trainingResult,
-    setTrainingResult,
     syndromeTeachingStates,
     loadSyndromeTeachingStates,
+  } = useDiagnosisStore();
+
+  const {
+    activePracticeTask,
+    submitPractice,
+    skipPractice,
+    trainingResult,
+    setTrainingResult,
+  } = usePracticeStore();
+
+  const {
+    attitudeSuggestion,
+    dismissAttitudeSuggestion,
     evaluationReports,
     dismissEvaluationReport,
     studentProfile,
@@ -113,7 +125,7 @@ export default function ChatPage() {
     showPhaseSummary,
     debugPhaseSummary,
     debugDismissPhaseSummary,
-  } = useChatStore();
+  } = useModalStore();
 
   const [input, setInput] = useState('');
   const [showTaskPanel, setShowTaskPanel] = useState(false);

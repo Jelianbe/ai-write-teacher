@@ -130,6 +130,73 @@ export async function testLlmConnection(config?: LlmConfig): Promise<TestConnect
 
 type StreamCallback = (response: LlmStreamResponse) => void;
 
+export async function chatCompletion(
+  messages: ChatMessage[],
+): Promise<string> {
+  const config = await getLlmConfig();
+  if (!config) {
+    throw new Error('API 配置未设置');
+  }
+
+  const isOnline = await checkNetwork();
+  if (!isOnline) {
+    throw new Error('网络不可用');
+  }
+
+  const url = `${config.baseUrl}/chat/completions`;
+  const body = JSON.stringify({
+    model: config.model,
+    messages,
+    stream: false,
+    temperature: 0.3,
+    max_tokens: 4096,
+  });
+
+  return new Promise<string>((resolve, reject) => {
+    const xhr = new XMLHttpRequest();
+    xhr.timeout = 60000;
+
+    xhr.open('POST', url, true);
+    xhr.setRequestHeader('Content-Type', 'application/json');
+    xhr.setRequestHeader('Authorization', `Bearer ${config.apiKey}`);
+
+    xhr.onload = () => {
+      if (xhr.status >= 200 && xhr.status < 300) {
+        try {
+          const json = JSON.parse(xhr.responseText);
+          const content = json.choices?.[0]?.message?.content ?? '';
+          resolve(content);
+        } catch {
+          reject(new Error('解析响应失败'));
+        }
+      } else {
+        let errorMsg = `HTTP ${xhr.status}`;
+        try {
+          const errJson = JSON.parse(xhr.responseText);
+          if (errJson.error?.message) {
+            errorMsg += `: ${errJson.error.message}`;
+          }
+        } catch {
+          if (xhr.responseText) {
+            errorMsg += `: ${xhr.responseText.slice(0, 100)}`;
+          }
+        }
+        reject(new Error(errorMsg));
+      }
+    };
+
+    xhr.onerror = () => {
+      reject(new Error('网络请求失败'));
+    };
+
+    xhr.ontimeout = () => {
+      reject(new Error('请求超时（60秒无响应）'));
+    };
+
+    xhr.send(body);
+  });
+}
+
 export async function streamChat(
   messages: ChatMessage[],
   callback: StreamCallback,

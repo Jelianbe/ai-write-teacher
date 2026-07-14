@@ -1,5 +1,5 @@
 import type { AttitudeLevel, DiagnosisResult, TeachingPhase } from '../types/db';
-import type { AttitudeSuggestion } from '../store/chat-store';
+import type { AttitudeSuggestion } from '../store/modal-store';
 
 const ATTITUDE_ORDER: AttitudeLevel[] = ['doubao', 'yuesheng', 'sensei'];
 

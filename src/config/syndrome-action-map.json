@@ -1,30 +1,8 @@
 {
-  "version": "1.0",
-  "updatedAt": "2026-06-06",
+  "version": "1.2",
+  "lastUpdated": "2026-07-14",
   "description": "症候→教学动作映射配置，供 TeachingStrategyRouter 和 Teaching Agent 消费",
   "mappings": [
-    {
-      "syndromeId": "P001",
-      "syndromeName": "世界观膨胀",
-      "type": "motivation_deficit",
-      "discoverable": "partial",
-      "primaryAction": "A001",
-      "actionName": "缩小范围",
-      "triggerSignal": "大量世界观设定但主角模糊",
-      "triggerTemplate": "先别考虑那么多。{scene}发生什么？",
-      "coachingQuestion": "先别考虑那么多。第一章发生什么？"
-    },
-    {
-      "syndromeId": "P002",
-      "syndromeName": "角色工具化",
-      "type": "expressive_deficit",
-      "discoverable": true,
-      "primaryAction": "A004",
-      "actionName": "现实锚点",
-      "triggerSignal": "角色行为缺乏动机或前后不一致",
-      "triggerTemplate": "如果是真人，{character}的第一反应会是什么？",
-      "coachingQuestion": "如果是真人，第一反应会是什么？"
-    },
     {
       "syndromeId": "P003",
       "syndromeName": "情绪标签化",
@@ -38,7 +16,7 @@
     },
     {
       "syndromeId": "P004",
-      "syndromeName": "信息硬塞",
+      "syndromeName": "信息倾泻症（含原 P001 子类型）",
       "type": "structural_disorder",
       "discoverable": false,
       "primaryAction": "A002",
@@ -82,7 +60,7 @@
     },
     {
       "syndromeId": "P009",
-      "syndromeName": "角色动机缺失",
+      "syndromeName": "角色空心化（含原 P002 子症状）",
       "type": "motivation_deficit",
       "discoverable": true,
       "primaryAction": "A003",
@@ -101,6 +79,39 @@
       "triggerSignal": "原创角色缺乏立体感和独特性",
       "triggerTemplate": "如果{character}遇到{situation}，ta会做出什么别人不会做的选择？",
       "coachingQuestion": "如果这个角色遇到意外，ta会做出什么别人不会做的选择？"
+    },
+    {
+      "syndromeId": "P011",
+      "syndromeName": "对话疲劳症",
+      "type": "expressive_deficit",
+      "discoverable": true,
+      "primaryAction": "A008",
+      "actionName": "对话瘦身",
+      "triggerSignal": "章节被对话填充，角色说话声音无区分，对话无动作环境兜底",
+      "triggerTemplate": "如果把这段{dialogue}改成只用一句描述+一个动作，你觉得最少需要留下几段对话？",
+      "coachingQuestion": "如果把这段对话改成只用一句描述+一个动作，你觉得最少需要留下几段对话？"
+    },
+    {
+      "syndromeId": "P012",
+      "syndromeName": "张力不足症",
+      "type": "structural_disorder",
+      "discoverable": false,
+      "primaryAction": "A007",
+      "actionName": "一句话冲突",
+      "triggerSignal": "冲突没有代价，悬念没有分量，读者无法紧张",
+      "triggerTemplate": "如果{conflict}输了，最坏的结果是什么？读者关心这个结果吗？",
+      "coachingQuestion": "如果主角在这场冲突中输了，最坏的结果是什么？这个结果读者关心吗？"
+    },
+    {
+      "syndromeId": "P013",
+      "syndromeName": "开篇平庸症",
+      "type": "structural_disorder",
+      "discoverable": false,
+      "primaryAction": "A007",
+      "actionName": "一句话冲突",
+      "triggerSignal": "开篇无钩子，前300字无冲突无反常，开局平淡",
+      "triggerTemplate": "如果只能留前三句话来抓住读者，你会留哪三句？",
+      "coachingQuestion": "如果只能留前三句话来抓住读者，你会留哪三句？"
     }
   ]
 }

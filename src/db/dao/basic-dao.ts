@@ -31,14 +31,14 @@ export async function listManuscripts(): Promise<Manuscript[]> {
 }
 
 // ---------- chapters ----------
-export async function createChapter(manuscriptId: string, title = ''): Promise<string> {
+export async function createChapter(manuscriptId: string, title = '', content = '', index = 0): Promise<string> {
   const db = await getDb();
   const id = uuid();
   const now = nowSec();
   await db.runAsync(
     `INSERT INTO chapters (id, manuscript_id, title, content, word_count, sort_order, status, created_at, updated_at)
-     VALUES (?, ?, ?, '', 0, 0, 'draft', ?, ?)`,
-    [id, manuscriptId, title, now, now],
+     VALUES (?, ?, ?, ?, ?, ?, 'draft', ?, ?)`,
+    [id, manuscriptId, title, content, content.length, index, now, now],
   );
   return id;
 }

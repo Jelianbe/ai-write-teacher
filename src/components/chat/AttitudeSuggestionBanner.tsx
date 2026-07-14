@@ -1,5 +1,5 @@
 import { View, Text, TouchableOpacity, StyleSheet } from 'react-native';
-import type { AttitudeSuggestion } from '@/store/chat-store';
+import type { AttitudeSuggestion } from '@/store/modal-store';
 import { getAttitudeLabel } from '@/services/attitude-advisor.service';
 
 interface AttitudeSuggestionBannerProps {

@@ -1,4 +1,4 @@
-import type { DiagnosisResult, Severity, Syndrome, TeachingPhase } from '../types/db';
+import type { DiagnosisResult, Severity, Syndrome, TeachingMode, TeachingPhase } from '../types/db';
 
 /** 诊断块分隔符 */
 export const DIAGNOSIS_START = '[YS_DIAGNOSIS]';
@@ -6,6 +6,7 @@ export const DIAGNOSIS_END = '[/YS_DIAGNOSIS]';
 
 const VALID_SEVERITIES: Severity[] = ['L1', 'L2', 'L3'];
 const VALID_PHASES: TeachingPhase[] = ['P0_ENGAGE', 'P1_WORLD', 'P2_PRACTICE_LOOP', 'P3_TRAINING', 'P4_REVIEW'];
+const VALID_TEACHING_MODES: TeachingMode[] = ['socratic', 'mirror', 'conflict', 'direct'];
 
 export interface ParseResult {
   displayContent: string;
@@ -122,10 +123,22 @@ function validateDiagnosis(
       : typeof obj.next_focus === 'string'
         ? obj.next_focus
         : null;
+  const feedback_summary =
+    obj.feedback_summary === undefined || obj.feedback_summary === null
+      ? null
+      : typeof obj.feedback_summary === 'string'
+        ? obj.feedback_summary
+        : null;
   const suggested_phase =
     typeof obj.suggested_phase === 'string' &&
     VALID_PHASES.includes(obj.suggested_phase as TeachingPhase)
       ? (obj.suggested_phase as TeachingPhase)
+      : undefined;
+
+  const teaching_mode =
+    typeof obj.teaching_mode === 'string' &&
+    VALID_TEACHING_MODES.includes(obj.teaching_mode as TeachingMode)
+      ? (obj.teaching_mode as TeachingMode)
       : undefined;
 
   return {
@@ -134,7 +147,9 @@ function validateDiagnosis(
     confidence: obj.confidence,
     root_cause_analysis,
     next_focus,
+    feedback_summary,
     suggested_phase,
+    teaching_mode,
   };
 }
 
