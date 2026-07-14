@@ -12,14 +12,14 @@ import {
   listSessions,
 } from '../db/dao/basic-dao';
 import { getTeachingState, persistAttitudeTx, updateSubphase } from '../db/dao/teaching-state-dao';
-import { commitDiagnosis, listActiveProblems, getAllDiagnoses, confirmDiagnosis as daoConfirmDiagnosis, disputeDiagnosis as daoDisputeDiagnosis } from '../db/dao/diagnosis-dao';
+import { listActiveProblems } from '../db/dao/diagnosis-dao';
 import { buildStudentContext } from './student-profile';
-import { appendTeachingHistory } from '../db/dao/student-model-dao';
-import { processNewDiagnosis, buildSchedulingText } from './syndrome-scheduler';
+import { buildSchedulingText } from './syndrome-scheduler';
 import { validateDiagnosisOutput, formatValidationErrors } from './diagnosis-validator';
 import { useChatStore } from '../store/chat-store';
+import { usePracticeStore } from '../store/practice-store';
+import { commitDiagnosisWithHistory } from './diagnosis-service';
 import type { AttitudeLevel, Message, Severity, TeachingPhase, TeachingSubphase } from '../types/db';
-import type { TeachingState } from '../types/profile';
 
 export interface SendMessageCallbacks {
   onStream: (delta: string) => void;
@@ -126,7 +126,27 @@ export async function sendMessage(
       }
     }
 
-    // 4.2 跨轮次诊断锁定注入（若有活跃症候）
+    // 4.2 引用内容注入
+    try {
+      const { listReferencesOfSession } = await import('../db/dao/reference-dao');
+      const refs = await listReferencesOfSession(sessionId);
+      if (refs.length > 0) {
+        const refContent = await buildReferencesContext(refs);
+        if (refContent) {
+          messages.push({
+            role: 'system',
+            content: refContent,
+          });
+          if (__DEV__) {
+            console.log('[References] 引用内容已注入', refs.length, '个');
+          }
+        }
+      }
+    } catch (e) {
+      if (__DEV__) console.warn('[References] 引用注入失败', e);
+    }
+
+    // 4.3 跨轮次诊断锁定注入（若有活跃症候）
     if (activeProblems.length > 0) {
       messages.push({
         role: 'system',
@@ -228,95 +248,16 @@ export async function sendMessage(
         displayContent,
       );
 
-      // 诊断写入（不阻断消息存储）
       if (diagnosis) {
-            try {
-              await commitDiagnosis({
-                ...diagnosis,
-                session_id: sessionId,
-                message_id: messageId,
-              });
-              if (__DEV__) {
-                console.log(
-                  '[commitDiagnosis] 诊断已写入',
-                  diagnosis.syndromes.length,
-                  '条症候',
-                );
-              }
+        await commitDiagnosisWithHistory(diagnosis, sessionId, messageId);
+      }
 
-              const maxSeverity = diagnosis.syndromes.reduce<import('../types/db').Severity>((max, s) => {
-                const order: Record<string, number> = { L1: 1, L2: 2, L3: 3 };
-                return order[s.severity] > order[max] ? s.severity : max;
-              }, 'L1' as import('../types/db').Severity);
+      const trainingResult = parseTrainingResult(displayContent);
+      if (trainingResult && useChatStore.getState().currentSubphase === 'FEEDBACK') {
+        usePracticeStore.getState().setTrainingResult(trainingResult);
+      }
 
-              // 计算效果：对比上次同症候的严重度
-              let effectiveness: 'improved' | 'no_change' | 'worsened' | undefined;
-              if (diagnosis.syndromes.length > 0) {
-                const pastEntries = await getAllDiagnoses();
-                const syndromeIds = diagnosis.syndromes.map(s => s.syndrome_id);
-                for (const sid of syndromeIds) {
-                  const sameSyndrome = pastEntries
-                    .filter(e => e.syndromeId === sid)
-                    .sort((a, b) => b.timestamp - a.timestamp);
-                  if (sameSyndrome.length >= 2) {
-                    const prev = sameSyndrome[1].severity;
-                    const curr = sameSyndrome[0].severity;
-                    const order: Record<string, number> = { L1: 1, L2: 2, L3: 3 };
-                    if (order[curr] < order[prev]) { effectiveness = 'improved'; break; }
-                    if (order[curr] > order[prev]) { effectiveness = 'worsened'; break; }
-                  }
-                }
-              }
-
-              try {
-                const historyRecord: Record<string, unknown> = {
-                  type: 'diagnosis',
-                  syndromes: diagnosis.syndromes.map(s => s.syndrome_id),
-                  maxSeverity,
-                  timestamp: Math.floor(Date.now() / 1000),
-                  sessionId,
-                };
-                if (diagnosis.teaching_mode) {
-                  historyRecord.teaching_mode = diagnosis.teaching_mode;
-                } else {
-                  historyRecord.teaching_mode = 'socratic'; // F6 fallback: AI 未输出时默认苏格拉底式
-                }
-                if (effectiveness) {
-                  historyRecord.effectiveness = effectiveness;
-                }
-                await appendTeachingHistory(sessionId, historyRecord);
-                if (__DEV__) {
-                  console.log('[TeachingHistory] 教学历史已写入',
-                    diagnosis.teaching_mode ? `模式:${diagnosis.teaching_mode}` : '',
-                    effectiveness ? `效果:${effectiveness}` : '',
-                  );
-                }
-              } catch (e) {
-                if (__DEV__) console.warn('[TeachingHistory] 写入失败', e);
-              }
-
-              // FSRS 卡片更新
-              try {
-                await processNewDiagnosis(
-                  diagnosis.syndromes.map(s => ({ syndromeId: s.syndrome_id, severity: s.severity }))
-                );
-                if (__DEV__) {
-                  console.log('[FSRS] 卡片状态已更新');
-                }
-              } catch (e) {
-                if (__DEV__) console.warn('[FSRS] 卡片更新失败', e);
-              }
-            } catch (e) {
-              if (__DEV__) console.warn('[commitDiagnosis] 诊断写入失败', e);
-            }
-          }
-
-          const trainingResult = parseTrainingResult(displayContent);
-          if (trainingResult && useChatStore.getState().currentSubphase === 'FEEDBACK') {
-            useChatStore.getState().setTrainingResult(trainingResult);
-          }
-
-        await callbacks.onComplete(displayContent, messageId);
+      await callbacks.onComplete(displayContent, messageId);
     } else {
       callbacks.onError('AI 返回为空');
     }
@@ -358,46 +299,6 @@ export async function setSubphase(sessionId: string, subphase: TeachingSubphase 
   await updateSubphase(sessionId, subphase);
 }
 
-// ========== P0-1: 诊断确认/质疑方法 ==========
-
-/**
- * 确认诊断
- * 调用 diagnosis-dao.confirmDiagnosis，更新 active_problem 状态
- */
-export async function confirmDiagnosis(
-  sessionId: string,
-  syndromeId: string,
-  syndromeName: string,
-  severity: Severity,
-  level: 'confirmed' | 'partial' = 'confirmed',
-): Promise<void> {
-  await daoConfirmDiagnosis(sessionId, syndromeId, syndromeName, severity);
-  // 如果是部分认同，额外记录到 teaching_history
-  if (level === 'partial') {
-    await appendTeachingHistory(sessionId, {
-      type: 'confirmation',
-      syndromes: [syndromeId],
-      syndromeName,
-      severity,
-      action: 'partial_confirmed',
-      timestamp: Math.floor(Date.now() / 1000),
-      sessionId,
-    });
-  }
-}
-
-/**
- * 质疑诊断
- * 调用 diagnosis-dao.disputeDiagnosis，标记症候为 resolved
- */
-export async function disputeDiagnosis(
-  sessionId: string,
-  syndromeId: string,
-  syndromeName: string,
-): Promise<void> {
-  await daoDisputeDiagnosis(sessionId, syndromeId, syndromeName);
-}
-
 // ========== P0-2: 训练结果解析 ==========
 
 const TRAINING_RESULT_PATTERNS = {
@@ -427,19 +328,29 @@ export function parseTrainingResult(content: string): 'passed' | 'partial' | 'fa
   return null;
 }
 
-// ========== P0-3: 症候教学状态加载 ==========
+async function buildReferencesContext(refs: Array<{ ref_type: 'manuscript' | 'chapter'; ref_id: string; title: string; manuscript_id?: string | null }>): Promise<string> {
+  const { getChapter } = await import('../db/dao/basic-dao');
 
-/**
- * 加载症候教学状态
- * 调用 student-profile.buildStudentContext，提取 teachingState
- */
-export async function loadSyndromeTeachingStates(
-  sessionId: string,
-): Promise<Record<string, TeachingState>> {
-  const { profile } = await buildStudentContext(sessionId);
-  const result: Record<string, TeachingState> = {};
-  for (const [id, agg] of Object.entries(profile.syndromeProfile)) {
-    result[id] = agg.teachingState;
+  const parts: string[] = [];
+  parts.push('## 引用内容');
+  parts.push('以下是用户当前引用的作品和章节内容，请在分析和建议中参考这些内容。');
+  parts.push('');
+
+  for (const ref of refs) {
+    if (ref.ref_type === 'chapter') {
+      const chapter = await getChapter(ref.ref_id);
+      if (chapter) {
+        parts.push(`### 章节：${ref.title}`);
+        parts.push('```');
+        const content = chapter.content.length > 5000
+          ? chapter.content.slice(0, 5000) + '\n...（内容已截断）'
+          : chapter.content;
+        parts.push(content);
+        parts.push('```');
+        parts.push('');
+      }
+    }
   }
-  return result;
+
+  return parts.join('\n');
 }
