@@ -1,6 +1,7 @@
 import { create } from 'zustand';
 import * as SecureStore from 'expo-secure-store';
 import type { AttitudeLevel, Message, TeachingPhase, TeachingSubphase, Severity } from '../types/db';
+import type { TeachingState } from '../types/profile';
 import type { SessionWithPhase } from '../db/dao/basic-dao';
 import {
   sendMessage as serviceSendMessage,
@@ -10,12 +11,16 @@ import {
   persistAttitude as servicePersistAttitude,
   loadSubphase as serviceLoadSubphase,
   setSubphase as serviceSetSubphase,
+  confirmDiagnosis as serviceConfirmDiagnosis,
+  disputeDiagnosis as serviceDisputeDiagnosis,
+  loadSyndromeTeachingStates as serviceLoadSyndromeTeachingStates,
 } from '../services/chat-service';
 import {
   listSessionsWithPhase,
   createBlankSession,
   deleteMessage as daoDeleteMessage,
 } from '../db/dao/basic-dao';
+import { listActiveProblems } from '../db/dao/diagnosis-dao';
 import { perf } from '../services/performance';
 
 const LAST_SESSION_KEY = 'yuesheng_last_session_id';
@@ -49,6 +54,12 @@ interface ChatState {
   messageDraft: Record<string, string>;
   showDeleteConfirm: { sessionId: string; messageId: string } | null;
   deletingMessageId: string | null;
+  /** P0-1: 诊断确认状态 */
+  diagnosisConfirmationStatus: Record<string, 'pending' | 'confirmed' | 'disputed' | 'partial'>;
+  /** P0-2: 训练结果状态 */
+  trainingResult: 'passed' | 'partial' | 'failed' | null;
+  /** P0-3: 症候教学状态映射 */
+  syndromeTeachingStates: Record<string, TeachingState>;
 }
 
 interface ChatActions {
@@ -72,6 +83,14 @@ interface ChatActions {
   deleteMessage: (messageId: string) => Promise<void>;
   showDeleteConfirmDialog: (sessionId: string, messageId: string) => void;
   hideDeleteConfirmDialog: () => void;
+  /** P0-1: 确认诊断 */
+  confirmDiagnosis: (syndromeId: string, level: 'confirmed' | 'partial') => Promise<void>;
+  /** P0-1: 质疑诊断 */
+  disputeDiagnosis: (syndromeId: string) => Promise<void>;
+  /** P0-2: 设置训练结果 */
+  setTrainingResult: (result: 'passed' | 'partial' | 'failed' | null) => void;
+  /** P0-3: 加载症候教学状态 */
+  loadSyndromeTeachingStates: () => Promise<void>;
 }
 
 export const useChatStore = create<ChatState & ChatActions>((set, get) => ({
@@ -89,6 +108,9 @@ export const useChatStore = create<ChatState & ChatActions>((set, get) => ({
   messageDraft: {},
   showDeleteConfirm: null,
   deletingMessageId: null,
+  diagnosisConfirmationStatus: {},
+  trainingResult: null,
+  syndromeTeachingStates: {},
 
   initSession: async (sessionId?: string) => {
     try {
@@ -116,7 +138,7 @@ export const useChatStore = create<ChatState & ChatActions>((set, get) => ({
     const perfMark = `sendMessage:${sessionId}:${Date.now()}`;
     perf.mark(perfMark);
 
-    set({ isStreaming: true, streamingContent: '', error: null });
+    set({ isStreaming: true, streamingContent: '', error: null, trainingResult: null });
 
     await serviceSendMessage(
       sessionId,
@@ -242,7 +264,13 @@ export const useChatStore = create<ChatState & ChatActions>((set, get) => ({
   switchSession: async (id: string) => {
     const prevId = get().currentSessionId;
     try {
-      set({ activePracticeTask: null, attitudeSuggestion: null });
+      set({
+        activePracticeTask: null,
+        attitudeSuggestion: null,
+        diagnosisConfirmationStatus: {},
+        trainingResult: null,
+        syndromeTeachingStates: {},
+      });
       await get().initSession(id);
     } catch (e) {
       set({ currentSessionId: prevId, error: e instanceof Error ? e.message : '切换会话失败' });
@@ -252,7 +280,13 @@ export const useChatStore = create<ChatState & ChatActions>((set, get) => ({
   createAndSwitchSession: async () => {
     try {
       const id = await createBlankSession();
-      set({ activePracticeTask: null, attitudeSuggestion: null });
+      set({
+        activePracticeTask: null,
+        attitudeSuggestion: null,
+        diagnosisConfirmationStatus: {},
+        trainingResult: null,
+        syndromeTeachingStates: {},
+      });
       await get().initSession(id);
     } catch (e) {
       set({ error: e instanceof Error ? e.message : '新建会话失败' });
@@ -321,6 +355,64 @@ export const useChatStore = create<ChatState & ChatActions>((set, get) => ({
 
   hideDeleteConfirmDialog: () => {
     set({ showDeleteConfirm: null });
+  },
+
+  confirmDiagnosis: async (syndromeId: string, level: 'confirmed' | 'partial') => {
+    const sessionId = get().currentSessionId;
+    if (!sessionId) return;
+
+    const activeProblems = await listActiveProblems(sessionId);
+    const problem = activeProblems.find(p => p.syndrome_id === syndromeId);
+    if (!problem) return;
+
+    try {
+      await serviceConfirmDiagnosis(sessionId, syndromeId, problem.syndrome_name, problem.severity, level);
+      set((state) => ({
+        diagnosisConfirmationStatus: {
+          ...state.diagnosisConfirmationStatus,
+          [syndromeId]: level,
+        },
+      }));
+    } catch (e) {
+      set({ error: e instanceof Error ? e.message : '确认失败' });
+    }
+  },
+
+  disputeDiagnosis: async (syndromeId: string) => {
+    const sessionId = get().currentSessionId;
+    if (!sessionId) return;
+
+    const activeProblems = await listActiveProblems(sessionId);
+    const problem = activeProblems.find(p => p.syndrome_id === syndromeId);
+    if (!problem) return;
+
+    try {
+      await serviceDisputeDiagnosis(sessionId, syndromeId, problem.syndrome_name);
+      set((state) => ({
+        diagnosisConfirmationStatus: {
+          ...state.diagnosisConfirmationStatus,
+          [syndromeId]: 'disputed',
+        },
+      }));
+    } catch (e) {
+      set({ error: e instanceof Error ? e.message : '质疑失败' });
+    }
+  },
+
+  setTrainingResult: (result: 'passed' | 'partial' | 'failed' | null) => {
+    set({ trainingResult: result });
+  },
+
+  loadSyndromeTeachingStates: async () => {
+    const sessionId = get().currentSessionId;
+    if (!sessionId) return;
+
+    try {
+      const states = await serviceLoadSyndromeTeachingStates(sessionId);
+      set({ syndromeTeachingStates: states });
+    } catch (e) {
+      console.warn('[loadSyndromeTeachingStates] 加载失败', e);
+    }
   },
 }));
 

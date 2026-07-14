@@ -8,8 +8,10 @@ import {
   Animated,
 } from 'react-native';
 import { SyndromeTag } from './SyndromeTag';
+import { DiagnosisConfirmationBar } from './DiagnosisConfirmationBar';
 import { colors } from '@/config/theme';
 import type { Syndrome, Severity } from '../types/db';
+import type { TeachingState } from '../types/profile';
 
 interface DiagnosisCardProps {
   syndromes: Syndrome[];
@@ -20,6 +22,14 @@ interface DiagnosisCardProps {
   showStartPractice?: boolean;
   onJumpToChapter?: () => void;
   showJumpButton?: boolean;
+  /** P0-1: 确认状态映射 */
+  confirmationStatus?: Record<string, 'pending' | 'confirmed' | 'disputed' | 'partial'>;
+  /** P0-1: 确认回调 */
+  onConfirmDiagnosis?: (syndromeId: string, level: 'confirmed' | 'partial') => void;
+  /** P0-1: 质疑回调 */
+  onDisputeDiagnosis?: (syndromeId: string) => void;
+  /** P0-3: 症候教学状态映射 */
+  syndromeTeachingStates?: Record<string, TeachingState>;
 }
 
 export function DiagnosisCard({
@@ -31,6 +41,10 @@ export function DiagnosisCard({
   showStartPractice = false,
   onJumpToChapter,
   showJumpButton = false,
+  confirmationStatus = {},
+  onConfirmDiagnosis,
+  onDisputeDiagnosis,
+  syndromeTeachingStates = {},
 }: DiagnosisCardProps) {
   const [expanded, setExpanded] = useState(defaultExpanded);
   const expandAnim = useRef(new Animated.Value(defaultExpanded ? 1 : 0)).current;
@@ -89,7 +103,7 @@ export function DiagnosisCard({
       >
         {syndromes.map((s) => (
           <View key={s.syndrome_id} style={styles.tagWrapper}>
-            <SyndromeTag name={s.name} severity={s.severity} size="sm" />
+            <SyndromeTag name={s.name} severity={s.severity} size="sm" teachingState={syndromeTeachingStates[s.syndrome_id]} />
           </View>
         ))}
       </ScrollView>
@@ -105,7 +119,7 @@ export function DiagnosisCard({
               ]}
             >
               <View style={styles.syndromeHeader}>
-                <SyndromeTag name={s.name} severity={s.severity} />
+                <SyndromeTag name={s.name} severity={s.severity} teachingState={syndromeTeachingStates[s.syndrome_id]} />
               </View>
               <View style={styles.evidenceSection}>
                 <Text style={styles.sectionLabel}>证据：</Text>
@@ -119,6 +133,19 @@ export function DiagnosisCard({
                 ))}
               </View>
               <Text style={styles.explanation}>{s.explanation}</Text>
+
+              {/* P0-1: 诊断确认交互条 */}
+              {onConfirmDiagnosis && onDisputeDiagnosis && (
+                <DiagnosisConfirmationBar
+                  syndromeId={s.syndrome_id}
+                  syndromeName={s.name}
+                  severity={s.severity}
+                  confirmationStatus={confirmationStatus[s.syndrome_id] || 'pending'}
+                  onConfirm={(level) => onConfirmDiagnosis(s.syndrome_id, level)}
+                  onDispute={() => onDisputeDiagnosis(s.syndrome_id)}
+                />
+              )}
+
               {index < syndromes.length - 1 && <View style={styles.divider} />}
             </View>
           ))}

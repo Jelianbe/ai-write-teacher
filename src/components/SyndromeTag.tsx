@@ -1,5 +1,6 @@
 import { View, Text, StyleSheet } from 'react-native';
 import type { Severity } from '../types/db';
+import type { TeachingState } from '../types/profile';
 
 const SEVERITY_COLORS: Record<Severity, string> = {
   L1: '#22c55e',
@@ -7,15 +8,26 @@ const SEVERITY_COLORS: Record<Severity, string> = {
   L3: '#ef4444',
 };
 
+const TEACHING_STATE_COLORS: Record<TeachingState, string> = {
+  identified: '#fbbf24', // 黄色
+  in_progress: '#3b82f6', // 蓝色
+  consolidating: '#22c55e', // 绿色
+  mastered: '#94a3b8', // 灰色
+};
+
 interface SyndromeTagProps {
   name: string;
   severity: Severity;
   size?: 'sm' | 'md';
+  /** P0-3: 教学状态（显示状态色点） */
+  teachingState?: TeachingState;
 }
 
-export function SyndromeTag({ name, severity, size = 'md' }: SyndromeTagProps) {
+export function SyndromeTag({ name, severity, size = 'md', teachingState }: SyndromeTagProps) {
   const color = SEVERITY_COLORS[severity];
   const isSmall = size === 'sm';
+  // P0-3: 优先使用教学状态颜色，否则使用严重度颜色
+  const dotColor = teachingState ? TEACHING_STATE_COLORS[teachingState] : color;
 
   return (
     <View
@@ -29,7 +41,7 @@ export function SyndromeTag({ name, severity, size = 'md' }: SyndromeTagProps) {
         style={[
           styles.dot,
           isSmall && styles.dotSm,
-          { backgroundColor: color },
+          { backgroundColor: dotColor },
         ]}
       />
       <Text

@@ -27,6 +27,7 @@ import type { DiagnosisResult, Syndrome } from '@/types/db';
 import type { PracticeTask } from '@/store/chat-store';
 import { getPrimaryReference, addReference } from '@/db/dao/reference-dao';
 import type { Message, TeachingPhase, TeachingSubphase, RefType, ReferencedItem } from '@/types/db';
+import { runProgressiveDiagnosis } from '@/services/progressive-diagnosis';
 
 interface ActiveProblemView {
   syndrome_id: string;
@@ -85,6 +86,13 @@ export default function ChatPage() {
     showDeleteConfirm,
     deletingMessageId,
     retryLastMessage,
+    diagnosisConfirmationStatus,
+    confirmDiagnosis,
+    disputeDiagnosis,
+    trainingResult,
+    setTrainingResult,
+    syndromeTeachingStates,
+    loadSyndromeTeachingStates,
   } = useChatStore();
 
   const [input, setInput] = useState('');
@@ -154,6 +162,7 @@ export default function ChatPage() {
 
     loadPrimaryReference();
     loadLatestDiagnosis();
+    loadSyndromeTeachingStates();
     setInput(loadDraft());
 
     // 自动开始诊断（从章节编辑器跳转过来时）
@@ -176,8 +185,25 @@ export default function ChatPage() {
     const chapter = await getChapter(chapterId);
     if (!chapter) return;
 
-    const diagnosisPrompt = `请对以下章节内容进行写作诊断分析：\n\n【${chapter.title}】\n\n${chapter.content}`;
-    await sendMessage(diagnosisPrompt);
+    // 长文本走渐进式诊断（MapReduce 分片→汇总）
+    const result = await runProgressiveDiagnosis(
+      { content: chapter.content, title: chapter.title },
+      (content) => {
+        // 汇总完成后，将结果注入聊天流程
+        sendMessage(content);
+      },
+      (phase, current, total) => {
+        if (__DEV__) {
+          console.log(`[Progressive] ${phase}: ${current}/${total}`);
+        }
+      },
+    );
+
+    // 短文本或全部分片失败 → 降级到现有流程
+    if (!result) {
+      const diagnosisPrompt = `请对以下章节内容进行写作诊断分析：\n\n【${chapter.title}】\n\n${chapter.content}`;
+      await sendMessage(diagnosisPrompt);
+    }
   };
 
   const loadPrimaryReference = async () => {
@@ -399,6 +425,10 @@ export default function ChatPage() {
             onStartPractice={handleStartPractice}
             showJumpButton={primaryRef?.ref_type === 'chapter'}
             onJumpToChapter={handleJumpToChapter}
+            confirmationStatus={diagnosisConfirmationStatus}
+            onConfirmDiagnosis={confirmDiagnosis}
+            onDisputeDiagnosis={disputeDiagnosis}
+            syndromeTeachingStates={syndromeTeachingStates}
           />
         )}
         {showDiagnosis && activePracticeTask && (
@@ -407,6 +437,12 @@ export default function ChatPage() {
             onSubmit={submitPractice}
             onSkip={skipPractice}
             submitting={isStreaming}
+            trainingResult={trainingResult}
+            onDismissResult={() => setTrainingResult(null)}
+            onRetry={() => {
+              setTrainingResult(null);
+              setSubphase('PRACTICE');
+            }}
           />
         )}
       </Animated.View>

@@ -7,6 +7,7 @@ import {
   StyleSheet,
 } from 'react-native';
 import { SyndromeTag } from './SyndromeTag';
+import { PracticeResultIndicator } from './PracticeResultIndicator';
 import type { PracticeTask } from '../store/chat-store';
 
 interface PracticeTaskCardProps {
@@ -14,9 +15,26 @@ interface PracticeTaskCardProps {
   onSubmit: (content: string) => void;
   onSkip: () => void;
   submitting?: boolean;
+  /** P0-2: 训练结果 */
+  trainingResult?: 'passed' | 'partial' | 'failed' | null;
+  /** P0-2: 结果详情 */
+  resultDetails?: string;
+  /** P0-2: 关闭结果回调 */
+  onDismissResult?: () => void;
+  /** P0-2: 重试回调 */
+  onRetry?: () => void;
 }
 
-export function PracticeTaskCard({ task, onSubmit, onSkip, submitting = false }: PracticeTaskCardProps) {
+export function PracticeTaskCard({
+  task,
+  onSubmit,
+  onSkip,
+  submitting = false,
+  trainingResult,
+  resultDetails,
+  onDismissResult,
+  onRetry,
+}: PracticeTaskCardProps) {
   const [answer, setAnswer] = useState('');
 
   const handleSubmit = () => {
@@ -63,6 +81,16 @@ export function PracticeTaskCard({ task, onSubmit, onSkip, submitting = false }:
         />
       </View>
 
+      {/* P0-2: 训练结果指示器 */}
+      {trainingResult && (
+        <PracticeResultIndicator
+          result={trainingResult}
+          details={resultDetails}
+          onDismiss={onDismissResult}
+          onRetry={onRetry}
+        />
+      )}
+
       <View style={styles.actions}>
         <TouchableOpacity
           style={styles.skipButton}
@@ -82,6 +110,7 @@ export function PracticeTaskCard({ task, onSubmit, onSkip, submitting = false }:
           activeOpacity={0.7}
         >
           <Text style={styles.submitButtonText}>
+            提交作答
           </Text>
         </TouchableOpacity>
       </View>
