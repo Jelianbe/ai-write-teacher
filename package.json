@@ -12,7 +12,8 @@
     "lint:a11y": "eslint src/ --ext .ts,.tsx",
     "format": "prettier --write \"src/**/*.{ts,tsx}\"",
     "test": "jest",
-    "test:watch": "jest --watch"
+    "test:watch": "jest --watch",
+    "health": "npx tsx scripts/health-check/index.ts"
   },
   "dependencies": {
     "@expo/vector-icons": "~14.0.4",
