@@ -85,6 +85,16 @@ console.log(`症候总数: ${SYNDROME_IDS.length} (P003-P021)`);
 console.log(`映射数量: ${mapData.mappings.length}`);
 console.log();
 
+// 防御性检查：映射数量不少于症候总数（反向检测）
+// 防止脚本 SYNDROME_IDS 数组未随 skill-layers.ts 更新而导致的假阴性
+if (mapData.mappings.length < SYNDROME_IDS.length) {
+  const diff = SYNDROME_IDS.length - mapData.mappings.length;
+  console.log(`[FAIL] 映射不足: ${mapData.mappings.length}/${SYNDROME_IDS.length} (缺 ${diff} 条)`);
+  console.log('scripts/check-syndrome-coverage.ts 中的 SYNDROME_IDS 可能已过期。');
+  console.log('请与 src/assets/skills/skill-layers.ts 中的 SYNDROME_IDS 同步更新。');
+  process.exit(1);
+}
+
 if (missing.length > 0) {
   console.log(`[FAIL] 缺失映射 (${missing.length}):`);
   for (const id of missing) {
