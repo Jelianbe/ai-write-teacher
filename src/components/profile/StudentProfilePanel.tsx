@@ -1,7 +1,8 @@
 import { View, Text, StyleSheet, ScrollView, TouchableOpacity, Modal } from 'react-native';
 import { colors } from '@/config/theme';
-import type { StudentProfileView, SyndromeProfileItem, EvaluationTrend } from '@/types/display';
+import type { StudentProfileView, SyndromeProfileItem } from '@/types/display';
 import { TeachingStateBadge } from '@/components/chat/TeachingStateBadge';
+import { getTrendIcon } from '@/utils/evaluation-helpers';
 
 interface StudentProfilePanelProps {
   visible: boolean;
@@ -59,19 +60,6 @@ export function StudentProfilePanel({
         ))}
       </View>
     );
-  };
-
-  const getTrendIcon = (trend: EvaluationTrend) => {
-    switch (trend) {
-      case 'improving':
-        return '📈';
-      case 'worsening':
-        return '📉';
-      case 'stable':
-        return '➡️';
-      default:
-        return '📊';
-    }
   };
 
   return (

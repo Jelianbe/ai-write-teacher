@@ -1,5 +1,5 @@
 import { create } from 'zustand';
-import type { AttitudeLevel } from '../types/db';
+import type { AttitudeLevel, TeachingPhase } from '../types/db';
 import type { StudentProfileView, EvaluationData } from '../types/display';
 import type { SyndromeTracked } from '../services/syndrome-tracker.service';
 import { computeRoundEvaluation } from '../services/evaluation-service';
@@ -19,6 +19,8 @@ interface ModalState {
   evaluationReports: Record<string, EvaluationData>;
   currentEvaluationRound: number;
   attitudeSuggestion: AttitudeSuggestion | null;
+  /** 已忽略的阶段升级弹窗（to 阶段集合），用于防重 */
+  dismissedPhaseUpgrades: TeachingPhase[];
 }
 
 interface ModalActions {
@@ -33,6 +35,10 @@ interface ModalActions {
   dismissEvaluationReport: (messageId: string) => void;
   suggestAttitude: (suggestion: AttitudeSuggestion) => void;
   dismissAttitudeSuggestion: () => void;
+  /** 标记阶段升级弹窗已忽略，同一回合不再触发 */
+  dismissPhaseUpgrade: (toPhase: TeachingPhase) => void;
+  /** 检查某阶段升级是否已被忽略 */
+  isPhaseUpgradeDismissed: (toPhase: TeachingPhase) => boolean;
   resetModalState: () => void;
 }
 
@@ -45,6 +51,7 @@ export const useModalStore = create<ModalState & ModalActions>((set, get) => ({
   evaluationReports: {},
   currentEvaluationRound: 0,
   attitudeSuggestion: null,
+  dismissedPhaseUpgrades: [],
 
   requestAbandonPractice: () => {
     set({ showAbandonPractice: true });
@@ -108,6 +115,18 @@ export const useModalStore = create<ModalState & ModalActions>((set, get) => ({
     set({ attitudeSuggestion: null });
   },
 
+  dismissPhaseUpgrade: (toPhase: TeachingPhase) => {
+    set((state) => ({
+      dismissedPhaseUpgrades: state.dismissedPhaseUpgrades.includes(toPhase)
+        ? state.dismissedPhaseUpgrades
+        : [...state.dismissedPhaseUpgrades, toPhase],
+    }));
+  },
+
+  isPhaseUpgradeDismissed: (toPhase: TeachingPhase) => {
+    return get().dismissedPhaseUpgrades.includes(toPhase);
+  },
+
   resetModalState: () => {
     set({
       showAbandonPractice: false,
@@ -118,6 +137,8 @@ export const useModalStore = create<ModalState & ModalActions>((set, get) => ({
       evaluationReports: {},
       currentEvaluationRound: 0,
       attitudeSuggestion: null,
+      dismissedPhaseUpgrades: [],
+    });
     });
   },
 }));

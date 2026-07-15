@@ -1,6 +1,7 @@
 import { View, Text, StyleSheet, TouchableOpacity, ScrollView } from 'react-native';
 import { colors } from '@/config/theme';
 import type { EvaluationTrend, SyndromeEvaluationDetail } from '@/types/display';
+import { getTrendLabel } from '@/utils/evaluation-helpers';
 
 interface PhaseSummaryCardProps {
   result: 'passed' | 'partial' | 'failed';
@@ -57,19 +58,6 @@ export function PhaseSummaryCard({
           bgColor: '#eef2ff',
           encourage: '总结经验，继续前行。',
         };
-    }
-  };
-
-  const getTrendLabel = (trend: EvaluationTrend) => {
-    switch (trend) {
-      case 'improving':
-        return '改善';
-      case 'worsening':
-        return '恶化';
-      case 'stable':
-        return '稳定';
-      default:
-        return '未知';
     }
   };
 

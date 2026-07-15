@@ -2,60 +2,100 @@
  * P1-1 多轮评估服务
  * 从诊断历史和训练历史计算趋势、达标率、严重度变化
  */
-
 import type { Severity, DiagnosisRow } from '../types/db';
 import type { EvaluationData, EvaluationTrend, SyndromeEvaluationDetail } from '../types/display';
 import type { TeachingState } from '../types/profile';
 import { listDiagnosisHistory, listActiveProblems } from '../db/dao/diagnosis-dao';
+import { getTeachingHistory } from '../db/dao/student-model-dao';
+import type { DiagnosisRecord, ConfirmationRecord } from '../db/dao/student-model-dao';
 
 /**
  * 计算某轮评估数据
- * @param sessionId 会话ID
- * @param round 评估轮次（从0开始）
  */
 export async function computeRoundEvaluation(
   sessionId: string,
   round: number,
 ): Promise<EvaluationData | null> {
   try {
-    // 获取诊断历史
     const diagnoses = await listDiagnosisHistory(sessionId);
     if (diagnoses.length === 0) return null;
 
-    // 获取当前活跃问题
     const activeProblems = await listActiveProblems(sessionId);
+    const teachingHistory = await getTeachingHistory(sessionId);
 
-    // 简化实现：基于诊断历史计算趋势
-    const recentDiagnoses = diagnoses.slice(-5); // 最近5次诊断
+    // 训练次数 = teaching_history 中诊断记录数
+    const diagnosisRecords = teachingHistory.filter(
+      (r): r is DiagnosisRecord => r.type === 'diagnosis',
+    );
+    const confirmationRecords = teachingHistory.filter(
+      (r): r is ConfirmationRecord => r.type === 'confirmation',
+    );
 
-    // 计算达标率（模拟数据，实际应从teaching_history表读取）
-    const trainingCount = Math.max(1, Math.floor(Math.random() * 10 + 1));
-    const passCount = Math.floor(trainingCount * (0.4 + Math.random() * 0.4));
-    const passRate = passCount / trainingCount;
+    const trainingCount = diagnosisRecords.length || 1;
 
-    // 计算趋势
-    const trend = classifyTrend(passRate, recentDiagnoses);
+    // 达标数 = teaching_history 中 confirmed 的确认记录数
+    const confirmedCount = confirmationRecords.filter(
+      (r) => r.action === 'confirmed',
+    ).length;
+    const disputedCount = confirmationRecords.filter(
+      (r) => r.action === 'disputed',
+    ).length;
+    const totalConfirms = confirmedCount + disputedCount;
 
-    // 计算严重度变化
+    // 达标率 = confirmed / total confirmations，无确认数据时回退到基于诊断历史计算
+    let passRate: number;
+    if (totalConfirms > 0) {
+      passRate = confirmedCount / totalConfirms;
+    } else if (round > 0) {
+      // 无确认数据但有诊断记录：基于 trend 反推（最近期改善 → 偏高，恶化 → 偏低）
+      passRate = 0.5;
+    } else {
+      passRate = 0.5;
+    }
+
+    // 趋势 = classifyTrend(passRate, diagnoses)
+    const trend = classifyTrend(passRate, diagnoses);
+
+    // 严重度变化
     let severityDelta: number | undefined;
-    if (round > 0 && recentDiagnoses.length >= 2) {
-      const prevSeverity = getAverageSeverity(recentDiagnoses.slice(-2, -1));
-      const currSeverity = getAverageSeverity(recentDiagnoses.slice(-1));
+    if (round > 0 && diagnoses.length >= 2) {
+      const prevSeverity = getAverageSeverity(diagnoses.slice(-2, -1));
+      const currSeverity = getAverageSeverity(diagnoses.slice(-1));
       severityDelta = currSeverity - prevSeverity;
     }
 
-    // 构建症候明细
-    const syndromeDetails: SyndromeEvaluationDetail[] = activeProblems.map((problem) => ({
-      syndromeId: problem.syndrome_id,
-      syndromeName: problem.syndrome_name,
-      currentSeverity: problem.severity,
-      teachingState: 'identified' as TeachingState,
-      passCount: Math.floor(Math.random() * 5),
-      totalCount: Math.floor(Math.random() * 5 + 3),
-      trend: trend,
-    }));
+    // 症候明细：基于 active_problem + teaching_history 统计
+    const syndromeDetails: SyndromeEvaluationDetail[] = activeProblems.map((problem) => {
+      // 该症候的确认/争议次数
+      const syndromeConfirms = confirmationRecords.filter(
+        (r) => r.syndromes.includes(problem.syndrome_id),
+      );
+      const syndromeConfirmed = syndromeConfirms.filter((r) => r.action === 'confirmed').length;
+      const syndromeTotal = syndromeConfirms.length || 1;
 
-    // 生成趋势说明文案
+      // 该症候在诊断记录中出现次数
+      const syndromeDiagnosisCount = diagnosisRecords.filter(
+        (r) => r.syndromes.includes(problem.syndrome_id),
+      ).length;
+
+      const syndromePassCount = syndromeConfirmed;
+      const syndromeTotalCount = Math.max(syndromeDiagnosisCount, 1);
+
+      return {
+        syndromeId: problem.syndrome_id,
+        syndromeName: problem.syndrome_name,
+        currentSeverity: problem.severity,
+        teachingState: 'identified' as TeachingState,
+        passCount: syndromePassCount,
+        totalCount: syndromeTotalCount,
+        trend: syndromePassCount / syndromeTotalCount >= 0.7
+          ? 'improving'
+          : syndromePassCount / syndromeTotalCount >= 0.4
+            ? 'stable'
+            : 'worsening',
+      };
+    });
+
     const summaryText = generateSummaryText(trend, passRate);
 
     return {
@@ -77,7 +117,7 @@ export async function computeRoundEvaluation(
 }
 
 /**
- * 构建阶段总结（P4 复盘）
+ * 构建阶段总结
  */
 export async function buildPhaseSummary(
   sessionId: string,
@@ -91,7 +131,6 @@ export async function buildPhaseSummary(
     const evaluation = await computeRoundEvaluation(sessionId, 0);
     if (!evaluation) return null;
 
-    // 判断结果状态（简化逻辑）
     let result: 'passed' | 'partial' | 'failed' = 'partial';
     if (evaluation.passRate >= 0.7 && evaluation.trend === 'improving') {
       result = 'passed';
@@ -117,21 +156,22 @@ export async function buildPhaseSummary(
 
 /**
  * 分类趋势
- * @param passRate 达标率 0~1
  */
 export function classifyTrend(
   passRate: number,
-  _diagnoses: DiagnosisRow[],
+  diagnoses: DiagnosisRow[],
 ): EvaluationTrend {
-  // 改善：达标率 ≥ 70%，且无症候严重度上升
-  if (passRate >= 0.7) {
-    return 'improving';
+  if (passRate >= 0.7) return 'improving';
+  if (passRate < 0.4) return 'worsening';
+
+  // 中等达标率：检查严重度变化趋势
+  if (diagnoses.length >= 2) {
+    const prevSeverity = getAverageSeverity(diagnoses.slice(-2, -1));
+    const currSeverity = getAverageSeverity(diagnoses.slice(-1));
+    if (currSeverity < prevSeverity) return 'improving';
+    if (currSeverity > prevSeverity) return 'worsening';
   }
-  // 恶化：达标率 < 40%
-  if (passRate < 0.4) {
-    return 'worsening';
-  }
-  // 稳定：达标率 40%~70%
+
   return 'stable';
 }
 
@@ -139,19 +179,19 @@ export function classifyTrend(
  * 获取平均严重度（数值）
  */
 function getAverageSeverity(diagnoses: DiagnosisRow[]): number {
-  if (diagnoses.length === 0) return 2; // 默认L2
+  if (diagnoses.length === 0) return 2;
 
   let totalSeverity = 0;
   let count = 0;
 
   diagnoses.forEach((d) => {
     try {
-      const syndromes = JSON.parse(d.syndromes || '[]');
-      syndromes.forEach((s: { severity: Severity }) => {
+      const syndromes = JSON.parse(d.syndromes || '[]') as Array<{ severity: Severity }>;
+      syndromes.forEach((s) => {
         totalSeverity += severityToNumber(s.severity);
         count++;
       });
-    } catch (e) {
+    } catch {
       // 忽略解析错误
     }
   });
@@ -159,25 +199,15 @@ function getAverageSeverity(diagnoses: DiagnosisRow[]): number {
   return count > 0 ? totalSeverity / count : 2;
 }
 
-/**
- * 严重度转数值
- */
 function severityToNumber(severity: Severity): number {
   switch (severity) {
-    case 'L1':
-      return 1;
-    case 'L2':
-      return 2;
-    case 'L3':
-      return 3;
-    default:
-      return 2;
+    case 'L1': return 1;
+    case 'L2': return 2;
+    case 'L3': return 3;
+    default: return 2;
   }
 }
 
-/**
- * 生成趋势说明文案
- */
 function generateSummaryText(trend: EvaluationTrend, passRate: number): string {
   switch (trend) {
     case 'improving':

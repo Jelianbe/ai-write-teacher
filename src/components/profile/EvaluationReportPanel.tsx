@@ -7,7 +7,8 @@ import {
   Animated,
 } from 'react-native';
 import { colors } from '@/config/theme';
-import type { EvaluationData, EvaluationTrend } from '@/types/display';
+import type { EvaluationData } from '@/types/display';
+import { getTrendIcon, getTrendLabel } from '@/utils/evaluation-helpers';
 
 interface EvaluationReportPanelProps {
   evaluation: EvaluationData;
@@ -29,42 +30,14 @@ export function EvaluationReportPanel({
     }).start();
   }, [expanded, expandAnim]);
 
-  const getTrendIcon = (trend: EvaluationTrend) => {
-    switch (trend) {
-      case 'improving':
-        return '📈';
-      case 'worsening':
-        return '📉';
-      case 'stable':
-        return '➡️';
-      default:
-        return '📊';
-    }
-  };
-
-  const getTrendColor = (trend: EvaluationTrend) => {
+  const trendColor = (trend: string) => {
     switch (trend) {
       case 'improving':
         return colors.success;
       case 'worsening':
         return colors.danger;
-      case 'stable':
+      default:
         return colors.warning;
-      default:
-        return colors.info;
-    }
-  };
-
-  const getTrendLabel = (trend: EvaluationTrend) => {
-    switch (trend) {
-      case 'improving':
-        return '改善';
-      case 'worsening':
-        return '恶化';
-      case 'stable':
-        return '稳定';
-      default:
-        return '未知';
     }
   };
 
@@ -80,7 +53,7 @@ export function EvaluationReportPanel({
         <View style={styles.headerLeft}>
           <Text style={styles.headerIcon}>{getTrendIcon(evaluation.trend)}</Text>
           <View style={styles.trendBadge}>
-            <Text style={[styles.trendLabel, { color: getTrendColor(evaluation.trend) }]}>
+            <Text style={[styles.trendLabel, { color: trendColor(evaluation.trend) }]}>
               {getTrendLabel(evaluation.trend)}
             </Text>
           </View>
@@ -147,7 +120,7 @@ export function EvaluationReportPanel({
                     <Text style={styles.syndromeName}>{detail.syndromeName}</Text>
                     <Text style={[
                       styles.syndromeTrend,
-                      { color: getTrendColor(detail.trend) }
+                      { color: trendColor(detail.trend) }
                     ]}>
                       {getTrendLabel(detail.trend)}
                     </Text>
