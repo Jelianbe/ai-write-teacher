@@ -3,7 +3,7 @@
  * 从诊断历史和训练历史计算趋势、达标率、严重度变化
  */
 
-import type { Severity } from '../types/db';
+import type { Severity, DiagnosisRow } from '../types/db';
 import type { EvaluationData, EvaluationTrend, SyndromeEvaluationDetail } from '../types/display';
 import type { TeachingState } from '../types/profile';
 import { listDiagnosisHistory, listActiveProblems } from '../db/dao/diagnosis-dao';
@@ -121,7 +121,7 @@ export async function buildPhaseSummary(
  */
 export function classifyTrend(
   passRate: number,
-  _diagnoses: any[],
+  _diagnoses: DiagnosisRow[],
 ): EvaluationTrend {
   // 改善：达标率 ≥ 70%，且无症候严重度上升
   if (passRate >= 0.7) {
@@ -138,7 +138,7 @@ export function classifyTrend(
 /**
  * 获取平均严重度（数值）
  */
-function getAverageSeverity(diagnoses: any[]): number {
+function getAverageSeverity(diagnoses: DiagnosisRow[]): number {
   if (diagnoses.length === 0) return 2; // 默认L2
 
   let totalSeverity = 0;
@@ -147,7 +147,7 @@ function getAverageSeverity(diagnoses: any[]): number {
   diagnoses.forEach((d) => {
     try {
       const syndromes = JSON.parse(d.syndromes || '[]');
-      syndromes.forEach((s: any) => {
+      syndromes.forEach((s: { severity: Severity }) => {
         totalSeverity += severityToNumber(s.severity);
         count++;
       });

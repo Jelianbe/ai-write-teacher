@@ -55,8 +55,14 @@ export default function ManuscriptDetailPage() {
   };
 
   const handleChapterPress = (chapter: Chapter) => {
-    const href = `/chapter-editor?chapterId=${encodeURIComponent(chapter.id)}&title=${encodeURIComponent(chapter.title)}&manuscriptId=${encodeURIComponent(manuscriptId || '')}`;
-    router.push(href as any);
+    router.push({
+      pathname: '/chapter-editor',
+      params: {
+        chapterId: chapter.id,
+        title: chapter.title,
+        manuscriptId: manuscriptId || '',
+      },
+    });
   };
 
   const handleStartAnalysis = async (chapterId: string) => {

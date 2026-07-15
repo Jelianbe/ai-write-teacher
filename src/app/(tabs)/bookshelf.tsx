@@ -90,8 +90,10 @@ export default function BookshelfPage() {
   };
 
   const handleManuscriptPress = (manuscript: Manuscript) => {
-    const href = `/manuscript-detail?manuscriptId=${encodeURIComponent(manuscript.id)}&title=${encodeURIComponent(manuscript.title)}`;
-    router.push(href as any);
+    router.push({
+      pathname: '/manuscript-detail',
+      params: { manuscriptId: manuscript.id, title: manuscript.title },
+    });
   };
 
   return (

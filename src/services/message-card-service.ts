@@ -1,5 +1,6 @@
 import { addMessage } from '@/db/dao/basic-dao';
 import type { TeachingPhase, Severity } from '@/types/db';
+import type { SyndromeEvaluationDetail } from '@/types/display';
 
 /**
  * 消息卡片服务
@@ -14,8 +15,13 @@ export async function insertPhaseUpgradeCard(
   fromPhase: TeachingPhase,
   toPhase: TeachingPhase,
 ): Promise<string> {
-  const payload = JSON.stringify({ from: fromPhase, to: toPhase });
-  return addMessage(sessionId, 'assistant', payload, 'phase_upgrade');
+  try {
+    const payload = JSON.stringify({ from: fromPhase, to: toPhase });
+    return await addMessage(sessionId, 'assistant', payload, 'phase_upgrade');
+  } catch (error) {
+    console.error('[message-card-service] insertPhaseUpgradeCard 失败:', error);
+    throw error;
+  }
 }
 
 /**
@@ -27,8 +33,13 @@ export async function insertPartialAgreementCard(
   syndromeName: string,
   severity: Severity,
 ): Promise<string> {
-  const payload = JSON.stringify({ syndromeId, syndromeName, severity });
-  return addMessage(sessionId, 'assistant', payload, 'partial_agreement');
+  try {
+    const payload = JSON.stringify({ syndromeId, syndromeName, severity });
+    return await addMessage(sessionId, 'assistant', payload, 'partial_agreement');
+  } catch (error) {
+    console.error('[message-card-service] insertPartialAgreementCard 失败:', error);
+    throw error;
+  }
 }
 
 /**
@@ -41,11 +52,16 @@ export async function insertPhaseSummaryCard(
     resolvedSyndromeCount: number;
     trainingCount: number;
     trend: 'improving' | 'stable' | 'worsening';
-    syndromeChanges: any[];
+    syndromeChanges: SyndromeEvaluationDetail[];
   },
 ): Promise<string> {
-  const payload = JSON.stringify(data);
-  return addMessage(sessionId, 'assistant', payload, 'phase_summary');
+  try {
+    const payload = JSON.stringify(data);
+    return await addMessage(sessionId, 'assistant', payload, 'phase_summary');
+  } catch (error) {
+    console.error('[message-card-service] insertPhaseSummaryCard 失败:', error);
+    throw error;
+  }
 }
 
 /**
@@ -55,8 +71,13 @@ export async function insertDiagnosisFailedCard(
   sessionId: string,
   failureCount: number,
 ): Promise<string> {
-  const payload = JSON.stringify({ failureCount });
-  return addMessage(sessionId, 'assistant', payload, 'diagnosis_failed');
+  try {
+    const payload = JSON.stringify({ failureCount });
+    return await addMessage(sessionId, 'assistant', payload, 'diagnosis_failed');
+  } catch (error) {
+    console.error('[message-card-service] insertDiagnosisFailedCard 失败:', error);
+    throw error;
+  }
 }
 
 /**
@@ -66,5 +87,10 @@ export async function insertImplicitUserMessage(
   sessionId: string,
   action: string,
 ): Promise<string> {
-  return addMessage(sessionId, 'user', `（${action}）`, 'chat');
+  try {
+    return await addMessage(sessionId, 'user', `（${action}）`, 'chat');
+  } catch (error) {
+    console.error('[message-card-service] insertImplicitUserMessage 失败:', error);
+    throw error;
+  }
 }

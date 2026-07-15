@@ -3,10 +3,10 @@ import { DiagnosisCard } from '../diagnosis/DiagnosisCard';
 import { PracticeTaskCard } from '../diagnosis/PracticeTaskCard';
 import { EvaluationReportPanel } from '../profile/EvaluationReportPanel';
 import { PhaseUpgradeCard, PartialAgreementCard, PhaseSummaryCard, DiagnosisFailedCard } from './message-cards';
-import type { Message, DiagnosisResult, Syndrome, TeachingSubphase, ReferencedItem, MessageType } from '@/types/db';
+import type { Message, DiagnosisResult, Syndrome, TeachingSubphase, ReferencedItem, MessageType, TeachingPhase, Severity } from '@/types/db';
 import type { PracticeTask } from '@/store/practice-store';
 import type { TeachingState } from '@/types/profile';
-import type { EvaluationData } from '@/types/display';
+import type { EvaluationData, SyndromeEvaluationDetail } from '@/types/display';
 
 interface MessageBubbleProps {
   message: Message;
@@ -85,12 +85,12 @@ export function MessageBubble({
     <Animated.View style={streamingBubble ? { opacity: breathAnim } : undefined}>
       {/* 消息卡片渲染分支 */}
       {message.message_type === 'phase_upgrade' && (() => {
-        const payload = parseCardPayload<{ from: string; to: string }>('phase_upgrade');
+        const payload = parseCardPayload<{ from: TeachingPhase; to: TeachingPhase }>('phase_upgrade');
         if (!payload) return null;
         return (
           <PhaseUpgradeCard
-            fromPhase={payload.from as any}
-            toPhase={payload.to as any}
+            fromPhase={payload.from}
+            toPhase={payload.to}
             onContinue={() => {
               // TODO: 调用 insertImplicitUserMessage 并刷新
             }}
@@ -102,13 +102,13 @@ export function MessageBubble({
       })()}
 
       {message.message_type === 'partial_agreement' && (() => {
-        const payload = parseCardPayload<{ syndromeId: string; syndromeName: string; severity: string }>('partial_agreement');
+        const payload = parseCardPayload<{ syndromeId: string; syndromeName: string; severity: Severity }>('partial_agreement');
         if (!payload) return null;
         return (
           <PartialAgreementCard
             syndromeId={payload.syndromeId}
             syndromeName={payload.syndromeName}
-            severity={payload.severity as any}
+            severity={payload.severity}
             onSubmit={(feedback: string) => {
               // TODO: 调用 insertImplicitUserMessage 并刷新
               console.log('[PartialAgreementCard] onSubmit', feedback);
@@ -126,7 +126,7 @@ export function MessageBubble({
           resolvedSyndromeCount: number;
           trainingCount: number;
           trend: 'improving' | 'stable' | 'worsening';
-          syndromeChanges: any[];
+          syndromeChanges: SyndromeEvaluationDetail[];
         }>('phase_summary');
         if (!payload) return null;
         return (
