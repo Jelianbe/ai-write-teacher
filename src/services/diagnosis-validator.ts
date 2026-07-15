@@ -52,7 +52,7 @@ export function validateDiagnosisSchema(raw: unknown): DiagnosisValidationResult
 
 const SYNDROME_CODE_RE = /P0[0-9]{2}/;
 const ACTION_CODE_RE = /A0[0-9]{2}/;
-const REWRITE_THRESHOLD = 50;
+const REWRITE_THRESHOLD = 80;
 const SUGARY_WORDS = ['加油', '真棒', '你可以的', '已经很好了', '没关系', '别灰心', '继续努力'];
 const DECISION_RE = /你(应该|务必|必须|要|可以试着)/;
 
@@ -62,7 +62,7 @@ export interface NLValidationResult {
   cleaned: string;
 }
 
-export function validateNaturalLanguage(raw: string): NLValidationResult {
+export function validateNaturalLanguage(raw: string, attitude?: 'doubao' | 'yuesheng' | 'sensei'): NLValidationResult {
   const fixes: NLValidationResult['fixes'] = [];
   let cleaned = raw;
 
@@ -87,9 +87,12 @@ export function validateNaturalLanguage(raw: string): NLValidationResult {
     }
   }
 
-  for (const word of SUGARY_WORDS) {
-    if (cleaned.includes(word)) {
-      fixes.push({ type: 'V-04', original: word, replacement: '（已记录）' });
+  // V-04: sensei 档禁止情绪词（doubao/yuesheng 档允许）
+  if (attitude === 'sensei') {
+    for (const word of SUGARY_WORDS) {
+      if (cleaned.includes(word)) {
+        fixes.push({ type: 'V-04', original: word, replacement: '（已记录）' });
+      }
     }
   }
 
@@ -112,9 +115,10 @@ export interface FullValidationResult {
 export function validateDiagnosisOutput(
   displayContent: string,
   diagnosisJson: unknown,
+  attitude?: 'doubao' | 'yuesheng' | 'sensei',
 ): FullValidationResult {
   const jsonValidation = validateDiagnosisSchema(diagnosisJson);
-  const nlValidation = validateNaturalLanguage(displayContent);
+  const nlValidation = validateNaturalLanguage(displayContent, attitude);
 
   const passed = jsonValidation.valid && nlValidation.valid;
 

@@ -232,6 +232,7 @@ export async function sendMessage(
             fullContent.indexOf('[/YS_DIAGNOSIS]'),
           ).trim(),
         ),
+        options.attitude,
       );
       displayContent = validation.displayContent;
       diagnosis = validation.diagnosis;
