@@ -1,4 +1,5 @@
 import { listDiagnosisHistory } from '../db/dao/diagnosis-dao';
+import { getDb } from '../db/index';
 import type { Syndrome, Severity } from '../types/db';
 
 export interface SyndromeTrendPoint {
@@ -16,6 +17,15 @@ export interface SyndromeTracked {
   occurrenceCount: number;
   trend: 'improving' | 'stable' | 'worsening';
   recentPoints: SyndromeTrendPoint[];
+}
+
+/** 跨轮次锁定的症候，用于在 diagnostic context 中注入上一轮已锁定的症候信息 */
+export interface LockedSyndrome {
+  syndrome_id: string;
+  name: string;
+  severity: Severity;
+  locked_at: number;
+  lock_status: 'active' | 'resolved';
 }
 
 const SEVERITY_SCORE: Record<Severity, number> = {
@@ -134,4 +144,51 @@ export function getTrendColor(trend: 'improving' | 'stable' | 'worsening'): stri
     case 'worsening':
       return '#ef4444';
   }
+}
+
+/**
+ * 从 active_problem 表读取当前未解决的症候作为"锁定症候"。
+ * 这些症候应在下一轮诊断的 system prompt 中被注入，维持跨轮次诊断一致性。
+ */
+export async function getLockedSyndromes(sessionId: string): Promise<LockedSyndrome[]> {
+  const db = await getDb();
+  const rows = await db.getAllAsync<{
+    syndrome_id: string;
+    syndrome_name: string;
+    severity: Severity;
+    created_at: number;
+    status: 'active' | 'resolved';
+  }>(
+    `SELECT syndrome_id, syndrome_name, severity, created_at, status
+     FROM active_problem WHERE session_id = ? AND status = 'active'
+     ORDER BY created_at DESC`,
+    [sessionId],
+  );
+
+  return rows.map((row) => ({
+    syndrome_id: row.syndrome_id,
+    name: row.syndrome_name,
+    severity: row.severity,
+    locked_at: row.created_at,
+    lock_status: row.status,
+  }));
+}
+
+/**
+ * 将锁定症候格式化为 system prompt 可注入的文本段落。
+ * 在构建下一轮对话 context 时调用，帮助 AI 记住已在追踪的症候。
+ */
+export function formatLockedSyndromesForPrompt(locked: LockedSyndrome[]): string {
+  if (locked.length === 0) return '';
+  const lines = locked.map((s) =>
+    `- ${s.syndrome_id} ${s.name} (${s.severity}) — 锁定于 ${new Date(s.locked_at * 1000).toLocaleDateString('zh-CN')}`,
+  );
+  return `## 已锁定症候（跨轮次一致）
+
+以下症候已在之前的对话中被诊断并锁定。在本轮对话中你必须继续围绕这些症候展开教学，而不是重新扫描新问题。
+
+${lines.join('\n')}
+
+锁定规则：初始诊断完成→锁定；学员进步明显→解锁已完成症候；学员主动提出全新问题→解锁旧症候重新诊断。
+`;
 }

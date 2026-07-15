@@ -1,5 +1,5 @@
 import { streamChat, type ChatMessage } from './llm-client';
-import { buildSystemPrompt } from './skill-dispatcher';
+import { buildSystemPromptV2 } from './skill-dispatcher';
 import {
   parseDiagnosis,
   DIAGNOSIS_START,
@@ -17,6 +17,7 @@ import { buildStudentContext } from './student-profile';
 import { buildSchedulingText } from './syndrome-scheduler';
 import { validateDiagnosisOutput, formatValidationErrors } from './diagnosis-validator';
 import { commitDiagnosisWithHistory } from './diagnosis-service';
+import { validateResponseRhythm, formatViolationsLog } from './attitude-rhythm-validator';
 import type { AttitudeLevel, Message, Severity, TeachingPhase, TeachingSubphase } from '../types/db';
 
 export interface SendMessageCallbacks {
@@ -75,7 +76,7 @@ export async function persistAttitude(
  * 流程：
  * 1. addMessage 写入用户消息（内部事务已更新 session.preview + updated_at）
  * 2. listMessages 获取历史（已含刚写入的 user 消息）
- * 3. buildSystemPrompt 拼接 skill 内容作为 system message
+ * 3. buildSystemPromptV2 三级加载拼接 skill 内容作为 system message
  * 4. 跨轮次诊断锁定注入（若有活跃症候，追加独立 system message）
  * 5. streamChat 流式调用，拦截 [YS_DIAGNOSIS] 标记后的内容不转发给 onStream
  * 6. parseDiagnosis 解析完整文本 → addMessage(清理后内容) → commitDiagnosis(若有诊断)
@@ -98,11 +99,29 @@ export async function sendMessage(
     // 2. 获取历史消息（已含 user）
     const history = await listMessages(sessionId);
 
-    // 2.5 获取活跃症候（用于跨轮次上下文注入）
+    // 2.5 获取 teaching state（用于 L2 决议：beginner_level + subphase）
+    let currentSubphase: TeachingSubphase | undefined;
+    let isBeginner = false;
+    try {
+      const ts = await getTeachingState(sessionId);
+      currentSubphase = subphase ?? (ts?.current_subphase as TeachingSubphase | undefined);
+      isBeginner = !!ts?.beginner_level
+        && ts.beginner_level !== 'N4_INDEPENDENT'
+        && ts.beginner_level !== 'N3_DIAGNOSE';
+    } catch {
+      currentSubphase = subphase;
+    }
+
+    // 2.6 获取活跃症候（用于跨轮次上下文注入 + L3 检索）
     const activeProblems = await listActiveProblems(sessionId);
 
-    // 3. 拼接 system prompt
-    const systemPrompt = buildSystemPrompt(options.phase, options.attitude);
+    // 3. 拼接 system prompt（三级加载：L1 常驻 + L2 按需）
+    const { systemPrompt, l2Mode, injectL3 } = buildSystemPromptV2({
+      phase: options.phase,
+      attitude: options.attitude,
+      subphase: currentSubphase,
+      isBeginner,
+    });
 
     // __DEV__ 插桩：供 DoD #2 + #8 验证（logcat 检查 5 core + attitude skill 内容）
     if (__DEV__) {
@@ -158,6 +177,19 @@ export async function sendMessage(
           activeProblems.length,
           '条',
         );
+      }
+
+      // L3 检索注入：根据锁定症候获取完整定义和对应技法详情
+      const syndromeIds = activeProblems.map(p => p.syndrome_id) as import('@/assets/skills/skill-layers').SyndromeId[];
+      const l3Content = injectL3({ activeSyndromeIds: syndromeIds });
+      if (l3Content) {
+        messages.push({
+          role: 'system',
+          content: l3Content,
+        });
+        if (__DEV__) {
+          console.log(`[L3] 症候/技法详情已注入 (mode=${l2Mode}, syndromes=[${syndromeIds.join(', ')}])`);
+        }
       }
     }
 
@@ -239,6 +271,14 @@ export async function sendMessage(
 
       if (!validation.passed && __DEV__) {
         console.warn('[Validator] 校验未通过:\n', formatValidationErrors(validation));
+      }
+    }
+
+    // 6.5 态度节奏运行时校验（maxQuestionsPerRound 等）
+    if (__DEV__) {
+      const rhythmResult = validateResponseRhythm(displayContent, options.attitude);
+      if (!rhythmResult.valid) {
+        console.warn(formatViolationsLog(rhythmResult.violations, options.attitude));
       }
     }
 
@@ -329,26 +369,121 @@ export function parseTrainingResult(content: string): 'passed' | 'partial' | 'fa
   return null;
 }
 
-async function buildReferencesContext(refs: Array<{ ref_type: 'manuscript' | 'chapter'; ref_id: string; title: string; manuscript_id?: string | null }>): Promise<string> {
-  const { getChapter } = await import('../db/dao/basic-dao');
+function smartTruncate(text: string, maxChars: number): string {
+  if (text.length <= maxChars) return text;
+  if (maxChars <= 60) return text.slice(0, maxChars);
+
+  const omittedEstimate = text.length - maxChars;
+  const ellipsis = `\n...（省略 ${omittedEstimate} 字）\n`;
+  const ellipsisLen = ellipsis.length;
+  const available = maxChars - ellipsisLen;
+
+  const frontLen = Math.floor(available * 0.6);
+  const backLen = available - frontLen;
+  const actualOmitted = text.length - frontLen - backLen;
+  const finalEllipsis = `\n...（省略 ${actualOmitted} 字）\n`;
+
+  return text.slice(0, frontLen) + finalEllipsis + text.slice(text.length - backLen);
+}
+
+const TOTAL_BUDGET = 15000;
+const PRIMARY_RATIO = 0.75;
+const SECONDARY_RATIO = 0.25;
+
+async function buildReferencesContext(
+  refs: Array<{ ref_type: 'manuscript' | 'chapter'; ref_id: string; title: string; is_primary?: number; manuscript_id?: string | null }>
+): Promise<string> {
+  const { getChapter, listManuscripts, listChapters } = await import('../db/dao/basic-dao');
+
+  const primaryRefs = refs.filter(r => r.is_primary === 1);
+  const secondaryRefs = refs.filter(r => r.is_primary !== 1);
+
+  let primaryBudget: number;
+  let secondaryBudget: number;
+
+  if (primaryRefs.length === 0) {
+    primaryBudget = 0;
+    secondaryBudget = Math.floor(TOTAL_BUDGET / Math.max(secondaryRefs.length, 1));
+  } else {
+    primaryBudget = Math.floor(TOTAL_BUDGET * PRIMARY_RATIO / primaryRefs.length);
+    secondaryBudget = Math.floor(TOTAL_BUDGET * SECONDARY_RATIO / Math.max(secondaryRefs.length, 1));
+  }
+
+  if (__DEV__) {
+    console.log(
+      '[References] 预算分配:',
+      `主引用 ${primaryBudget} 字符/个 (${primaryRefs.length}个),`,
+      `次引用各 ${secondaryBudget} 字符 (${secondaryRefs.length}个)`
+    );
+  }
 
   const parts: string[] = [];
+  parts.push('## 内容位置判断');
+  parts.push('请先判断以下引用内容在原文中的位置（开头/中段/结尾/全局），然后仅对 position_sensitivity 匹配的症候进行诊断。');
+  parts.push('');
   parts.push('## 引用内容');
-  parts.push('以下是用户当前引用的作品和章节内容，请在分析和建议中参考这些内容。');
+  parts.push('以下是用户当前引用的作品和章节内容。标注【主引用】的是用户主要希望分析的目标，标注【次要引用】的供参考。');
   parts.push('');
 
   for (const ref of refs) {
+    const budget = ref.is_primary === 1 ? primaryBudget : secondaryBudget;
+    const tag = ref.is_primary === 1 ? '【主引用】' : '【次要引用】';
+
     if (ref.ref_type === 'chapter') {
       const chapter = await getChapter(ref.ref_id);
       if (chapter) {
-        parts.push(`### 章节：${ref.title}`);
+        parts.push(`### ${tag} 章节：${ref.title}（${chapter.word_count}字）`);
+        parts.push('【位置提示】请根据内容判断这是原文章节的开头/中段/结尾');
         parts.push('```');
-        const content = chapter.content.length > 5000
-          ? chapter.content.slice(0, 5000) + '\n...（内容已截断）'
-          : chapter.content;
-        parts.push(content);
+        parts.push(smartTruncate(chapter.content, budget));
         parts.push('```');
         parts.push('');
+      }
+    } else if (ref.ref_type === 'manuscript') {
+      const manuscripts = await listManuscripts();
+      const manuscript = manuscripts.find(m => m.id === ref.ref_id);
+      if (!manuscript) continue;
+
+      const chapters = await listChapters(ref.ref_id);
+      const totalWords = chapters.reduce((sum, ch) => sum + ch.word_count, 0);
+
+      const metaLines: string[] = [];
+      metaLines.push(`### ${tag} 作品：${ref.title}`);
+      metaLines.push(`- 类型：${manuscript.genre || '未指定'}`);
+      metaLines.push(`- 章节数：${chapters.length}`);
+      metaLines.push(`- 总字数：${totalWords}`);
+      if (manuscript.description) {
+        metaLines.push(`- 简介：${manuscript.description}`);
+      }
+      metaLines.push('');
+      metaLines.push('**目录概览：**');
+      for (const ch of chapters) {
+        metaLines.push(`  ${ch.sort_order}. ${ch.title}（${ch.word_count}字）`);
+      }
+      metaLines.push('');
+      metaLines.push('【位置提示】以下预览章节可能位于作品的不同位置，请根据内容判断每段的位置');
+
+      const metaLength = metaLines.join('\n').length;
+      const previewBudget = budget - metaLength;
+      const previewCount = Math.min(chapters.length, 2);
+      if (previewCount > 0 && previewBudget > 200) {
+        const chBudget = Math.floor(previewBudget / previewCount);
+        for (let i = 0; i < previewCount; i++) {
+          const ch = chapters[i];
+          metaLines.push(`#### ${ch.title}`);
+          metaLines.push('```');
+          metaLines.push(smartTruncate(ch.content, chBudget));
+          metaLines.push('```');
+          metaLines.push('');
+        }
+      }
+
+      for (const line of metaLines) {
+        parts.push(line);
+      }
+
+      if (__DEV__) {
+        console.log(`[References] 作品引用已注入: ${ref.title} (${chapters.length}章, ${totalWords}字)`);
       }
     }
   }

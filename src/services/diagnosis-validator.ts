@@ -1,5 +1,6 @@
 import { z } from 'zod';
 import type { DiagnosisResult, TeachingMode, TeachingPhase } from '../types/db';
+import { SYNDROME_CODE_RE, ACTION_CODE_RE } from '../config/skill-ids';
 
 const VALID_SEVERITIES = ['L1', 'L2', 'L3'] as const;
 const VALID_PHASES: TeachingPhase[] = ['P0_ENGAGE', 'P1_WORLD', 'P2_PRACTICE_LOOP', 'P3_TRAINING', 'P4_REVIEW'];
@@ -50,8 +51,6 @@ export function validateDiagnosisSchema(raw: unknown): DiagnosisValidationResult
   return { valid: false, errors };
 }
 
-const SYNDROME_CODE_RE = /P0[0-9]{2}/;
-const ACTION_CODE_RE = /A0[0-9]{2}/;
 const REWRITE_THRESHOLD = 80;
 const SUGARY_WORDS = ['加油', '真棒', '你可以的', '已经很好了', '没关系', '别灰心', '继续努力'];
 const DECISION_RE = /你(应该|务必|必须|要|可以试着)/;

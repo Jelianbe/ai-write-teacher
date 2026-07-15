@@ -9,6 +9,8 @@ export type ManuscriptStatus = 'active' | 'archived';
 export type ChapterStatus = 'draft' | 'revising' | 'complete';
 export type MessageRole = 'user' | 'assistant' | 'system';
 export type TeachingPhase = 'P0_ENGAGE' | 'P1_WORLD' | 'P2_PRACTICE_LOOP' | 'P3_TRAINING' | 'P4_REVIEW';
+/** 零基础教学路径阶段（N0-N4），与 P 系阶段正交 */
+export type BeginnerLevel = 'N0_ENGAGE' | 'N1_ELEMENTS' | 'N2_SCENE' | 'N3_DIAGNOSE' | 'N4_INDEPENDENT';
 export type TeachingSubphase = 'DIAGNOSIS' | 'PRACTICE' | 'FEEDBACK';
 export type ProblemStatus = 'active' | 'resolved';
 export type Severity = 'L1' | 'L2' | 'L3';
@@ -74,6 +76,10 @@ export interface DiagnosisSummary {
   total_problems: number;
   resolved_problems: number;
   top_syndromes: Array<{ syndrome_id: string; name: string; severity: Severity }>;
+  /** 跨轮次锁定的症候 ID 列表 */
+  locked_syndromes?: string[];
+  /** 零基础学员的当前 N 阶段 */
+  beginner_level?: BeginnerLevel | null;
 }
 
 // ---------- 4. messages ----------
@@ -137,6 +143,8 @@ export interface DiagnosisResult {
   suggested_phase?: TeachingPhase;
   /** AI 自述本轮使用的教学方式（用于闭环教学循环策略效果追踪） */
   teaching_mode?: TeachingMode;
+  /** 跨轮次锁定的症候 ID 列表。来自上一轮诊断已锁定但未解锁的症候，用于保持诊断一致性 */
+  locked_syndromes?: string[];
   /** 本次诊断针对哪个引用（哪本书/哪章）；不传则默认取会话主引用 */
   target_ref_type?: RefType;
   target_ref_id?: string;
@@ -149,6 +157,8 @@ export interface TeachingState {
   current_phase: TeachingPhase;
   current_subphase: string | null;
   attitude_level: AttitudeLevel | null;
+  /** 零基础教学路径阶段，仅当学员处于 N0-N4 时有效；N3+ 时 system 转为 P 系驱动 */
+  beginner_level?: BeginnerLevel | null;
   updated_at: number;
 }
 

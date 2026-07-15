@@ -16,6 +16,23 @@ export interface Skill {
   content: string;
 }
 
+// ─── 三级加载相关类型（re-export from skill-layers）────────────
+
+export {
+  L1_SKILL_IDS,
+  L2_SKILL_MAP,
+  resolveL2Mode,
+  SYNDROME_IDS,
+  TECHNIQUE_IDS,
+  type L2Mode,
+  type L1SkillId,
+  type SkillLoadContext,
+  type L3RetrievalContext,
+  type L3RetrievalResult,
+  type SyndromeId,
+  type TechniqueId,
+} from './skill-layers';
+
 import { meta as coreIronTriangleMeta, content as coreIronTriangleContent } from './core-iron-triangle';
 import { meta as coreProductIdentityMeta, content as coreProductIdentityContent } from './core-product-identity';
 import { meta as teachingStrategyMeta, content as teachingStrategyContent } from './teaching-strategy';
@@ -37,6 +54,19 @@ import { meta as advancedPhasesMeta, content as advancedPhasesContent } from './
 import { meta as techniqueLibraryMeta, content as techniqueLibraryContent } from './technique-library';
 import { meta as gapDetectorMeta, content as gapDetectorContent } from './gap-detector';
 import { meta as feedbackCognitionMeta, content as feedbackCognitionContent } from './feedback-cognition';
+import { meta as teachingModesMeta, content as teachingModesContent } from './teaching-modes';
+import { meta as demonstrationMeta, content as demonstrationContent } from './demonstration';
+import { meta as comparisonMeta, content as comparisonContent } from './comparison';
+import { meta as textSurgeryMeta, content as textSurgeryContent } from './text-surgery';
+import { meta as effectTagsMeta, content as effectTagsContent } from './effect-tags';
+import { meta as coachingRhythmMeta, content as coachingRhythmContent } from './coaching-rhythm';
+import { meta as narrativeDesignMeta, content as narrativeDesignContent } from './narrative-design';
+import { meta as plotDesignMeta, content as plotDesignContent } from './plot-design';
+import { meta as revisionMethodMeta, content as revisionMethodContent } from './revision-methodology';
+import { meta as readerAwarenessMeta, content as readerAwarenessContent } from './reader-awareness';
+import { meta as writingStyleMeta, content as writingStyleContent } from './writing-style';
+import { meta as genreGuideMeta, content as genreGuideContent } from './genre-guide';
+import { meta as writerPsychologyMeta, content as writerPsychologyContent } from './writer-psychology';
 
 export const SKILL_REGISTRY: Record<string, Skill> = {
   'core-iron-triangle': { meta: coreIronTriangleMeta, content: coreIronTriangleContent },
@@ -59,5 +89,18 @@ export const SKILL_REGISTRY: Record<string, Skill> = {
   'coaching-actions': { meta: coachingActionsMeta, content: coachingActionsContent },
   'advanced-phases': { meta: advancedPhasesMeta, content: advancedPhasesContent },
   'technique-library': { meta: techniqueLibraryMeta, content: techniqueLibraryContent },
+  'teaching-modes': { meta: teachingModesMeta, content: teachingModesContent },
   'gap-detector': { meta: gapDetectorMeta, content: gapDetectorContent },
+  'demonstration': { meta: demonstrationMeta, content: demonstrationContent },
+  'comparison': { meta: comparisonMeta, content: comparisonContent },
+  'text-surgery': { meta: textSurgeryMeta, content: textSurgeryContent },
+  'effect-tags': { meta: effectTagsMeta, content: effectTagsContent },
+  'coaching-rhythm': { meta: coachingRhythmMeta, content: coachingRhythmContent },
+  'narrative-design': { meta: narrativeDesignMeta, content: narrativeDesignContent },
+  'plot-design': { meta: plotDesignMeta, content: plotDesignContent },
+  'revision-methodology': { meta: revisionMethodMeta, content: revisionMethodContent },
+  'reader-awareness': { meta: readerAwarenessMeta, content: readerAwarenessContent },
+  'writing-style': { meta: writingStyleMeta, content: writingStyleContent },
+  'genre-guide': { meta: genreGuideMeta, content: genreGuideContent },
+  'writer-psychology': { meta: writerPsychologyMeta, content: writerPsychologyContent },
 };

@@ -1,0 +1,286 @@
+/**
+ * diagnosis-service 单元测试
+ *
+ * 覆盖关键编排逻辑：commitDiagnosisWithHistory 的
+ * 严重度排序 / teaching_mode 默认为 socratic / 写入失败降级
+ */
+
+import { commitDiagnosisWithHistory } from './diagnosis-service';
+
+// ========== Mock DAOs ==========
+
+jest.mock('../db/dao/diagnosis-dao', () => ({
+  commitDiagnosis: jest.fn(() => Promise.resolve()),
+  getAllDiagnoses: jest.fn(() => Promise.resolve([])),
+  confirmDiagnosis: jest.fn(() => Promise.resolve()),
+  disputeDiagnosis: jest.fn(() => Promise.resolve()),
+}));
+
+jest.mock('../db/dao/student-model-dao', () => ({
+  appendTeachingHistory: jest.fn(() => Promise.resolve()),
+}));
+
+jest.mock('./student-profile', () => ({
+  buildStudentContext: jest.fn(() =>
+    Promise.resolve({
+      text: '',
+      profile: {
+        proficiency: 'beginner',
+        confidence: 0,
+        syndromeProfile: {},
+        totalSessions: 0,
+      },
+    }),
+  ),
+}));
+
+jest.mock('./syndrome-scheduler', () => ({
+  processNewDiagnosis: jest.fn(() => Promise.resolve()),
+}));
+
+import { commitDiagnosis } from '../db/dao/diagnosis-dao';
+import { appendTeachingHistory } from '../db/dao/student-model-dao';
+import { processNewDiagnosis } from './syndrome-scheduler';
+import type { DiagnosisResult, Severity } from '../types/db';
+
+// ========== 辅助 ==========
+
+function makeDiagnosis(overrides: Partial<DiagnosisResult> = {}): Omit<
+  DiagnosisResult,
+  'session_id' | 'message_id'
+> {
+  return {
+    syndromes: [
+      {
+        syndrome_id: 'P003',
+        name: '情绪标签化',
+        severity: 'L2' as Severity,
+        evidence: 'test',
+        suggestion: 'test',
+      },
+    ],
+    ...overrides,
+  };
+}
+
+beforeEach(() => {
+  jest.clearAllMocks();
+  // 默认：无历史诊断
+  const { getAllDiagnoses } = require('../db/dao/diagnosis-dao');
+  getAllDiagnoses.mockResolvedValue([]);
+});
+
+// ========== commitDiagnosisWithHistory ==========
+
+describe('commitDiagnosisWithHistory', () => {
+  it('should commit diagnosis with correct session_id and message_id', async () => {
+    await commitDiagnosisWithHistory(makeDiagnosis(), 'session-1', 'msg-1');
+
+    expect(commitDiagnosis).toHaveBeenCalledTimes(1);
+    const arg = (commitDiagnosis as jest.Mock).mock.calls[0][0];
+    expect(arg.session_id).toBe('session-1');
+    expect(arg.message_id).toBe('msg-1');
+  });
+
+  it('should append teaching history with type: diagnosis', async () => {
+    await commitDiagnosisWithHistory(makeDiagnosis(), 'session-1', 'msg-1');
+
+    expect(appendTeachingHistory).toHaveBeenCalledTimes(1);
+    const [sessionId, record] = (appendTeachingHistory as jest.Mock).mock.calls[0];
+    expect(sessionId).toBe('session-1');
+    expect(record.type).toBe('diagnosis');
+  });
+
+  it('should default teaching_mode to "socratic" when not provided', async () => {
+    await commitDiagnosisWithHistory(makeDiagnosis(), 'session-1', 'msg-1');
+
+    const [, record] = (appendTeachingHistory as jest.Mock).mock.calls[0];
+    expect(record.teaching_mode).toBe('socratic');
+  });
+
+  it('should use provided teaching_mode when present', async () => {
+    await commitDiagnosisWithHistory(
+      makeDiagnosis({ teaching_mode: 'directive' }),
+      'session-1',
+      'msg-1',
+    );
+
+    const [, record] = (appendTeachingHistory as jest.Mock).mock.calls[0];
+    expect(record.teaching_mode).toBe('directive');
+  });
+
+  it('should calculate maxSeverity correctly (single L3)', async () => {
+    const diagnosis = makeDiagnosis({
+      syndromes: [
+        {
+          syndrome_id: 'P003',
+          name: '严重问题',
+          severity: 'L3' as Severity,
+          evidence: 'test',
+          suggestion: 'test',
+        },
+        {
+          syndrome_id: 'P004',
+          name: '轻微问题',
+          severity: 'L1' as Severity,
+          evidence: 'test',
+          suggestion: 'test',
+        },
+      ],
+    });
+
+    await commitDiagnosisWithHistory(diagnosis, 'session-1', 'msg-1');
+
+    const [, record] = (appendTeachingHistory as jest.Mock).mock.calls[0];
+    expect(record.maxSeverity).toBe('L3');
+  });
+
+  it('should calculate maxSeverity correctly (multiple severities)', async () => {
+    const diagnosis = makeDiagnosis({
+      syndromes: [
+        {
+          syndrome_id: 'P005',
+          name: '中等问题',
+          severity: 'L2' as Severity,
+          evidence: 'test',
+          suggestion: 'test',
+        },
+        {
+          syndrome_id: 'P006',
+          name: '轻微问题',
+          severity: 'L1' as Severity,
+          evidence: 'test',
+          suggestion: 'test',
+        },
+      ],
+    });
+
+    await commitDiagnosisWithHistory(diagnosis, 'session-1', 'msg-1');
+
+    const [, record] = (appendTeachingHistory as jest.Mock).mock.calls[0];
+    expect(record.maxSeverity).toBe('L2');
+  });
+
+  it('should call processNewDiagnosis with correct syndrome list', async () => {
+    const diagnosis = makeDiagnosis({
+      syndromes: [
+        {
+          syndrome_id: 'P003',
+          name: '情绪标签化',
+          severity: 'L3' as Severity,
+          evidence: 'test',
+          suggestion: 'test',
+        },
+        {
+          syndrome_id: 'P004',
+          name: '信息倾泻症',
+          severity: 'L2' as Severity,
+          evidence: 'test',
+          suggestion: 'test',
+        },
+      ],
+    });
+
+    await commitDiagnosisWithHistory(diagnosis, 'session-1', 'msg-1');
+
+    expect(processNewDiagnosis).toHaveBeenCalledWith([
+      { syndromeId: 'P003', severity: 'L3' },
+      { syndromeId: 'P004', severity: 'L2' },
+    ]);
+  });
+
+  it('should not throw when appendTeachingHistory fails', async () => {
+    (appendTeachingHistory as jest.Mock).mockRejectedValueOnce(
+      new Error('DB error'),
+    );
+    // commitDiagnosis 要先成功
+    (commitDiagnosis as jest.Mock).mockResolvedValueOnce(undefined);
+
+    await expect(
+      commitDiagnosisWithHistory(makeDiagnosis(), 'session-1', 'msg-1'),
+    ).resolves.not.toThrow();
+
+    // commitDiagnosis 仍然被调用了
+    expect(commitDiagnosis).toHaveBeenCalledTimes(1);
+  });
+
+  it('should not throw when processNewDiagnosis fails', async () => {
+    (processNewDiagnosis as jest.Mock).mockRejectedValueOnce(
+      new Error('FSRS error'),
+    );
+
+    await expect(
+      commitDiagnosisWithHistory(makeDiagnosis(), 'session-1', 'msg-1'),
+    ).resolves.not.toThrow();
+
+    expect(commitDiagnosis).toHaveBeenCalledTimes(1);
+    expect(appendTeachingHistory).toHaveBeenCalledTimes(1);
+  });
+
+  it('should not throw when commitDiagnosis itself fails', async () => {
+    (commitDiagnosis as jest.Mock).mockRejectedValueOnce(
+      new Error('DB write error'),
+    );
+
+    await expect(
+      commitDiagnosisWithHistory(makeDiagnosis(), 'session-1', 'msg-1'),
+    ).resolves.not.toThrow();
+
+    // 诊断写入失败后，不应该再尝试写 teaching_history
+    expect(appendTeachingHistory).not.toHaveBeenCalled();
+  });
+
+  it('should include syndrome list in history record', async () => {
+    const diagnosis = makeDiagnosis({
+      syndromes: [
+        {
+          syndrome_id: 'P003',
+          name: '情绪标签化',
+          severity: 'L2' as Severity,
+          evidence: 'test',
+          suggestion: 'test',
+        },
+        {
+          syndrome_id: 'P005',
+          name: '视角漂移',
+          severity: 'L1' as Severity,
+          evidence: 'test',
+          suggestion: 'test',
+        },
+      ],
+    });
+
+    await commitDiagnosisWithHistory(diagnosis, 'session-1', 'msg-1');
+
+    const [, record] = (appendTeachingHistory as jest.Mock).mock.calls[0];
+    expect(record.syndromes).toEqual(['P003', 'P005']);
+  });
+
+  it('should handle new extended syndromes (P014-P021)', async () => {
+    const diagnosis = makeDiagnosis({
+      syndromes: [
+        {
+          syndrome_id: 'P014',
+          name: '结尾乏力症',
+          severity: 'L2' as Severity,
+          evidence: 'test evidence',
+          suggestion: 'test',
+        },
+        {
+          syndrome_id: 'P018',
+          name: '人设崩塌症',
+          severity: 'L3' as Severity,
+          evidence: 'test evidence 2',
+          suggestion: 'test',
+        },
+      ],
+    });
+
+    await commitDiagnosisWithHistory(diagnosis, 'session-1', 'msg-1');
+
+    expect(commitDiagnosis).toHaveBeenCalledTimes(1);
+    const [, record] = (appendTeachingHistory as jest.Mock).mock.calls[0];
+    expect(record.syndromes).toEqual(['P014', 'P018']);
+    expect(record.maxSeverity).toBe('L3');
+  });
+});

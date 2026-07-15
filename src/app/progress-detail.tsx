@@ -14,6 +14,7 @@ import type { ProgressSummary, DiagnosisRecord, ProblemStat } from '@/services/p
 import type { SyndromeTracked } from '@/services/syndrome-tracker.service';
 import { SyndromeTrendList } from '@/components/profile/SyndromeTrendList';
 import { SyndromeDetailModal } from '@/components/diagnosis/SyndromeDetailModal';
+import { ProgressReport } from '@/components/profile/ProgressReport';
 import type { TeachingPhase, Severity } from '@/types/db';
 
 const PHASE_LABELS: Record<TeachingPhase, string> = {
@@ -89,16 +90,6 @@ export default function ProgressDetailPage() {
     setShowReport(true);
   };
 
-  const handleCopyReport = async () => {
-    if (!report) return;
-    try {
-      await import('react-native').then((RN) => RN.Clipboard.setString(report));
-      Alert.alert('成功', '报告已复制到剪贴板');
-    } catch {
-      Alert.alert('失败', '复制失败，请手动复制');
-    }
-  };
-
   const formatDate = (timestamp: number): string => {
     return new Date(timestamp * 1000).toLocaleString('zh-CN', {
       month: 'short',
@@ -126,20 +117,11 @@ export default function ProgressDetailPage() {
 
   if (showReport) {
     return (
-      <View style={styles.container}>
-        <View style={styles.reportHeader}>
-          <TouchableOpacity onPress={() => setShowReport(false)}>
-            <Text style={styles.backText}>← 返回</Text>
-          </TouchableOpacity>
-          <Text style={styles.reportTitle}>学习报告</Text>
-          <TouchableOpacity onPress={handleCopyReport} style={styles.copyButton}>
-            <Text style={styles.copyText}>复制</Text>
-          </TouchableOpacity>
-        </View>
-        <ScrollView contentContainerStyle={styles.reportContent}>
-          <Text style={styles.reportText}>{report}</Text>
-        </ScrollView>
-      </View>
+      <ProgressReport
+        report={report}
+        sessionId={sessionId}
+        onBack={() => setShowReport(false)}
+      />
     );
   }
 
@@ -417,43 +399,5 @@ const styles = StyleSheet.create({
     fontSize: 16,
     fontWeight: '600',
     color: '#ffffff',
-  },
-  reportHeader: {
-    flexDirection: 'row',
-    justifyContent: 'space-between',
-    alignItems: 'center',
-    padding: 16,
-    backgroundColor: '#ffffff',
-    borderBottomWidth: 1,
-    borderBottomColor: '#e5e7eb',
-  },
-  backText: {
-    fontSize: 16,
-    color: '#6366f1',
-    fontWeight: '500',
-  },
-  reportTitle: {
-    fontSize: 18,
-    fontWeight: '600',
-    color: '#1f2937',
-  },
-  copyButton: {
-    paddingHorizontal: 12,
-    paddingVertical: 6,
-    backgroundColor: '#f3f4f6',
-    borderRadius: 8,
-  },
-  copyText: {
-    fontSize: 14,
-    color: '#374151',
-    fontWeight: '500',
-  },
-  reportContent: {
-    padding: 16,
-  },
-  reportText: {
-    fontSize: 14,
-    color: '#374151',
-    lineHeight: 22,
   },
 });

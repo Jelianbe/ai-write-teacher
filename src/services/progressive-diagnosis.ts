@@ -1,6 +1,7 @@
 import { chatCompletion, streamChat, type ChatMessage } from './llm-client';
 import { getDb } from '../db/index';
 import { content as SYNDROME_DIAGNOSIS_SKILL } from '../assets/skills/syndrome-diagnosis';
+import { SYNDROME_NAME_MAP, formatSyndromePromptList } from '../config/skill-ids';
 
 interface ChunkNote {
   syndromeId: string;
@@ -34,9 +35,11 @@ const MIN_LAST_CHUNK = 500;
 const CHUNK_SYSTEM_PROMPT = `你是一个专业的写作诊断助手。请阅读以下文本片段，识别其中存在的写作问题。
 
 症候类型参考（仅用于标注，不要强行匹配）：
-- P003 情绪标签化 / P004 信息硬塞 / P005 视角漂移 / P006 节奏停滞
-- P007 阅读结构单一 / P008 语言堆砌 / P009 角色动机缺失 / P010 OC平面化
-- P011 对话疲劳症 / P012 张力不足症 / P013 开篇平庸症
+- P003 情绪标签化 / P004 信息倾泻症 / P005 视角漂移 / P006 节奏停滞
+- P007 句式节奏单一 / P008 语言堆砌 / P009 角色动机缺失 / P010 OC平面化
+- P011 对话疲劳症 / P012 张力不足症 / P013 开篇平庸症 / P014 结尾乏力症
+- P015 高潮疲软症 / P016 情节巧合过多症 / P017 伏笔失效症 / P018 人设崩塌症
+- P019 情感失真症 / P020 过渡生硬症 / P021 跳跃叙事/过度概括症
 
 例外情况指引（以下场景通常不应判定为症候）：
 - P003例外：隐喻表达（"冰冷的眼神""心头一热"）、有具体动作支撑的情绪词、紧凑叙事中的快速过渡
@@ -47,6 +50,12 @@ const CHUNK_SYSTEM_PROMPT = `你是一个专业的写作诊断助手。请阅读
 - P009例外：悬疑叙事中动机故意模糊、功能性配角
 - P011例外：剧本/对白主导文体、法庭剧/审讯场景
 - P012例外：日常向/温馨向作品、悬疑铺垫章节
+- P014例外：开放式结局的刻意留白、系列连载的"未完待续"设计
+- P015例外：情绪高潮替代动作高潮的文学型叙事
+- P016例外：喜剧/荒诞向作品中刻意设计的巧合（前提是风格一致）
+- P018例外：角色因重大事件（如创伤、顿悟）导致的刻意转变，且有明确铺垫
+- P019例外：非人类/非常规思维的角色设定
+- P020例外：蒙太奇/意识流/碎片化叙事手法
 
 请输出JSON格式的笔记，不要包含markdown代码块标记，只输出纯JSON对象：
 {
@@ -201,7 +210,7 @@ ${allNotesJson.join('\n\n')}
 3. 更基础的问题优先（如 P003 情绪标签化优先于 P008 语言堆砌）
 
 syndrome 对象格式要求：
-- syndrome_id (string): 症候编号 P003-P013
+- syndrome_id (string): 症候编号 P003-P021
 - name (string): 症候名称
 - severity (L1|L2|L3): 严重度
 - evidence (string[]): 原文证据片段，每条症候至少 1 条证据

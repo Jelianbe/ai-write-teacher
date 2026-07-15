@@ -1,16 +1,27 @@
 import { listActiveProblems } from '../db/dao/diagnosis-dao';
 import { getTeachingState } from '../db/dao/teaching-state-dao';
+import { getLockedSyndromes, type LockedSyndrome } from './syndrome-tracker.service';
 import { getDb } from '../db/index';
-import type { TeachingPhase, Severity, DiagnosisRow } from '../types/db';
+import type { TeachingPhase, Severity, DiagnosisRow, BeginnerLevel } from '../types/db';
+
+const beginnerLevelNames: Record<BeginnerLevel, string> = {
+  N0_ENGAGE: '建立投入（零基础）',
+  N1_ELEMENTS: '基础元件练习',
+  N2_SCENE: '场景构建',
+  N3_DIAGNOSE: '问题诊断',
+  N4_INDEPENDENT: '独立创作',
+};
 
 export interface ProgressSummary {
   currentPhase: TeachingPhase;
+  beginnerLevel?: BeginnerLevel | null;
   totalProblems: number;
   resolvedProblems: number;
   activeProblems: number;
   totalDiagnoses: number;
   firstDiagnosisAt: number | null;
   lastDiagnosisAt: number | null;
+  lockedSyndromes: LockedSyndrome[];
 }
 
 export interface DiagnosisRecord {
@@ -31,10 +42,11 @@ export interface ProblemStat {
 }
 
 export async function getProgressSummary(sessionId: string): Promise<ProgressSummary> {
-  const [teachingState, activeProblems, diagnosisStats] = await Promise.all([
+  const [teachingState, activeProblems, diagnosisStats, lockedSyndromes] = await Promise.all([
     getTeachingState(sessionId),
     listActiveProblems(sessionId),
     getDiagnosisStats(sessionId),
+    getLockedSyndromes(sessionId),
   ]);
 
   const db = await getDb();
@@ -45,12 +57,14 @@ export async function getProgressSummary(sessionId: string): Promise<ProgressSum
 
   return {
     currentPhase: teachingState?.current_phase ?? 'P0_ENGAGE',
+    beginnerLevel: teachingState?.beginner_level ?? null,
     totalProblems: diagnosisStats.totalProblems,
     resolvedProblems: resolvedCount?.count ?? 0,
     activeProblems: activeProblems.length,
     totalDiagnoses: diagnosisStats.totalDiagnoses,
     firstDiagnosisAt: diagnosisStats.firstDiagnosisAt,
     lastDiagnosisAt: diagnosisStats.lastDiagnosisAt,
+    lockedSyndromes,
   };
 }
 
@@ -168,6 +182,12 @@ export async function generateReport(sessionId: string): Promise<string> {
   report += `━━━━━━━━━━━━━━━━━━━━\n\n`;
   report += `📊 学习概览\n\n`;
   report += `当前阶段：${phaseNames[summary.currentPhase]}\n`;
+  if (summary.beginnerLevel) {
+    report += `零基础路径：${beginnerLevelNames[summary.beginnerLevel]}\n`;
+  }
+  if (summary.lockedSyndromes.length > 0) {
+    report += `已锁定症候：${summary.lockedSyndromes.map((s) => s.name).join('、')}\n`;
+  }
   report += `诊断次数：${summary.totalDiagnoses} 次\n`;
   report += `首次诊断：${formatDate(summary.firstDiagnosisAt)}\n`;
   report += `最近诊断：${formatDate(summary.lastDiagnosisAt)}\n\n`;
