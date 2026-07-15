@@ -1,7 +1,6 @@
 import { chatCompletion, streamChat, type ChatMessage } from './llm-client';
 import { getDb } from '../db/index';
 import { content as SYNDROME_DIAGNOSIS_SKILL } from '../assets/skills/syndrome-diagnosis';
-import { SYNDROME_NAME_MAP, formatSyndromePromptList } from '../config/skill-ids';
 
 interface ChunkNote {
   syndromeId: string;
