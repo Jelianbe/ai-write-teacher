@@ -1,6 +1,5 @@
 import { create } from 'zustand';
 import type { Severity } from '../types/db';
-import { useChatStore } from './chat-store';
 
 export interface PracticeTask {
   syndromeId: string;
@@ -16,8 +15,8 @@ interface PracticeState {
 }
 
 interface PracticeActions {
-  startPractice: (task: PracticeTask) => Promise<void>;
-  submitPractice: (content: string) => Promise<void>;
+  startPractice: (sessionId: string, task: PracticeTask) => Promise<void>;
+  submitPractice: (sessionId: string, content: string) => Promise<void>;
   skipPractice: () => Promise<void>;
   setTrainingResult: (result: 'passed' | 'partial' | 'failed' | null) => void;
   confirmAbandonPractice: () => Promise<void>;
@@ -25,27 +24,20 @@ interface PracticeActions {
   debugInjectPractice: (task: PracticeTask) => Promise<void>;
 }
 
-export const usePracticeStore = create<PracticeState & PracticeActions>((set, get) => ({
+export const usePracticeStore = create<PracticeState & PracticeActions>((set) => ({
   activePracticeTask: null,
   trainingResult: null,
 
-  startPractice: async (task: PracticeTask) => {
-    const sessionId = useChatStore.getState().currentSessionId;
-    if (!sessionId) return;
+  startPractice: async (_sessionId: string, task: PracticeTask) => {
     set({ activePracticeTask: task });
-    await useChatStore.getState().setSubphase('PRACTICE');
   },
 
-  submitPractice: async (content: string) => {
-    const sessionId = useChatStore.getState().currentSessionId;
-    if (!sessionId) return;
-    await useChatStore.getState().setSubphase('FEEDBACK');
-    await useChatStore.getState().sendMessage(content);
+  submitPractice: async (_sessionId: string, _content: string) => {
+    set({ activePracticeTask: null });
   },
 
   skipPractice: async () => {
     set({ activePracticeTask: null });
-    await useChatStore.getState().setSubphase('DIAGNOSIS');
   },
 
   setTrainingResult: (result: 'passed' | 'partial' | 'failed' | null) => {
@@ -54,7 +46,6 @@ export const usePracticeStore = create<PracticeState & PracticeActions>((set, ge
 
   confirmAbandonPractice: async () => {
     set({ activePracticeTask: null });
-    await useChatStore.getState().setSubphase('DIAGNOSIS');
   },
 
   resetPracticeState: () => {
@@ -65,6 +56,6 @@ export const usePracticeStore = create<PracticeState & PracticeActions>((set, ge
   },
 
   debugInjectPractice: async (task: PracticeTask) => {
-    await get().startPractice(task);
+    set({ activePracticeTask: task });
   },
 }));

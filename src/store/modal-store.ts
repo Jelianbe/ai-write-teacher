@@ -2,8 +2,6 @@ import { create } from 'zustand';
 import type { AttitudeLevel } from '../types/db';
 import type { StudentProfileView, EvaluationData } from '../types/display';
 import type { SyndromeTracked } from '../services/syndrome-tracker.service';
-import { useChatStore } from './chat-store';
-import { usePracticeStore } from './practice-store';
 import { computeRoundEvaluation } from '../services/evaluation-service';
 
 export interface AttitudeSuggestion {
@@ -31,7 +29,7 @@ interface ModalActions {
   debugDismissSyndromeDetail: () => void;
   openStudentProfile: () => void;
   closeStudentProfile: () => void;
-  buildEvaluationReport: (messageId: string) => Promise<void>;
+  buildEvaluationReport: (sessionId: string, messageId: string) => Promise<void>;
   dismissEvaluationReport: (messageId: string) => void;
   suggestAttitude: (suggestion: AttitudeSuggestion) => void;
   dismissAttitudeSuggestion: () => void;
@@ -58,7 +56,6 @@ export const useModalStore = create<ModalState & ModalActions>((set, get) => ({
 
   confirmAbandonPractice: async () => {
     set({ showAbandonPractice: false });
-    await usePracticeStore.getState().confirmAbandonPractice();
   },
 
   debugTriggerSyndromeDetail: (syndrome: SyndromeTracked) => {
@@ -77,10 +74,7 @@ export const useModalStore = create<ModalState & ModalActions>((set, get) => ({
     set({ showStudentProfile: false });
   },
 
-  buildEvaluationReport: async (messageId: string) => {
-    const sessionId = useChatStore.getState().currentSessionId;
-    if (!sessionId) return;
-
+  buildEvaluationReport: async (sessionId: string, messageId: string) => {
     try {
       const round = get().currentEvaluationRound;
       const evaluation = await computeRoundEvaluation(sessionId, round);

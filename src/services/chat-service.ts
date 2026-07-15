@@ -16,8 +16,6 @@ import { listActiveProblems } from '../db/dao/diagnosis-dao';
 import { buildStudentContext } from './student-profile';
 import { buildSchedulingText } from './syndrome-scheduler';
 import { validateDiagnosisOutput, formatValidationErrors } from './diagnosis-validator';
-import { useChatStore } from '../store/chat-store';
-import { usePracticeStore } from '../store/practice-store';
 import { commitDiagnosisWithHistory } from './diagnosis-service';
 import type { AttitudeLevel, Message, Severity, TeachingPhase, TeachingSubphase } from '../types/db';
 
@@ -90,6 +88,8 @@ export async function sendMessage(
   content: string,
   callbacks: SendMessageCallbacks,
   options: SendMessageOptions,
+  subphase?: TeachingSubphase,
+  onTrainingResult?: (result: 'passed' | 'partial' | 'failed') => void,
 ): Promise<void> {
   try {
     // 1. 写入用户消息
@@ -253,8 +253,8 @@ export async function sendMessage(
       }
 
       const trainingResult = parseTrainingResult(displayContent);
-      if (trainingResult && useChatStore.getState().currentSubphase === 'FEEDBACK') {
-        usePracticeStore.getState().setTrainingResult(trainingResult);
+      if (trainingResult && subphase === 'FEEDBACK') {
+        onTrainingResult?.(trainingResult);
       }
 
       await callbacks.onComplete(displayContent, messageId);

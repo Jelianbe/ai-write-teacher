@@ -26,6 +26,7 @@ export default function DevToolPanel() {
   const [injectStatus, setInjectStatus] = useState<string>('');
 
   const currentSessionId = useChatStore((s) => s.currentSessionId);
+  const setSubphase = useChatStore((s) => s.setSubphase);
 
   const {
     debugTriggerSyndromeDetail,
@@ -104,6 +105,7 @@ export default function DevToolPanel() {
       taskDescription: '请写一段场景描写，要求严格保持单一视角，从主角的感官出发描述环境。',
       taskGoal: '练习在 300 字内保持单一视角一致性',
     });
+    await setSubphase('PRACTICE');
     router.push('/');
   };
 

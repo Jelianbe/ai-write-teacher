@@ -6,7 +6,6 @@ import {
   loadSyndromeTeachingStates as serviceLoadSyndromeTeachingStates,
 } from '../services/diagnosis-service';
 import { listActiveProblems } from '../db/dao/diagnosis-dao';
-import { useChatStore } from './chat-store';
 
 interface DiagnosisState {
   diagnosisConfirmationStatus: Record<string, 'pending' | 'confirmed' | 'disputed' | 'partial'>;
@@ -14,9 +13,9 @@ interface DiagnosisState {
 }
 
 interface DiagnosisActions {
-  confirmDiagnosis: (syndromeId: string, level: 'confirmed' | 'partial') => Promise<void>;
-  disputeDiagnosis: (syndromeId: string) => Promise<void>;
-  loadSyndromeTeachingStates: () => Promise<void>;
+  confirmDiagnosis: (sessionId: string, syndromeId: string, level: 'confirmed' | 'partial') => Promise<void>;
+  disputeDiagnosis: (sessionId: string, syndromeId: string) => Promise<void>;
+  loadSyndromeTeachingStates: (sessionId: string) => Promise<void>;
   resetDiagnosisState: () => void;
 }
 
@@ -24,10 +23,7 @@ export const useDiagnosisStore = create<DiagnosisState & DiagnosisActions>((set)
   diagnosisConfirmationStatus: {},
   syndromeTeachingStates: {},
 
-  confirmDiagnosis: async (syndromeId: string, level: 'confirmed' | 'partial') => {
-    const sessionId = useChatStore.getState().currentSessionId;
-    if (!sessionId) return;
-
+  confirmDiagnosis: async (sessionId: string, syndromeId: string, level: 'confirmed' | 'partial') => {
     const activeProblems = await listActiveProblems(sessionId);
     const problem = activeProblems.find(p => p.syndrome_id === syndromeId);
     if (!problem) return;
@@ -41,14 +37,11 @@ export const useDiagnosisStore = create<DiagnosisState & DiagnosisActions>((set)
         },
       }));
     } catch (e) {
-      useChatStore.getState().setError(e instanceof Error ? e.message : '确认失败');
+      throw new Error(e instanceof Error ? e.message : '确认失败');
     }
   },
 
-  disputeDiagnosis: async (syndromeId: string) => {
-    const sessionId = useChatStore.getState().currentSessionId;
-    if (!sessionId) return;
-
+  disputeDiagnosis: async (sessionId: string, syndromeId: string) => {
     const activeProblems = await listActiveProblems(sessionId);
     const problem = activeProblems.find(p => p.syndrome_id === syndromeId);
     if (!problem) return;
@@ -62,14 +55,11 @@ export const useDiagnosisStore = create<DiagnosisState & DiagnosisActions>((set)
         },
       }));
     } catch (e) {
-      useChatStore.getState().setError(e instanceof Error ? e.message : '质疑失败');
+      throw new Error(e instanceof Error ? e.message : '质疑失败');
     }
   },
 
-  loadSyndromeTeachingStates: async () => {
-    const sessionId = useChatStore.getState().currentSessionId;
-    if (!sessionId) return;
-
+  loadSyndromeTeachingStates: async (sessionId: string) => {
     try {
       const states = await serviceLoadSyndromeTeachingStates(sessionId);
       set({ syndromeTeachingStates: states });

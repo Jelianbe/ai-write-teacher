@@ -65,6 +65,7 @@ export default function ChatPage() {
     setAttitude,
     setSubphase,
     clearError,
+    setError,
     currentSessionId,
     sessions,
     switchSession,
@@ -150,6 +151,7 @@ export default function ChatPage() {
     primaryRef,
     currentSubphase,
     subphaseOptions: SUBPHASE_OPTIONS,
+    currentSessionId,
   });
 
   const handleUploadFile = () => {
@@ -227,7 +229,9 @@ export default function ChatPage() {
 
     loadPrimaryReference();
     loadLatestDiagnosis();
-    loadSyndromeTeachingStates();
+    if (currentSessionId) {
+      loadSyndromeTeachingStates(currentSessionId);
+    }
     setInput(loadDraft());
 
     if (params.startDiagnosis === 'true' && params.chapterId && !diagnosisStartedRef.current) {
@@ -296,9 +300,48 @@ export default function ChatPage() {
     if (!trimmed || isStreaming) return;
     setInput('');
     saveDraft('');
+    setTrainingResult(null);
     await sendMessage(trimmed);
     loadLatestDiagnosis();
     setTimeout(() => checkAttitudeSuggestion(), 500);
+  };
+
+  const handleConfirmDiagnosis = async (syndromeId: string, level: 'confirmed' | 'partial') => {
+    if (!currentSessionId) return;
+    try {
+      await confirmDiagnosis(currentSessionId, syndromeId, level);
+    } catch (e) {
+      setError(e instanceof Error ? e.message : '确认失败');
+    }
+  };
+
+  const handleDisputeDiagnosis = async (syndromeId: string) => {
+    if (!currentSessionId) return;
+    try {
+      await disputeDiagnosis(currentSessionId, syndromeId);
+    } catch (e) {
+      setError(e instanceof Error ? e.message : '质疑失败');
+    }
+  };
+
+  const handleSubmitPractice = async (content: string) => {
+    if (!currentSessionId) return;
+    await submitPractice(currentSessionId, content);
+    await setSubphase('FEEDBACK');
+    await sendMessage(content, (result) => {
+      usePracticeStore.getState().setTrainingResult(result);
+    });
+  };
+
+  const handleSkipPractice = async () => {
+    await skipPractice();
+    await setSubphase('DIAGNOSIS');
+  };
+
+  const handleConfirmAbandonPractice = async () => {
+    await confirmAbandonPractice();
+    usePracticeStore.getState().resetPracticeState();
+    await setSubphase('DIAGNOSIS');
   };
 
   const handleInputChange = (text: string) => {
@@ -320,11 +363,17 @@ export default function ChatPage() {
   const handleSwitchSession = async (sessionId: string) => {
     setShowSessionDrawer(false);
     await switchSession(sessionId);
+    useDiagnosisStore.getState().resetDiagnosisState();
+    usePracticeStore.getState().resetPracticeState();
+    useModalStore.getState().resetModalState();
   };
 
   const handleCreateSession = async () => {
     setShowSessionDrawer(false);
     await createAndSwitchSession();
+    useDiagnosisStore.getState().resetDiagnosisState();
+    usePracticeStore.getState().resetPracticeState();
+    useModalStore.getState().resetModalState();
   };
 
   const handleSelectReference = async (refType: RefType, refId: string, _title: string) => {
@@ -433,10 +482,10 @@ export default function ChatPage() {
           primaryRef={primaryRef}
           onStartPractice={handleStartPractice}
           onJumpToChapter={handleJumpToChapter}
-          onConfirmDiagnosis={confirmDiagnosis}
-          onDisputeDiagnosis={disputeDiagnosis}
-          onSubmitPractice={submitPractice}
-          onSkipPractice={skipPractice}
+          onConfirmDiagnosis={handleConfirmDiagnosis}
+          onDisputeDiagnosis={handleDisputeDiagnosis}
+          onSubmitPractice={handleSubmitPractice}
+          onSkipPractice={handleSkipPractice}
           onSetTrainingResult={setTrainingResult}
           onSetSubphase={setSubphase}
           evaluationReports={evaluationReports}
@@ -473,7 +522,7 @@ export default function ChatPage() {
       <AbandonPracticeModal
         visible={showAbandonPractice}
         onContinue={cancelAbandonPractice}
-        onConfirmSkip={confirmAbandonPractice}
+        onConfirmSkip={handleConfirmAbandonPractice}
       />
 
       <SyndromeDetailModal

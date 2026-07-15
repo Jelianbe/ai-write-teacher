@@ -10,6 +10,7 @@ interface UsePracticeParams {
   primaryRef: ReferencedItem | null;
   currentSubphase: TeachingSubphase | null;
   subphaseOptions: TeachingSubphase[];
+  currentSessionId: string | null;
 }
 
 interface UsePracticeReturn {
@@ -23,13 +24,14 @@ export function usePractice({
   primaryRef,
   currentSubphase,
   subphaseOptions,
+  currentSessionId,
 }: UsePracticeParams): UsePracticeReturn {
   const router = useRouter();
   const { startPractice } = usePracticeStore();
   const { setSubphase } = useChatStore();
 
   const handleStartPractice = useCallback(() => {
-    if (!latestDiagnosis || latestDiagnosis.syndromes.length === 0) return;
+    if (!currentSessionId || !latestDiagnosis || latestDiagnosis.syndromes.length === 0) return;
     const firstSyndrome = latestDiagnosis.syndromes[0] as Syndrome;
     const task: PracticeTask = {
       syndromeId: firstSyndrome.syndrome_id,
@@ -38,8 +40,9 @@ export function usePractice({
       taskDescription: `针对「${firstSyndrome.name}」问题，完成一段针对性写作练习。请仔细体会这个问题在你写作中的具体表现，尝试在练习中主动修正。`,
       taskGoal: `在练习中识别并修正「${firstSyndrome.name}」问题，写出更自然流畅的表达。`,
     };
-    startPractice(task);
-  }, [latestDiagnosis, startPractice]);
+    startPractice(currentSessionId, task);
+    setSubphase('PRACTICE');
+  }, [latestDiagnosis, startPractice, setSubphase, currentSessionId]);
 
   const handleJumpToChapter = useCallback(() => {
     if (!primaryRef || primaryRef.ref_type !== 'chapter') return;

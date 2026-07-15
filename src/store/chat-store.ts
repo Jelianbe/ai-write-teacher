@@ -17,9 +17,6 @@ import {
   deleteMessage as daoDeleteMessage,
 } from '../db/dao/basic-dao';
 import { perf } from '../services/performance';
-import { useDiagnosisStore } from './diagnosis-store';
-import { usePracticeStore } from './practice-store';
-import { useModalStore } from './modal-store';
 
 const LAST_SESSION_KEY = 'yuesheng_last_session_id';
 
@@ -43,7 +40,7 @@ interface ChatState {
 
 interface ChatActions {
   initSession: (sessionId?: string) => Promise<void>;
-  sendMessage: (content: string) => Promise<void>;
+  sendMessage: (content: string, onTrainingResult?: (result: 'passed' | 'partial' | 'failed') => void) => Promise<void>;
   retryLastMessage: () => Promise<void>;
   loadMessages: () => Promise<void>;
   setAttitude: (attitude: AttitudeLevel) => Promise<void>;
@@ -89,7 +86,7 @@ export const useChatStore = create<ChatState & ChatActions>((set, get) => ({
     }
   },
 
-  sendMessage: async (content: string) => {
+  sendMessage: async (content: string, onTrainingResult?: (result: 'passed' | 'partial' | 'failed') => void) => {
     const sessionId = get().currentSessionId;
     if (!sessionId) {
       set({ error: '会话未初始化，请稍后重试' });
@@ -101,7 +98,6 @@ export const useChatStore = create<ChatState & ChatActions>((set, get) => ({
     perf.mark(perfMark);
 
     set({ isStreaming: true, streamingContent: '', error: null });
-    usePracticeStore.getState().setTrainingResult(null);
 
     await serviceSendMessage(
       sessionId,
@@ -158,6 +154,8 @@ export const useChatStore = create<ChatState & ChatActions>((set, get) => ({
         },
       },
       { phase: get().currentPhase, attitude: get().currentAttitude },
+      get().currentSubphase ?? undefined,
+      onTrainingResult,
     );
   },
 
@@ -227,9 +225,6 @@ export const useChatStore = create<ChatState & ChatActions>((set, get) => ({
   switchSession: async (id: string) => {
     const prevId = get().currentSessionId;
     try {
-      useDiagnosisStore.getState().resetDiagnosisState();
-      usePracticeStore.getState().resetPracticeState();
-      useModalStore.getState().resetModalState();
       await get().initSession(id);
     } catch (e) {
       set({ currentSessionId: prevId, error: e instanceof Error ? e.message : '切换会话失败' });
@@ -239,9 +234,6 @@ export const useChatStore = create<ChatState & ChatActions>((set, get) => ({
   createAndSwitchSession: async () => {
     try {
       const id = await createBlankSession();
-      useDiagnosisStore.getState().resetDiagnosisState();
-      usePracticeStore.getState().resetPracticeState();
-      useModalStore.getState().resetModalState();
       await get().initSession(id);
     } catch (e) {
       set({ error: e instanceof Error ? e.message : '新建会话失败' });
