@@ -5,6 +5,14 @@
 
 ## [Unreleased]
 
+### Fixed — P2 集成迭代技术债清偿
+- **D-P1-001**: evaluation-service Math.random() 模拟数据 → teaching_history 真实 DB 查询（训练次数=诊断记录数，达标率=confirmed/disputed 比，症候明细 passCount 来自症候级确认统计）
+- **D-P1-002**: classifyTrend / getAverageSeverity 参数类型 any[] → DiagnosisRow[]
+- **D-P1-003**: modal-store 新增 dismissedPhaseUpgrades: TeachingPhase[] 防重机制 + dismissPhaseUpgrade()/isPhaseUpgradeDismissed() 操作
+- **D-P1-005**: 新建 evaluation-helpers.ts 共享工具函数（getTrendIcon/getTrendColor/getTrendLabel），消除 EvaluationReportPanel/PhaseSummaryCard/StudentProfilePanel 三处重复定义
+- **D-P1-004**: P1 消息卡片（PhaseUpgradeCard/PartialAgreementCard/PhaseSummaryCard/DiagnosisFailedCard）已在 MessageBubble 中完整集成（前期提交已完成）
+- **D-P1-006**: PartialAgreementCard setTimeout 问题已随 Modal→Card 重构消除（前期提交已完成）
+
 ### Changed — 症候 ID P003→P021 全链路辐射同步 + 架构升级
 - **统一 ID 常量**：新建 `src/config/skill-ids.ts`，SYNDROME_IDS(19)/TECHNIQUE_IDS(31)/ATTITUDE_ACTION_IDS(15) 单一来源，消除 5+ 文件各自硬编码 ID 范围
 - **症候-动作映射补全**：syndrome-action-map.json v1.2→v1.3，新增 P008(语言堆砌)/P014(结尾乏力)/P015(高潮疲软)/P016(情节巧合)/P017(伏笔失效)/P018(人设崩塌)/P019(情感失真)/P020(过渡生硬) 共 8 条映射
