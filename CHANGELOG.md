@@ -5,6 +5,17 @@
 
 ## [Unreleased]
 
+### Changed — 症候 ID P003→P021 全链路辐射同步 + 架构升级
+- **统一 ID 常量**：新建 `src/config/skill-ids.ts`，SYNDROME_IDS(19)/TECHNIQUE_IDS(31)/ATTITUDE_ACTION_IDS(15) 单一来源，消除 5+ 文件各自硬编码 ID 范围
+- **症候-动作映射补全**：syndrome-action-map.json v1.2→v1.3，新增 P008(语言堆砌)/P014(结尾乏力)/P015(高潮疲软)/P016(情节巧合)/P017(伏笔失效)/P018(人设崩塌)/P019(情感失真)/P020(过渡生硬) 共 8 条映射
+- **CHUNK_SYSTEM_PROMPT 扩展**：progressive-diagnosis.ts 症候列表 P013→P021，新增新症候例外情况指引（P014-P020），merge prompt ID 范围同步
+- **诊断校验器重构**：diagnosis-validator.ts 本地 RE 定义 → skill-ids 导入，消除重复定义
+- **GAP 分析扩展**：gap-analyzer.ts GAP_TO_SYNDROMES 新增 4 条关联（P015→G003, P016→G001, P017→G004, P018→G002）
+- **CI 覆盖检查**：新建 `scripts/check-syndrome-coverage.ts`，构建时检查每个症候 ID 在 syndrome-action-map 中均有映射，缺失时 exit 1
+- **验证脚本升级**：verify-skill-load.ts 新增 V3 架构验证（症候/技法/L1/L2 计数）+ V2 三级加载烟雾测试
+- **测试覆盖**：diagnosis-service.test.ts 新增 P014+P018 扩展症候测试用例
+- **审查修复**：review→codex→ship 流程补掉 2 个发现（未使用 import + 覆盖检查反向防护）
+
 ### Added — Phase 1.4 教学状态机
 - **迁移规则校验**：新增 `validatePhaseTransition` 纯函数（src/services/phase-validator.ts），P0→P1→P2 单向递进，拒绝跳级（P0→P2）和回退（P2→P0/P1→P0 等），同阶段合法；无副作用、不依赖 DB、不 throw，9 种迁移组合全部正确
 - **commitDiagnosis 接入校验**：diagnosis-dao.ts 在事务第 3 步调用 validatePhaseTransition，合法时 phase=suggested_phase，不合法时保持 currentPhase 并 `__DEV__` console.warn 记录拒绝原因；第 4 步 teaching_state UPDATE 加条件 `phase !== currentPhase` 仅合法迁移才写入
