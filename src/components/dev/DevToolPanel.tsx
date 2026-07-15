@@ -7,8 +7,15 @@ import {
 } from 'react-native';
 import { useRouter } from 'expo-router';
 import { useModalStore } from '@/store/modal-store';
+import { useChatStore } from '@/store/chat-store';
 import { usePracticeStore } from '@/store/practice-store';
 import { createManuscript, createChapter } from '@/db/dao/basic-dao';
+import {
+  insertPhaseUpgradeCard,
+  insertPartialAgreementCard,
+  insertPhaseSummaryCard,
+  insertDiagnosisFailedCard,
+} from '@/services/message-card-service';
 import type { SyndromeTracked } from '@/services/syndrome-tracker.service';
 import type { SyndromeEvaluationDetail, EvaluationTrend } from '@/types/display';
 
@@ -18,12 +25,10 @@ export default function DevToolPanel() {
   const [showDataLab, setShowDataLab] = useState(false);
   const [injectStatus, setInjectStatus] = useState<string>('');
 
+  const currentSessionId = useChatStore((s) => s.currentSessionId);
+
   const {
-    debugTriggerPhaseUpgrade,
     debugTriggerSyndromeDetail,
-    debugTriggerPhaseSummary,
-    openPartialAgreement,
-    markDiagnosisFailed,
     openStudentProfile,
     requestAbandonPractice,
   } = useModalStore();
@@ -32,27 +37,33 @@ export default function DevToolPanel() {
     debugInjectPractice,
   } = usePracticeStore();
 
-  const triggerPhaseUpgrade = () => {
-    debugTriggerPhaseUpgrade('P0_ENGAGE', 'P1_WORLD');
+  const triggerPhaseUpgrade = async () => {
+    if (!currentSessionId) return;
+    await insertPhaseUpgradeCard(currentSessionId, 'P0_ENGAGE', 'P1_WORLD');
+    router.push('/');
   };
 
-  const triggerPartialAgreement = () => {
-    openPartialAgreement('syn-test-001', '视角跳跃症', 'L2');
+  const triggerPartialAgreement = async () => {
+    if (!currentSessionId) return;
+    await insertPartialAgreementCard(currentSessionId, 'syn-test-001', '视角跳跃症', 'L2');
+    router.push('/');
   };
 
-  const triggerPhaseSummary = () => {
+  const triggerPhaseSummary = async () => {
+    if (!currentSessionId) return;
     const syndromeChanges: SyndromeEvaluationDetail[] = [
       { syndromeId: 'syn-001', syndromeName: '视角跳跃症', trend: 'improving' as EvaluationTrend, previousSeverity: 'L3', currentSeverity: 'L1', teachingState: 'identified', passCount: 5, totalCount: 8 },
       { syndromeId: 'syn-002', syndromeName: '对话空洞症', trend: 'stable' as EvaluationTrend, previousSeverity: 'L2', currentSeverity: 'L2', teachingState: 'in_progress', passCount: 3, totalCount: 6 },
       { syndromeId: 'syn-003', syndromeName: '节奏失衡症', trend: 'worsening' as EvaluationTrend, previousSeverity: 'L1', currentSeverity: 'L2', teachingState: 'consolidating', passCount: 2, totalCount: 7 },
     ];
-    debugTriggerPhaseSummary({
+    await insertPhaseSummaryCard(currentSessionId, {
       result: 'passed',
       resolvedSyndromeCount: 3,
       trainingCount: 8,
       trend: 'improving',
       syndromeChanges,
     });
+    router.push('/');
   };
 
   const triggerSyndromeDetail = () => {
@@ -75,8 +86,10 @@ export default function DevToolPanel() {
     debugTriggerSyndromeDetail(mockSyndrome);
   };
 
-  const triggerDiagnosisFailed = () => {
-    markDiagnosisFailed();
+  const triggerDiagnosisFailed = async () => {
+    if (!currentSessionId) return;
+    await insertDiagnosisFailedCard(currentSessionId, 1);
+    router.push('/');
   };
 
   const triggerStudentProfile = () => {

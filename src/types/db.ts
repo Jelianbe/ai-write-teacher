@@ -15,6 +15,14 @@ export type Severity = 'L1' | 'L2' | 'L3';
 export type AttitudeLevel = 'doubao' | 'yuesheng' | 'sensei';
 /** 引用对象类型：一个对话可引用整本作品，也可引用具体章节 */
 export type RefType = 'manuscript' | 'chapter';
+/** 消息类型枚举 */
+export type MessageType =
+  | 'chat'              // 普通对话消息
+  | 'phase_upgrade'     // 阶段升级卡片
+  | 'partial_agreement' // 部分认同卡片
+  | 'phase_summary'     // 阶段总结卡片
+  | 'diagnosis_failed'  // 诊断失败卡片
+  | 'practice_task';    // 练习任务卡片
 
 // ---------- 1. manuscripts ----------
 export interface Manuscript {
@@ -77,6 +85,7 @@ export interface Message {
   content: string;
   timestamp: number;
   status?: MessageStatus;
+  message_type?: MessageType;  // 消息类型，默认 'chat'
 }
 
 // ---------- 5. diagnosis_results ----------

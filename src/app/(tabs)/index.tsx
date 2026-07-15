@@ -25,10 +25,6 @@ import { SessionDrawer } from '@/components/chat/SessionDrawer';
 import { AttitudeSuggestionBanner } from '@/components/chat/AttitudeSuggestionBanner';
 import { StudentProfilePanel } from '@/components/profile/StudentProfilePanel';
 import { AbandonPracticeModal } from '@/components/modals/AbandonPracticeModal';
-import { DiagnosisFailedModal } from '@/components/modals/DiagnosisFailedModal';
-import { PhaseUpgradeModal } from '@/components/modals/PhaseUpgradeModal';
-import { PartialAgreementModal } from '@/components/modals/PartialAgreementModal';
-import { PhaseSummaryModal } from '@/components/modals/PhaseSummaryModal';
 import { SyndromeDetailModal } from '@/components/diagnosis/SyndromeDetailModal';
 import { FileUploadModal } from '@/components/reference/FileUploadModal';
 import { addReference } from '@/db/dao/reference-dao';
@@ -111,20 +107,9 @@ export default function ChatPage() {
     showAbandonPractice,
     cancelAbandonPractice,
     confirmAbandonPractice,
-    showDiagnosisFailed,
-    dismissDiagnosisFailed,
-    diagnosisFailedCount,
-    phaseUpgrade,
-    markPhaseUpgradeShown,
-    partialAgreement,
-    closePartialAgreement,
-    submitPartialFeedback,
     showSyndromeDetail,
     debugSyndrome,
     debugDismissSyndromeDetail,
-    showPhaseSummary,
-    debugPhaseSummary,
-    debugDismissPhaseSummary,
   } = useModalStore();
 
   const [input, setInput] = useState('');
@@ -489,61 +474,6 @@ export default function ChatPage() {
         visible={showAbandonPractice}
         onContinue={cancelAbandonPractice}
         onConfirmSkip={confirmAbandonPractice}
-      />
-
-      <DiagnosisFailedModal
-        visible={showDiagnosisFailed}
-        failureCount={diagnosisFailedCount}
-        onClose={dismissDiagnosisFailed}
-        onAddContent={() => {
-          dismissDiagnosisFailed();
-          setShowReferencePicker(true);
-        }}
-        onContinueChat={() => {
-          dismissDiagnosisFailed();
-        }}
-      />
-
-      <PhaseUpgradeModal
-        visible={phaseUpgrade !== null}
-        fromPhase={phaseUpgrade?.from ?? 'P0_ENGAGE'}
-        toPhase={phaseUpgrade?.to ?? 'P1_WORLD'}
-        onContinue={markPhaseUpgradeShown}
-        onViewProfile={() => {
-          markPhaseUpgradeShown();
-          openStudentProfile();
-        }}
-        onClose={markPhaseUpgradeShown}
-      />
-
-      <PartialAgreementModal
-        visible={partialAgreement !== null}
-        syndromeId={partialAgreement?.syndromeId ?? ''}
-        syndromeName={partialAgreement?.syndromeName ?? ''}
-        severity={partialAgreement?.severity ?? 'L2'}
-        onSubmit={(feedback, quickOption) => {
-          if (partialAgreement) {
-            submitPartialFeedback(partialAgreement.syndromeId, quickOption ? `${quickOption}: ${feedback}` : feedback);
-          }
-        }}
-        onSkip={closePartialAgreement}
-        onClose={closePartialAgreement}
-      />
-
-      <PhaseSummaryModal
-        visible={showPhaseSummary && debugPhaseSummary !== null}
-        result={debugPhaseSummary?.result ?? 'partial'}
-        resolvedSyndromeCount={debugPhaseSummary?.resolvedSyndromeCount ?? 0}
-        trainingCount={debugPhaseSummary?.trainingCount ?? 0}
-        trend={debugPhaseSummary?.trend ?? 'stable'}
-        syndromeChanges={debugPhaseSummary?.syndromeChanges ?? []}
-        onContinueTraining={debugDismissPhaseSummary}
-        onViewProfile={() => {
-          debugDismissPhaseSummary();
-          openStudentProfile();
-        }}
-        onBackToChat={debugDismissPhaseSummary}
-        onClose={debugDismissPhaseSummary}
       />
 
       <SyndromeDetailModal

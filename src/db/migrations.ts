@@ -30,6 +30,14 @@ export const MIGRATIONS: Migration[] = [
       await db.execAsync(`ALTER TABLE chapters ADD COLUMN last_diagnosed_at INTEGER DEFAULT NULL`);
     },
   },
+  {
+    version: 3,
+    name: 'add_message_type_to_messages',
+    up: async (db) => {
+      await db.execAsync(`ALTER TABLE messages ADD COLUMN message_type TEXT DEFAULT 'chat'`);
+      await db.execAsync(`CREATE INDEX IF NOT EXISTS idx_messages_type ON messages(message_type)`);
+    },
+  },
 ];
 
 /** 目标版本 = 迁移表里最大的 version */

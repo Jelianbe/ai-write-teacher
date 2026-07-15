@@ -1,6 +1,6 @@
 import { getDb, uuid, nowSec } from '../index';
 import { addReference } from './reference-dao';
-import type { Manuscript, Chapter, SessionRow, Message, MessageRole, TeachingPhase } from '../../types/db';
+import type { Manuscript, Chapter, SessionRow, Message, MessageRole, TeachingPhase, MessageType } from '../../types/db';
 
 /**
  * 基础 CRUD 骨架（manuscript / chapter / session / message）。
@@ -162,14 +162,15 @@ export async function addMessage(
   sessionId: string,
   role: MessageRole,
   content: string,
+  messageType: MessageType = 'chat',
 ): Promise<string> {
   const db = await getDb();
   const id = uuid();
   const now = nowSec();
   await db.withTransactionAsync(async () => {
     await db.runAsync(
-      `INSERT INTO messages (id, session_id, role, content, timestamp) VALUES (?, ?, ?, ?, ?)`,
-      [id, sessionId, role, content, now],
+      `INSERT INTO messages (id, session_id, role, content, timestamp, message_type) VALUES (?, ?, ?, ?, ?, ?)`,
+      [id, sessionId, role, content, now, messageType],
     );
     await db.runAsync(
       `UPDATE sessions SET preview = ?, updated_at = ? WHERE id = ?`,
