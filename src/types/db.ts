@@ -170,6 +170,7 @@ export interface StudentModelRow {
   session_id: string;
   attitude_preference: AttitudeLevel | null;
   teaching_history: string; // JSON
+  onboarding_data: string | null; // JSON
   created_at: number;
   updated_at: number;
 }

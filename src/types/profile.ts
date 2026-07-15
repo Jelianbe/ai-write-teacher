@@ -28,3 +28,11 @@ export interface ProfileTextResult {
   text: string;
   profile: StudentProfile;
 }
+
+export interface OnboardingData {
+  proficiency: 'beginner' | 'intermediate' | 'advanced';
+  focusAreas: string[];
+  cognitiveStyle: 'analytical' | 'intuitive' | 'mixed';
+  writingGoal: string;
+  completedAt: number;
+}

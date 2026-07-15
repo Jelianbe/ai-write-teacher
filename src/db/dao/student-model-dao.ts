@@ -1,5 +1,6 @@
 import { getDb, uuid, nowSec, stringifyJson, parseJson } from '../index';
 import type { StudentModelRow, AttitudeLevel } from '../../types/db';
+import type { OnboardingData } from '../../types/profile';
 
 export interface DiagnosisRecord {
   type: 'diagnosis';
@@ -78,4 +79,25 @@ export async function getTeachingHistory(sessionId: string): Promise<TeachingHis
     [sessionId],
   );
   return parseJson<TeachingHistoryRecord[]>(row?.teaching_history ?? '[]', []);
+}
+
+export async function updateOnboardingData(
+  sessionId: string,
+  data: OnboardingData,
+): Promise<void> {
+  const db = await getDb();
+  await db.runAsync(
+    `UPDATE student_model SET onboarding_data = ?, updated_at = ? WHERE session_id = ?`,
+    [stringifyJson(data), nowSec(), sessionId],
+  );
+}
+
+export async function getOnboardingData(sessionId: string): Promise<OnboardingData | null> {
+  const db = await getDb();
+  const row = await db.getFirstAsync<{ onboarding_data: string }>(
+    `SELECT onboarding_data FROM student_model WHERE session_id = ? LIMIT 1`,
+    [sessionId],
+  );
+  if (!row?.onboarding_data) return null;
+  return parseJson<OnboardingData | null>(row.onboarding_data, null);
 }

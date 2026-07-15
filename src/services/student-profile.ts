@@ -1,7 +1,7 @@
 import { getAllDiagnoses, type SyndromeFlatEntry } from '../db/dao/diagnosis-dao';
 import { getDb } from '../db/index';
-import { getTeachingHistory } from '../db/dao/student-model-dao';
-import type { Severity, Trend, ProficiencyLevel, CognitiveStyle, SyndromeAggregation, StudentProfile, ProfileTextResult, TeachingState } from '../types/profile';
+import { getTeachingHistory, getOnboardingData } from '../db/dao/student-model-dao';
+import type { Severity, Trend, ProficiencyLevel, CognitiveStyle, SyndromeAggregation, StudentProfile, ProfileTextResult, TeachingState, OnboardingData } from '../types/profile';
 
 function severityToNumber(s: Severity): number {
   switch (s) {
@@ -246,10 +246,26 @@ function formatProfileText(
   profile: StudentProfile,
   stagnation?: { stagnated: boolean; reason?: string },
   effectivenessText?: string,
+  onboarding?: OnboardingData | null,
 ): string {
   const sections: string[] = [];
   sections.push('# 学员画像（三步推理，内部使用，不可对用户暴露编号）');
   sections.push('');
+
+  // ── 学员初始画像 ──
+  if (onboarding) {
+    sections.push('【学员初始画像】');
+    const profLabel = PROFICIENCY_LABELS[onboarding.proficiency];
+    sections.push(`- 写作经验：${profLabel}`);
+    if (onboarding.focusAreas.length > 0) {
+      sections.push(`- 关注领域：${onboarding.focusAreas.join('、')}`);
+    }
+    const styleLabel = COGNITIVE_STYLE_LABELS[onboarding.cognitiveStyle];
+    const styleDesc = onboarding.cognitiveStyle === 'analytical' ? '偏好深度讲解' : onboarding.cognitiveStyle === 'intuitive' ? '偏好快速迭代' : '边练边讲';
+    sections.push(`- 学习偏好：${styleLabel}（${styleDesc}）`);
+    sections.push(`- 写作目标：${onboarding.writingGoal}`);
+    sections.push('');
+  }
 
   // ── 第一步：症候演化分析 ──
   sections.push('## 第一步：症候演化分析');
@@ -436,8 +452,9 @@ export async function buildStrategyEffectiveness(sessionId: string): Promise<str
 
 export async function buildStudentContext(sessionId?: string): Promise<ProfileTextResult> {
   const entries = await getAllDiagnoses(sessionId);
+  const onboarding = sessionId ? await getOnboardingData(sessionId) : null;
 
-  if (entries.length === 0) {
+  if (entries.length === 0 && !onboarding) {
     return {
       text: '',
       profile: {
@@ -454,9 +471,13 @@ export async function buildStudentContext(sessionId?: string): Promise<ProfileTe
   const allSeverities = Object.values(syndromeProfile)
     .flatMap(agg => agg.severityHistory);
 
-  const proficiency = inferProficiency(allSeverities);
+  const proficiency = onboarding
+    ? { level: onboarding.proficiency, confidence: 0.5 }
+    : inferProficiency(allSeverities);
 
-  const cognitiveStyle = await inferCognitiveStyle();
+  const cognitiveStyle = onboarding
+    ? { style: onboarding.cognitiveStyle, confidence: 0.5 }
+    : await inferCognitiveStyle();
 
   const allSessionIds = new Set(entries.map(e => e.sessionId));
 
@@ -476,7 +497,7 @@ export async function buildStudentContext(sessionId?: string): Promise<ProfileTe
     effectivenessText = sessionId ? await buildStrategyEffectiveness(sessionId) : undefined;
   } catch { /* 效果追踪非关键，失败不阻断 */ }
 
-  const text = formatProfileText(profile, stagnation, effectivenessText);
+  const text = formatProfileText(profile, stagnation, effectivenessText, onboarding);
 
   return { text, profile };
 }

@@ -27,7 +27,9 @@ import { StudentProfilePanel } from '@/components/profile/StudentProfilePanel';
 import { AbandonPracticeModal } from '@/components/modals/AbandonPracticeModal';
 import { SyndromeDetailModal } from '@/components/diagnosis/SyndromeDetailModal';
 import { FileUploadModal } from '@/components/reference/FileUploadModal';
+import { OnboardingQuestionnaire } from '@/components/profile/OnboardingQuestionnaire';
 import { addReference } from '@/db/dao/reference-dao';
+import { getOnboardingData, updateOnboardingData } from '@/db/dao/student-model-dao';
 import type { Message, TeachingPhase, TeachingSubphase, RefType, ReferencedItem } from '@/types/db';
 import { runProgressiveDiagnosis } from '@/services/progressive-diagnosis';
 import { useDiagnosis } from '@/hooks/useDiagnosis';
@@ -120,6 +122,7 @@ export default function ChatPage() {
   const [primaryRef, setPrimaryRef] = useState<ReferencedItem | null>(null);
   const [lastSuggestionTime, setLastSuggestionTime] = useState<number | null>(null);
   const [showUploadModal, setShowUploadModal] = useState(false);
+  const [showOnboarding, setShowOnboarding] = useState(false);
   const [allReferences, setAllReferences] = useState<ReferencedItem[]>([]);
   const flatListRef = useRef<FlatList<Message>>(null);
   const initializedRef = useRef(false);
@@ -206,15 +209,27 @@ export default function ChatPage() {
   }, [params.sessionId]);
 
   const bootstrap = async () => {
+    let sessionId: string | undefined;
     if (params.sessionId) {
-      initSession(params.sessionId);
-      return;
-    }
-    const lastId = await getLastSessionId();
-    if (lastId) {
-      initSession(lastId);
+      sessionId = params.sessionId;
+      await initSession(sessionId);
     } else {
-      initSession();
+      const lastId = await getLastSessionId();
+      if (lastId) {
+        sessionId = lastId;
+        await initSession(sessionId);
+      } else {
+        await initSession();
+        sessionId = useChatStore.getState().currentSessionId ?? undefined;
+      }
+    }
+
+    // 检测是否需要显示问卷
+    if (sessionId) {
+      const onboarding = await getOnboardingData(sessionId);
+      if (!onboarding) {
+        setShowOnboarding(true);
+      }
     }
   };
 
@@ -548,6 +563,17 @@ export default function ChatPage() {
         onSelect={handleSwitchSession}
         onCreate={handleCreateSession}
         onClose={() => setShowSessionDrawer(false)}
+      />
+
+      <OnboardingQuestionnaire
+        visible={showOnboarding}
+        onComplete={async (data) => {
+          if (currentSessionId) {
+            await updateOnboardingData(currentSessionId, data);
+          }
+          setShowOnboarding(false);
+        }}
+        onSkip={() => setShowOnboarding(false)}
       />
     </KeyboardAvoidingView>
   );

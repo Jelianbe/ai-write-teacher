@@ -38,6 +38,13 @@ export const MIGRATIONS: Migration[] = [
       await db.execAsync(`CREATE INDEX IF NOT EXISTS idx_messages_type ON messages(message_type)`);
     },
   },
+  {
+    version: 4,
+    name: 'add_onboarding_data_to_student_model',
+    up: async (db) => {
+      await db.execAsync(`ALTER TABLE student_model ADD COLUMN onboarding_data TEXT DEFAULT NULL`);
+    },
+  },
 ];
 
 /** 目标版本 = 迁移表里最大的 version */
