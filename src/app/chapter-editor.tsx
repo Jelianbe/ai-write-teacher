@@ -33,7 +33,7 @@ export default function ChapterEditorPage() {
   }>();
   const router = useRouter();
   const netInfo = useNetInfo();
-  const { updateChapterInfo, refreshChapterDiagnosis } = useBookStore();
+  const { updateChapterInfo, refreshChapterDiagnosis, chapterDiagnoses } = useBookStore();
 
   const [title, setTitle] = useState(initialTitle || '');
   const [content, setContent] = useState('');
@@ -53,6 +53,19 @@ export default function ChapterEditorPage() {
       loadChapter();
     }
   }, [chapterId]);
+
+  // 从 book-store 同步诊断计数
+  useEffect(() => {
+    if (!chapterId) return;
+    const snapshot = chapterDiagnoses[chapterId];
+    if (snapshot) {
+      setDiagnosisCounts({
+        L1: snapshot.severityCount.L1,
+        L2: snapshot.severityCount.L2,
+        L3: snapshot.severityCount.L3,
+      });
+    }
+  }, [chapterId, chapterDiagnoses]);
 
   // 组件卸载时清理定时器
   useEffect(() => {
