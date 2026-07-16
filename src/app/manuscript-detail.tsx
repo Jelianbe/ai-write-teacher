@@ -142,7 +142,7 @@ export default function ManuscriptDetailPage() {
     if (!manuscriptId) return;
     try {
       const sessionId = await getOrCreateSessionForManuscript(manuscriptId, chapterId);
-      router.push({ pathname: '/', params: { sessionId } });
+      router.push({ pathname: '/', params: { sessionId, startDiagnosis: 'true', chapterId } });
     } catch (e) {
       Alert.alert('失败', e instanceof Error ? e.message : '创建对话失败');
     }

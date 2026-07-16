@@ -1,5 +1,6 @@
 import { View, Text, TouchableOpacity, Modal, StyleSheet } from 'react-native';
 import { useRouter } from 'expo-router';
+import { getOrCreateSessionForManuscript } from '@/db/dao/basic-dao';
 import { colors, spacing, radius, typography } from '@/config/theme';
 
 interface ImportSuccessSheetProps {
@@ -22,9 +23,29 @@ export function ImportSuccessSheet({
 }: ImportSuccessSheetProps) {
   const router = useRouter();
 
-  const handleDiagnosis = () => {
+  const handleDiagnosis = async () => {
     onClose();
-    router.push('/');
+    if (chapterId && manuscriptId) {
+      try {
+        const sessionId = await getOrCreateSessionForManuscript(manuscriptId, chapterId);
+        router.push({
+          pathname: '/',
+          params: { sessionId, startDiagnosis: 'true', chapterId },
+        });
+      } catch {
+        // 如果创建会话失败，降级到稿件详情页
+        router.replace({
+          pathname: '/manuscript-detail',
+          params: { manuscriptId, title: manuscriptTitle },
+        });
+      }
+    } else {
+      // 无具体章节时跳转到稿件详情页
+      router.replace({
+        pathname: '/manuscript-detail',
+        params: { manuscriptId, title: manuscriptTitle },
+      });
+    }
   };
 
   const handleLater = () => {
