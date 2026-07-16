@@ -213,7 +213,6 @@ describe('parseDiagnosis', () => {
 // getPendingMarkerPrefix
 // ============================================================
 describe('getPendingMarkerPrefix', () => {
-  const marker = '[YS_DIAGNOSIS]';
 
   it('returns 0 for content that does not end with any marker prefix', () => {
     expect(getPendingMarkerPrefix('hello world')).toBe(0);

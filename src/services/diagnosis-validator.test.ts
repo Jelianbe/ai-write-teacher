@@ -50,7 +50,8 @@ describe('validateDiagnosisSchema', () => {
   });
 
   it('returns valid=false when syndromes is missing', () => {
-    const { syndromes: _, ...rest } = makeValidDiagnosisObj();
+    // eslint-disable-next-line @typescript-eslint/no-unused-vars
+    const { syndromes: _syndromes, ...rest } = makeValidDiagnosisObj();
     const result = validateDiagnosisSchema(rest);
     expect(result.valid).toBe(false);
   });
@@ -83,17 +84,17 @@ describe('validateDiagnosisSchema', () => {
 
   it('accepts null/undefined for optional string fields', () => {
     const obj = makeValidDiagnosisObj();
-    obj.root_cause_analysis = null;
-    obj.next_focus = null;
-    obj.feedback_summary = null;
+    (obj as any).root_cause_analysis = null;
+    (obj as any).next_focus = null;
+    (obj as any).feedback_summary = null;
     const result = validateDiagnosisSchema(obj);
     expect(result.valid).toBe(true);
   });
 
   it('accepts undefined suggested_phase and teaching_mode', () => {
     const obj = makeValidDiagnosisObj();
-    delete obj.suggested_phase;
-    delete obj.teaching_mode;
+    delete (obj as any).suggested_phase;
+    delete (obj as any).teaching_mode;
     const result = validateDiagnosisSchema(obj);
     expect(result.valid).toBe(true);
   });
@@ -287,16 +288,16 @@ describe('validateDiagnosisOutput', () => {
 
   it('includes reader_impact when present', () => {
     const obj = makeValidDiagnosisObj();
-    obj.syndromes[0].reader_impact = '读者会感到困惑';
+    (obj.syndromes[0] as any).reader_impact = '读者会感到困惑';
     const result = validateDiagnosisOutput('text', obj);
-    expect(result.diagnosis!.syndromes[0].reader_impact).toBe('读者会感到困惑');
+    expect((result.diagnosis!.syndromes[0] as any).reader_impact).toBe('读者会感到困惑');
   });
 
   it('handles missing reader_impact as null', () => {
     const obj = makeValidDiagnosisObj();
-    delete obj.syndromes[0].reader_impact;
+    delete (obj.syndromes[0] as any).reader_impact;
     const result = validateDiagnosisOutput('text', obj);
-    expect(result.diagnosis!.syndromes[0].reader_impact).toBeNull();
+    expect((result.diagnosis!.syndromes[0] as any).reader_impact).toBeNull();
   });
 });
 

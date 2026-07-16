@@ -74,8 +74,8 @@ describe('validatePhaseTransition', () => {
     expect(validatePhaseTransition('P4_REVIEW', 'P0_ENGAGE')).toBe(false);
   });
 
-  it('should return false for P4_REVIEW -> P2_PRACTICE_LOOP (regress multiple levels)', () => {
-    expect(validatePhaseTransition('P4_REVIEW', 'P2_PRACTICE_LOOP')).toBe(false);
+  it('should return true for P4_REVIEW -> P2_PRACTICE_LOOP (next training cycle restart)', () => {
+    expect(validatePhaseTransition('P4_REVIEW', 'P2_PRACTICE_LOOP')).toBe(true);
   });
 
   it('should return false for non-TeachingPhase string suggested', () => {

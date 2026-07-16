@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react';
 import { View, Text, StyleSheet, ScrollView, TouchableOpacity, Alert, ActivityIndicator } from 'react-native';
-import { useRoute } from '@react-navigation/native';
+import { useLocalSearchParams } from 'expo-router';
 import {
   getProgressSummary,
   getDiagnosisHistory,
@@ -38,8 +38,7 @@ const SEVERITY_LABELS: Record<Severity, string> = {
 };
 
 export default function ProgressDetailPage() {
-  const route = useRoute();
-  const sessionId = (route.params as { sessionId: string })?.sessionId;
+  const { sessionId } = useLocalSearchParams<{ sessionId: string }>();
 
   const [summary, setSummary] = useState<ProgressSummary | null>(null);
   const [history, setHistory] = useState<DiagnosisRecord[]>([]);

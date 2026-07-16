@@ -3,7 +3,7 @@
  * 参考：dev-docs/artifacts/plans/p1-display-layer-plan.md
  */
 
-import type { Severity, TeachingPhase } from './db';
+import type { Severity } from './db';
 import type { TeachingState } from './profile';
 
 // ========== P1-1 多轮评估面板 ==========
@@ -66,56 +66,3 @@ export interface StudentProfileView {
   recentTrends: EvaluationTrend[];
 }
 
-// ========== P1-3 ~ P1-7 弹窗 Props ==========
-
-/** 通用 Modal Props */
-export interface ModalBaseProps {
-  visible: boolean;
-  onClose: () => void;
-}
-
-/** P1-3 阶段升级祝贺弹窗 */
-export interface PhaseUpgradeModalProps extends ModalBaseProps {
-  fromPhase: TeachingPhase;
-  toPhase: TeachingPhase;
-  onContinue: () => void;
-  onViewProfile?: () => void;
-}
-
-/** P1-4 放弃训练确认弹窗 */
-export interface AbandonPracticeModalProps {
-  visible: boolean;
-  onContinue: () => void;
-  onConfirmSkip: () => void;
-}
-
-/** P1-5 部分认同引导弹窗 */
-export interface PartialAgreementModalProps {
-  visible: boolean;
-  syndromeId: string;
-  syndromeName: string;
-  severity: Severity;
-  onSubmit: (feedback: string, quickOption?: string) => void;
-  onSkip: () => void;
-  onClose: () => void;
-}
-
-/** P1-6 阶段总结弹窗 */
-export interface PhaseSummaryModalProps extends ModalBaseProps {
-  result: 'passed' | 'partial' | 'failed';
-  resolvedSyndromeCount: number;
-  trainingCount: number;
-  trend: EvaluationTrend;
-  syndromeChanges?: SyndromeEvaluationDetail[];
-  onContinueTraining: () => void;
-  onViewProfile: () => void;
-  onBackToChat: () => void;
-}
-
-/** P1-7 诊断失败提示弹窗 */
-export interface DiagnosisFailedModalProps extends ModalBaseProps {
-  failureCount: number;
-  suggestions?: string[];
-  onAddContent: () => void;
-  onContinueChat: () => void;
-}

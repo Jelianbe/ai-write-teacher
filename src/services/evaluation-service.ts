@@ -71,7 +71,6 @@ export async function computeRoundEvaluation(
         (r) => r.syndromes.includes(problem.syndrome_id),
       );
       const syndromeConfirmed = syndromeConfirms.filter((r) => r.action === 'confirmed').length;
-      const syndromeTotal = syndromeConfirms.length || 1;
 
       // 该症候在诊断记录中出现次数
       const syndromeDiagnosisCount = diagnosisRecords.filter(

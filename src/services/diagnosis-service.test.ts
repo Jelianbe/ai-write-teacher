@@ -55,17 +55,18 @@ function makeDiagnosis(overrides: Partial<DiagnosisResult> = {}): Omit<
         syndrome_id: 'P003',
         name: '情绪标签化',
         severity: 'L2' as Severity,
-        evidence: 'test',
-        suggestion: 'test',
+        evidence: ['test'],
+        explanation: '',
       },
     ],
     ...overrides,
-  };
+  } as Omit<DiagnosisResult, 'session_id' | 'message_id'>;
 }
 
 beforeEach(() => {
   jest.clearAllMocks();
   // 默认：无历史诊断
+  // eslint-disable-next-line @typescript-eslint/no-require-imports
   const { getAllDiagnoses } = require('../db/dao/diagnosis-dao');
   getAllDiagnoses.mockResolvedValue([]);
 });
@@ -100,13 +101,13 @@ describe('commitDiagnosisWithHistory', () => {
 
   it('should use provided teaching_mode when present', async () => {
     await commitDiagnosisWithHistory(
-      makeDiagnosis({ teaching_mode: 'directive' }),
+      makeDiagnosis({ teaching_mode: 'direct' }),
       'session-1',
       'msg-1',
     );
 
     const [, record] = (appendTeachingHistory as jest.Mock).mock.calls[0];
-    expect(record.teaching_mode).toBe('directive');
+    expect(record.teaching_mode).toBe('direct');
   });
 
   it('should calculate maxSeverity correctly (single L3)', async () => {
@@ -116,15 +117,15 @@ describe('commitDiagnosisWithHistory', () => {
           syndrome_id: 'P003',
           name: '严重问题',
           severity: 'L3' as Severity,
-          evidence: 'test',
-          suggestion: 'test',
+          evidence: ['test'],
+          explanation: '',
         },
         {
           syndrome_id: 'P004',
           name: '轻微问题',
           severity: 'L1' as Severity,
-          evidence: 'test',
-          suggestion: 'test',
+          evidence: ['test'],
+          explanation: '',
         },
       ],
     });
@@ -142,15 +143,15 @@ describe('commitDiagnosisWithHistory', () => {
           syndrome_id: 'P005',
           name: '中等问题',
           severity: 'L2' as Severity,
-          evidence: 'test',
-          suggestion: 'test',
+          evidence: ['test'],
+          explanation: '',
         },
         {
           syndrome_id: 'P006',
           name: '轻微问题',
           severity: 'L1' as Severity,
-          evidence: 'test',
-          suggestion: 'test',
+          evidence: ['test'],
+          explanation: '',
         },
       ],
     });
@@ -168,15 +169,15 @@ describe('commitDiagnosisWithHistory', () => {
           syndrome_id: 'P003',
           name: '情绪标签化',
           severity: 'L3' as Severity,
-          evidence: 'test',
-          suggestion: 'test',
+          evidence: ['test'],
+          explanation: '',
         },
         {
           syndrome_id: 'P004',
           name: '信息倾泻症',
           severity: 'L2' as Severity,
-          evidence: 'test',
-          suggestion: 'test',
+          evidence: ['test'],
+          explanation: '',
         },
       ],
     });
@@ -237,15 +238,15 @@ describe('commitDiagnosisWithHistory', () => {
           syndrome_id: 'P003',
           name: '情绪标签化',
           severity: 'L2' as Severity,
-          evidence: 'test',
-          suggestion: 'test',
+          evidence: ['test'],
+          explanation: '',
         },
         {
           syndrome_id: 'P005',
           name: '视角漂移',
           severity: 'L1' as Severity,
-          evidence: 'test',
-          suggestion: 'test',
+          evidence: ['test'],
+          explanation: '',
         },
       ],
     });
@@ -263,15 +264,15 @@ describe('commitDiagnosisWithHistory', () => {
           syndrome_id: 'P014',
           name: '结尾乏力症',
           severity: 'L2' as Severity,
-          evidence: 'test evidence',
-          suggestion: 'test',
+          evidence: ['test evidence'],
+          explanation: '',
         },
         {
           syndrome_id: 'P018',
           name: '人设崩塌症',
           severity: 'L3' as Severity,
-          evidence: 'test evidence 2',
-          suggestion: 'test',
+          evidence: ['test evidence 2'],
+          explanation: '',
         },
       ],
     });

@@ -1,0 +1,58 @@
+# Maestro E2E 冒烟测试：页面导航 UI 验证
+# 验证底部 Tab 导航切换正确、每页只显示该页应有的组件
+appId: com.yuesheng.writingcoach
+---
+- launchApp
+- startRecording: page_navigation
+
+# ── 跳过可能的问卷页面 ──
+- runFlow:
+    when:
+      visible: "跳过问卷"
+    commands:
+      - tapOn: "跳过问卷"
+
+# ── 验证在聊天页（首页），显示对话相关组件 ──
+- assertVisible:
+    id: "chat-input"
+    timeout: 10000
+
+# ── 切换到书架 Tab ──
+- tapOn:
+    text: "书架"
+    timeout: 5000
+
+# ── 书架应显示标题和新建按钮，不应显示聊天输入框 ──
+- assertVisible:
+    text: "我的作品"
+    timeout: 5000
+
+- assertNotVisible:
+    id: "chat-input"
+    timeout: 3000
+
+# 验证书架核心元素
+- assertVisible:
+    text: "作品列表"
+    timeout: 3000
+
+# ── 切换到应用 Tab ──
+- tapOn:
+    text: "应用"
+    timeout: 5000
+
+- assertVisible:
+    text: "写作辅助工具箱"
+    timeout: 5000
+
+# ── 切回对话 Tab ──
+- tapOn:
+    text: "对话"
+    timeout: 5000
+
+# 回到聊天页，chat-input 应恢复
+- assertVisible:
+    id: "chat-input"
+    timeout: 5000
+
+- stopRecording: page_navigation

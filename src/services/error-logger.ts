@@ -171,9 +171,9 @@ export function setupGlobalErrorHandlers(): void {
   });
 
   // 处理未处理的Promise rejections
-  // @ts-ignore - RN global handler
+  // @ts-expect-error - RN global handler
   const originalPromiseRejectionTracker = global.__unhandledPromiseRejectionTracker;
-  // @ts-ignore
+  // @ts-expect-error - RN global property
   global.__unhandledPromiseRejectionTracker = (id: string, error: Error) => {
     logError(error?.message ?? 'Unhandled Promise Rejection', {
       category: 'general',

@@ -38,3 +38,6 @@ npm-debug.*
 
 # Trae editor workspace (design assets, not source code)
 yuesheng-traework/
+
+# Downloaded binaries
+maestro*.zip

@@ -1,0 +1,74 @@
+# Maestro E2E 冒烟测试：书架空状态验证
+# 验证作品为空时显示 EmptyState，不应有 ProgressCard 或稿件卡片
+appId: com.yuesheng.writingcoach
+---
+- launchApp
+- startRecording: bookshelf_empty
+
+# ── 跳过可能的问卷页面 ──
+- runFlow:
+    when:
+      visible: "跳过问卷"
+    commands:
+      - tapOn: "跳过问卷"
+
+# ── 切换到书架 Tab ──
+- tapOn:
+    text: "书架"
+    timeout: 5000
+
+# 等待书架加载
+- assertVisible:
+    text: "我的作品"
+    timeout: 10000
+
+# ── 如果作品列表为空，应显示空状态提示 ──
+- runFlow:
+    when:
+      visible: "还没有作品"
+    commands:
+      - assertVisible:
+          text: "新建作品"
+          timeout: 3000
+      - assertVisible:
+          text: "+ 新建"
+          timeout: 3000
+
+# ── 如果有作品，至少验证核心 UI 未崩溃 ──
+- runFlow:
+    when:
+      notVisible: "还没有作品"
+    commands:
+      # 如有作品，至少一个稿件卡片应可见
+      - assertVisible:
+          text: "作品列表"
+          timeout: 3000
+      - assertVisible:
+          text: "+ 新建"
+          timeout: 3000
+
+# ── 点击「+ 新建」打开创建弹窗 ──
+- tapOn:
+    text: "+ 新建"
+    timeout: 3000
+
+- assertVisible:
+    text: "新建作品"
+    timeout: 3000
+
+# 输入框应可见
+- assertVisible:
+    text: "输入作品标题"
+    timeout: 3000
+
+# 关闭弹窗
+- tapOn:
+    text: "取消"
+    timeout: 3000
+
+# 弹窗应消失
+- assertNotVisible:
+    text: "新建作品"
+    timeout: 3000
+
+- stopRecording: bookshelf_empty

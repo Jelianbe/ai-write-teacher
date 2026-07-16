@@ -40,8 +40,8 @@ export function FileUploadModal({ visible, onClose, onUploadComplete }: FileUplo
         return;
       }
 
-      const doc = result.assets[0];
-      if (!doc.uri) {
+      const doc = result.assets?.[0];
+      if (!doc || !doc.uri) {
         throw new Error('文件读取失败');
       }
 

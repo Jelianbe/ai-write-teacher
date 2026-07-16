@@ -173,7 +173,7 @@ const styles = StyleSheet.create({
     padding: 16,
   },
   deleteConfirmOverlay: {
-    ...StyleSheet.absoluteFillObject,
+    ...StyleSheet.absoluteFill,
     backgroundColor: 'rgba(0, 0, 0, 0.5)',
     justifyContent: 'center',
     alignItems: 'center',

@@ -1,7 +1,7 @@
 import { getDb, uuid, nowSec, stringifyJson } from '../index';
 import { getPrimaryReference } from './reference-dao';
 import { updateChapterDiagnosedAt } from './basic-dao';
-import { validatePhaseTransition } from '../../services/phase-validator';
+import { validatePhaseTransition } from '../../utils/phase-transition';
 import type {
   DiagnosisResult,
   DiagnosisRow,

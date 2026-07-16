@@ -303,6 +303,7 @@ export function buildPromptOneShot(input: OneShotInput): {
   systemPrompt: string;
   tokenEstimate: number;
 } {
+  // eslint-disable-next-line @typescript-eslint/no-require-imports
   const { loadL1Skills, autoResolveL2, assembleContent } = require('./skill-lifecycle');
 
   const session = getSession(input.sessionId) ?? createSession(

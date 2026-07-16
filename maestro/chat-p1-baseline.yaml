@@ -1,0 +1,37 @@
+# Maestro E2E 冒烟测试：P1 阶段基础对话 UI 验证
+# 验证 P1_WORLD 阶段聊天页只显示基础组件，TaskPanel/AttitudeBanner 不可见
+appId: com.yuesheng.writingcoach
+---
+- launchApp
+- startRecording: chat_p1_baseline
+
+# 确保进入了聊天页（默认首页）
+- assertVisible:
+    text: "开始新对话"
+    timeout: 10000
+
+# ── 应可见的基础组件 ──
+- assertVisible:
+    id: "chat-input"
+    timeout: 5000
+
+# ── P1 阶段不应出现的组件 ──
+- assertNotVisible:
+    id: "task-panel"
+
+- assertNotVisible:
+    id: "attitude-suggestion-banner"
+
+- assertNotVisible:
+    id: "student-profile-panel"
+
+# ── 发送一条消息来验证完整交互链路 ──
+- tapOn:
+    id: "chat-input"
+- inputText: "你好，老师"
+- pressKey: Enter
+
+# 等待消息出现在列表中
+- assertVisible:
+    text: "你好，老师"
+    timeout: 5000

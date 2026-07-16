@@ -6,11 +6,6 @@
     "orientation": "portrait",
     "icon": "./assets/icon.png",
     "userInterfaceStyle": "light",
-    "splash": {
-      "image": "./assets/splash.png",
-      "resizeMode": "contain",
-      "backgroundColor": "#F9F8FB"
-    },
     "ios": {
       "supportsTablet": false,
       "bundleIdentifier": "com.yuesheng.writingcoach"
@@ -25,12 +20,21 @@
     "plugins": [
       "expo-router",
       [
+        "expo-splash-screen",
+        {
+          "image": "./assets/splash.png",
+          "resizeMode": "contain",
+          "backgroundColor": "#F9F8FB"
+        }
+      ],
+      [
         "expo-secure-store",
         {
           "faceIDPermission": "使用面容ID解锁应用"
         }
       ],
-      "expo-font"
+      "expo-font",
+      "expo-document-picker"
     ],
     "scheme": "yuesheng",
     "web": {

@@ -487,7 +487,7 @@ export default function ChatPage() {
           onLongPressMessage={handleLongPressMessage}
           onConfirmDelete={handleConfirmDelete}
           onCancelDelete={hideDeleteConfirmDialog}
-          flatListRef={flatListRef}
+          flatListRef={flatListRef as React.RefObject<FlatList<Message>>}
           breathAnim={breathAnim}
           activePracticeTask={activePracticeTask}
           diagnosisConfirmationStatus={diagnosisConfirmationStatus}

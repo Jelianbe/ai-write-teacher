@@ -8,13 +8,14 @@
  *   import { SYNDROME_IDS, isValidSyndromeId, SYNDROME_CODE_RE } from '@/config/skill-ids';
  */
 
-// ─── 从 skill-layers 重导出权威 ID 列表 ──────────────────────────
-export {
+// ─── 从 skill-layers 引入 + 重导出权威 ID 列表 ────────────────────
+import {
   SYNDROME_IDS,
   TECHNIQUE_IDS,
   L1_SKILL_IDS,
   L2_SKILL_MAP,
 } from '@/assets/skills/skill-layers';
+export { SYNDROME_IDS, TECHNIQUE_IDS, L1_SKILL_IDS, L2_SKILL_MAP };
 
 export type {
   SyndromeId,
@@ -43,7 +44,7 @@ export type AttitudeActionId = (typeof ATTITUDE_ACTION_IDS)[number];
  */
 const VALID_SYNDROME_SET = new Set(SYNDROME_IDS);
 export function isValidSyndromeId(id: string): boolean {
-  return VALID_SYNDROME_SET.has(id);
+  return VALID_SYNDROME_SET.has(id as any);
 }
 
 /**
@@ -51,7 +52,7 @@ export function isValidSyndromeId(id: string): boolean {
  */
 const VALID_TECHNIQUE_SET = new Set(TECHNIQUE_IDS);
 export function isValidTechniqueId(id: string): boolean {
-  return VALID_TECHNIQUE_SET.has(id);
+  return VALID_TECHNIQUE_SET.has(id as any);
 }
 
 /**
@@ -59,7 +60,7 @@ export function isValidTechniqueId(id: string): boolean {
  */
 const VALID_ACTION_SET = new Set(ATTITUDE_ACTION_IDS);
 export function isValidActionId(id: string): boolean {
-  return VALID_ACTION_SET.has(id);
+  return VALID_ACTION_SET.has(id as any);
 }
 
 // ─── 正则模式（用于 V-03 编号泄漏检测等场景）────────────────────

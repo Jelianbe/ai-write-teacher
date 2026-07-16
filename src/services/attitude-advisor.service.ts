@@ -129,5 +129,7 @@ export function getAttitudeLabel(level: AttitudeLevel): string {
       return '月笙';
     case 'sensei':
       return '老师';
+    default:
+      return '未知';
   }
 }

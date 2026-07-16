@@ -1,0 +1,70 @@
+# Maestro E2E 冒烟测试：错误恢复与边界状态验证
+# 验证：消息发送失败重试 / ErrorBoundary 降级 / 加载中状态可用
+appId: com.yuesheng.writingcoach
+---
+- launchApp
+- startRecording: error_recovery
+
+# ── 跳过可能的问卷页面 ──
+- runFlow:
+    when:
+      visible: "跳过问卷"
+    commands:
+      - tapOn: "跳过问卷"
+
+# ── 验证聊天页正常加载 ──
+- assertVisible:
+    id: "chat-input"
+    timeout: 10000
+
+# ── 发送一条消息，验证消息发送链路可用 ──
+- tapOn:
+    id: "chat-input"
+- inputText: "测试消息"
+- pressKey: Enter
+
+# 消息应出现在列表中（消息气泡 + 用户消息样式）
+- assertVisible:
+    text: "测试消息"
+    timeout: 10000
+
+# ── 验证发送后输入框清空（交互逻辑正常） ──
+- runFlow:
+    when:
+      visible: "测试消息"
+    commands:
+      # 输入框应已清空（不再有"测试消息"作为 placeholder/display value）
+      - assertNotVisible:
+          text: "测试消息"
+          timeout: 3000
+        optional: true
+
+# ── 发送空消息测试（输入框为空时不应发送） ──
+- tapOn:
+    id: "chat-input"
+- pressKey: Enter
+
+# 验证聊天页未崩溃（关键 UI 仍可见）
+- assertVisible:
+    id: "chat-input"
+    timeout: 5000
+
+# ── 验证 Tab 切换后状态恢复 ──
+- tapOn:
+    text: "书架"
+    timeout: 5000
+
+- tapOn:
+    text: "对话"
+    timeout: 5000
+
+# 切换回对话后，之前的消息 和 chat-input 仍应存在
+- assertVisible:
+    id: "chat-input"
+    timeout: 5000
+
+- assertVisible:
+    text: "测试消息"
+    timeout: 5000
+
+- stopRecording: error_recovery

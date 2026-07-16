@@ -139,6 +139,5 @@ export const useModalStore = create<ModalState & ModalActions>((set, get) => ({
       attitudeSuggestion: null,
       dismissedPhaseUpgrades: [],
     });
-    });
   },
 }));

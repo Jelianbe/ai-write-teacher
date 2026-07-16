@@ -1,14 +1,101 @@
 {
   "root": true,
   "parser": "@typescript-eslint/parser",
-  "plugins": ["@typescript-eslint"],
-  "extends": ["eslint:recommended", "plugin:@typescript-eslint/recommended", "prettier"],
+  "plugins": ["@typescript-eslint", "boundaries"],
+  "extends": [
+    "eslint:recommended",
+    "plugin:@typescript-eslint/recommended",
+    "plugin:boundaries/recommended",
+    "prettier"
+  ],
+  "settings": {
+    "boundaries/elements": [
+      { "type": "tests", "pattern": "src/**/__tests__/**/*", "partialMatch": false, "capture": ["tests"] },
+      { "type": "pages", "pattern": "src/app/**", "partialMatch": false, "capture": ["pages"] },
+      { "type": "chat", "pattern": "src/components/chat/**", "partialMatch": false, "capture": ["components", "chat"] },
+      { "type": "diagnosis", "pattern": "src/components/diagnosis/**", "partialMatch": false, "capture": ["components", "diagnosis"] },
+      { "type": "profile", "pattern": "src/components/profile/**", "partialMatch": false, "capture": ["components", "profile"] },
+      { "type": "reference", "pattern": "src/components/reference/**", "partialMatch": false, "capture": ["components", "reference"] },
+      { "type": "modals", "pattern": "src/components/modals/**", "partialMatch": false, "capture": ["components", "modals"] },
+      { "type": "shared", "pattern": "src/components/shared/**", "partialMatch": false, "capture": ["components", "shared"] },
+      { "type": "common", "pattern": "src/components/common/**", "partialMatch": false, "capture": ["components", "common"] },
+      { "type": "dev", "pattern": "src/components/dev/**", "partialMatch": false, "capture": ["components", "dev"] },
+      { "type": "services", "pattern": "src/services/**", "partialMatch": false, "capture": ["services"] },
+      { "type": "store", "pattern": "src/store/**", "partialMatch": false, "capture": ["store"] },
+      { "type": "hooks", "pattern": "src/hooks/**", "partialMatch": false, "capture": ["hooks"] },
+      { "type": "db", "pattern": "src/db/**", "partialMatch": false, "capture": ["db"] },
+      { "type": "types", "pattern": "src/types/**", "partialMatch": false, "capture": ["types"] },
+      { "type": "utils", "pattern": "src/utils/**", "partialMatch": false, "capture": ["utils"] },
+      { "type": "config", "pattern": "src/config/**", "partialMatch": false, "capture": ["config"] },
+      { "type": "assets", "pattern": "src/assets/**", "partialMatch": false, "capture": ["assets"] }
+    ]
+  },
+  "overrides": [
+    {
+      "files": ["scripts/**/*"],
+      "rules": {
+        "no-console": "off",
+        "@typescript-eslint/no-explicit-any": "off",
+        "@typescript-eslint/no-unused-vars": "off",
+        "@typescript-eslint/no-require-imports": "off",
+        "prefer-const": "off",
+        "no-control-regex": "off"
+      }
+    },
+    {
+      "files": ["*.js", "*.ts", "*.d.ts", "metro.config.js"],
+      "rules": {
+        "boundaries/no-unknown-files": "off",
+        "@typescript-eslint/no-require-imports": "off"
+      }
+    },
+    {
+      "files": ["src/**/__tests__/**/*", "src/**/*.test.ts", "src/**/*.test.tsx"],
+      "rules": {
+        "@typescript-eslint/no-explicit-any": "off"
+      }
+    },
+    {
+      "files": ["src/config/skill-ids.ts"],
+      "rules": {
+        "@typescript-eslint/no-explicit-any": "off"
+      }
+    }
+  ],
   "rules": {
     "@typescript-eslint/no-explicit-any": "warn",
     "@typescript-eslint/no-unused-vars": ["error", { "argsIgnorePattern": "^_" }],
     "@typescript-eslint/explicit-function-return-type": "off",
     "@typescript-eslint/explicit-module-boundary-types": "off",
-    "no-console": ["warn", { "allow": ["warn", "error"] }]
+    "no-console": ["warn", { "allow": ["warn", "error", "log"] }],
+    "boundaries/dependencies": [
+      "error",
+      {
+        "default": "disallow",
+        "policies": [
+          { "from": "pages", "allow": ["chat", "diagnosis", "profile", "reference", "modals", "shared", "common", "dev", "services", "store", "hooks", "db", "types", "utils", "config", "assets"] },
+          { "from": "chat", "allow": ["shared", "common", "store", "hooks", "types", "utils", "config", "services", "assets"] },
+          { "from": "diagnosis", "allow": ["shared", "common", "store", "hooks", "types", "utils", "config", "services", "assets"] },
+          { "from": "profile", "allow": ["shared", "common", "store", "hooks", "types", "utils", "config", "services", "assets"] },
+          { "from": "reference", "allow": ["shared", "common", "store", "hooks", "types", "utils", "config", "services", "assets"] },
+          { "from": "modals", "allow": ["shared", "common", "store", "hooks", "types", "utils", "config", "services", "assets"] },
+          { "from": "shared", "allow": ["types", "utils"] },
+          { "from": "common", "allow": ["types", "utils"] },
+          { "from": "dev", "allow": ["shared", "common", "store", "hooks", "services", "db", "types", "utils", "config", "assets"] },
+          { "from": "services", "allow": ["db", "store", "types", "utils", "config", "hooks", "assets", "services"] },
+          { "from": "store", "allow": ["services", "db", "types", "utils", "config", "store", "hooks"] },
+          { "from": "hooks", "allow": ["services", "store", "db", "types", "utils", "config", "hooks"] },
+          { "from": "db", "allow": ["types", "utils", "config", "db"] },
+          { "from": "types", "allow": ["types"] },
+          { "from": "utils", "allow": ["types", "utils"] },
+          { "from": "config", "allow": ["types", "utils", "assets"] },
+          { "from": "assets", "allow": ["types", "assets"] },
+          { "from": "tests", "allow": ["pages", "chat", "diagnosis", "profile", "reference", "modals", "shared", "common", "dev", "services", "store", "hooks", "db", "types", "utils", "config", "assets"] }
+        ]
+      }
+    ],
+    "boundaries/no-unknown-dependencies": "off",
+    "boundaries/no-unknown-files": "error"
   },
   "env": {
     "browser": true,
