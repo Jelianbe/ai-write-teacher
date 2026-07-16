@@ -278,7 +278,7 @@ export default function ManuscriptDetailPage() {
                         <Text style={styles.chapterIndexText}>{index + 1}</Text>
                       </View>
                       <View style={styles.chapterContent}>
-                        <Text style={styles.chapterTitle}>{chapter.title}</Text>
+                        <Text style={styles.chapterTitle} numberOfLines={1}>{chapter.title}</Text>
                         <View style={styles.chapterMetaRow}>
                           <Text style={styles.chapterMeta}>
                             {chapter.word_count.toLocaleString()} 字

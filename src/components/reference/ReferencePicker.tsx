@@ -171,7 +171,7 @@ export function ReferencePicker({ visible, onClose, onSelect }: ReferencePickerP
                                 style={styles.chapterRow}
                                 onPress={() => handleSelectChapter(m, ch)}
                               >
-                                <Text style={styles.chapterTitle}>{ch.title}</Text>
+                                <Text style={styles.chapterTitle} numberOfLines={1}>{ch.title}</Text>
                                 <Text style={styles.chapterWords}>{ch.word_count} 字</Text>
                               </TouchableOpacity>
                             ));

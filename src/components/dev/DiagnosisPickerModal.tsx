@@ -116,7 +116,7 @@ export default function DiagnosisPickerModal({ visible, onClose }: DiagnosisPick
                             onPress={() => handleStartDiagnosis(m.id, ch)}
                           >
                             <View style={styles.modalChapterInfo}>
-                              <Text style={styles.modalChapterTitle}>{ch.title}</Text>
+                              <Text style={styles.modalChapterTitle} numberOfLines={1}>{ch.title}</Text>
                               <Text style={styles.modalChapterWords}>{ch.word_count} 字</Text>
                             </View>
                             <Text style={styles.modalChapterArrow}>›</Text>

@@ -101,7 +101,7 @@ export function ImportChapterList({
                 {isSelected && <Text style={styles.checkIcon}>✓</Text>}
               </View>
               <View style={styles.chapterInfo}>
-                <Text style={[styles.chapterTitle, isExists && styles.chapterTitleDisabled]}>
+                <Text style={[styles.chapterTitle, isExists && styles.chapterTitleDisabled]} numberOfLines={1}>
                   {chapter.title}
                 </Text>
                 <View style={styles.chapterMeta}>

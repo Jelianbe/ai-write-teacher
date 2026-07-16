@@ -124,7 +124,7 @@ export default function ImportConfirmPage() {
                 {selectedIds.has(chapter.id) && <Text style={styles.checkmark}>✓</Text>}
               </View>
               <View style={styles.chapterInfo}>
-                <Text style={[styles.chapterTitle, chapter.disabled && styles.chapterTitleDisabled]}>
+                <Text style={[styles.chapterTitle, chapter.disabled && styles.chapterTitleDisabled]} numberOfLines={1}>
                   {chapter.title}
                 </Text>
                 <Text style={styles.chapterWords}>{chapter.wordCount.toLocaleString()}字</Text>
