@@ -188,13 +188,32 @@ export default function ChapterEditorPage() {
     setShowDiagnosisPanel(true);
   };
 
-  const handleApplyRewrite = (_item: DiagnosisItem) => {
+  const handleApplyRewrite = (item: DiagnosisItem) => {
     setShowDiagnosisPanel(false);
-    Alert.alert('提示', '改写已应用（API接入后生效）');
+
+    if (item.originalText && item.rewrittenText) {
+      // 在正文中查找原文并替换为改写文
+      const idx = content.indexOf(item.originalText);
+      if (idx !== -1) {
+        const newContent = content.slice(0, idx) + item.rewrittenText + content.slice(idx + item.originalText.length);
+        setContent(newContent);
+        scheduleSave(newContent);
+        return;
+      }
+    }
+
+    if (item.rewrittenText) {
+      // 未找到原文匹配，则追加改写建议到内容末尾作为参考
+      const appendix = `\n\n【改写参考】${item.rewrittenText}`;
+      const newContent = content + appendix;
+      setContent(newContent);
+      scheduleSave(newContent);
+    }
   };
 
   const handleIgnoreDiagnosis = (_item: DiagnosisItem) => {
     setShowDiagnosisPanel(false);
+    // 忽略操作只关闭面板，不在正文中做任何修改
   };
 
   const hasDiagnosisResult = diagnosisCounts.L1 + diagnosisCounts.L2 + diagnosisCounts.L3 > 0;
