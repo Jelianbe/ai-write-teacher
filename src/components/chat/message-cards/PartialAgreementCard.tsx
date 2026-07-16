@@ -43,13 +43,18 @@ export function PartialAgreementCard({
   };
 
   return (
-    <View style={styles.card}>
+    <View style={[styles.card, { borderLeftColor: colors.severity[severity], borderLeftWidth: 4 }]}>
       <View style={styles.header}>
         <Text style={styles.title}>请补充不符合的地方</Text>
+        <View style={[styles.severityTag, { backgroundColor: colors.severityBg[severity] }]}>
+          <Text style={[styles.severityTagText, { color: colors.severity[severity] }]}>
+            {severity}
+          </Text>
+        </View>
       </View>
 
       <Text style={styles.syndromeName}>
-        症候：{syndromeName} ({severity})
+        {syndromeName}
       </Text>
 
       <Text style={styles.message}>
@@ -114,14 +119,14 @@ export function PartialAgreementCard({
 
 const styles = StyleSheet.create({
   card: {
-    backgroundColor: '#ffffff',
-    borderRadius: 16,
-    padding: 20,
-    marginHorizontal: 16,
-    marginVertical: 8,
-    gap: 14,
+    backgroundColor: colors.bgApp,
+    borderRadius: radius.xl2,
+    padding: spacing.lg2,
+    marginHorizontal: spacing.lg,
+    marginVertical: spacing.md,
+    gap: spacing.lg,
     borderWidth: 1,
-    borderColor: '#e5e7eb',
+    borderColor: colors.divider,
     shadowColor: '#000',
     shadowOffset: { width: 0, height: 2 },
     shadowOpacity: 0.05,
@@ -134,92 +139,101 @@ const styles = StyleSheet.create({
     alignItems: 'center',
   },
   title: {
-    fontSize: 18,
+    fontSize: typography.xl.fontSize,
     fontWeight: '700',
-    color: '#1f2937',
+    color: colors.textPrimary,
+  },
+  severityTag: {
+    paddingHorizontal: spacing.md,
+    paddingVertical: spacing.sm,
+    borderRadius: radius.sm,
+  },
+  severityTagText: {
+    fontSize: typography.sm.fontSize,
+    fontWeight: '600',
   },
   syndromeName: {
-    fontSize: 14,
+    fontSize: typography.base.fontSize,
     fontWeight: '600',
     color: colors.brand,
     backgroundColor: colors.brandSoft,
-    paddingHorizontal: 12,
-    paddingVertical: 8,
-    borderRadius: 8,
+    paddingHorizontal: spacing.base,
+    paddingVertical: spacing.md,
+    borderRadius: radius.base,
     alignSelf: 'flex-start',
   },
   message: {
-    fontSize: 14,
-    color: '#6b7280',
+    fontSize: typography.base.fontSize,
+    color: colors.textTertiary,
     lineHeight: 20,
   },
   input: {
-    backgroundColor: '#f9fafb',
+    backgroundColor: colors.bgSubtle,
     borderWidth: 1,
-    borderColor: '#e5e7eb',
-    borderRadius: 10,
-    padding: 12,
-    fontSize: 14,
-    color: '#1f2937',
+    borderColor: colors.divider,
+    borderRadius: radius.xl,
+    padding: spacing.base,
+    fontSize: typography.base.fontSize,
+    color: colors.textPrimary,
     minHeight: 80,
   },
   quickOptions: {
-    gap: 8,
+    gap: spacing.md,
   },
   quickOptionsTitle: {
-    fontSize: 12,
+    fontSize: typography.sm.fontSize,
     fontWeight: '600',
-    color: '#6b7280',
+    color: colors.textTertiary,
   },
   quickOptionsList: {
-    gap: 8,
+    gap: spacing.md,
     flexDirection: 'row',
   },
   quickOptionButton: {
-    backgroundColor: '#f3f4f6',
-    paddingHorizontal: 12,
-    paddingVertical: 8,
-    borderRadius: 8,
+    backgroundColor: colors.bgSubtle,
+    paddingHorizontal: spacing.base,
+    paddingVertical: spacing.md,
+    borderRadius: radius.base,
     borderWidth: 1,
-    borderColor: '#e5e7eb',
+    borderColor: colors.divider,
   },
   quickOptionText: {
-    fontSize: 13,
-    color: '#4b5563',
+    fontSize: typography.md.fontSize,
+    color: colors.textSecondary,
     fontWeight: '500',
   },
   buttonRow: {
     flexDirection: 'row',
-    gap: 12,
-    marginTop: 4,
+    gap: spacing.base,
+    marginTop: spacing.sm,
   },
   skipButton: {
     flex: 1,
-    backgroundColor: '#ffffff',
+    backgroundColor: colors.bgApp,
     borderWidth: 1,
-    borderColor: '#d1d5db',
-    borderRadius: 10,
-    paddingVertical: 14,
+    borderColor: colors.bgMuted,
+    borderRadius: radius.xl,
+    paddingVertical: spacing.lg,
     alignItems: 'center',
   },
   skipButtonText: {
-    fontSize: 15,
+    fontSize: typography.base.fontSize,
     fontWeight: '600',
-    color: '#6b7280',
+    color: colors.textTertiary,
   },
   submitButton: {
     flex: 1,
     backgroundColor: colors.brand,
-    borderRadius: 10,
-    paddingVertical: 14,
+    borderRadius: radius.xl,
+    paddingVertical: spacing.lg,
     alignItems: 'center',
   },
   submitButtonDisabled: {
-    backgroundColor: '#d1d5db',
+    backgroundColor: colors.bgMuted,
   },
   submitButtonText: {
-    fontSize: 15,
+    fontSize: typography.base.fontSize,
     fontWeight: '600',
-    color: '#ffffff',
+    color: colors.textOnBrand,
   },
 });

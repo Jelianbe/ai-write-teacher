@@ -5,12 +5,33 @@ import {
   TouchableOpacity,
   StyleSheet,
   ScrollView,
+  Alert,
 } from 'react-native';
 import { useRouter } from 'expo-router';
+import { GrowthOverviewCard } from '@/components/profile/GrowthOverviewCard';
 import DbTestPanel from '@/components/dev/DbTestPanel';
 import ApiConfigPanel from '@/components/dev/ApiConfigPanel';
 import DevToolPanel from '@/components/dev/DevToolPanel';
 import DiagnosisPickerModal from '@/components/dev/DiagnosisPickerModal';
+import { colors, spacing, radius, typography, shadows } from '@/config/theme';
+
+interface ToolItem {
+  id: string;
+  name: string;
+  icon: string;
+  iconBg: string;
+  locked?: boolean;
+  lockLabel?: string;
+}
+
+const AVAILABLE_TOOLS: ToolItem[] = [
+  { id: 'diagnosis', name: '写作诊断', icon: '🔍', iconBg: '#D2CCFF' },
+  { id: 'continue', name: '智能续写', icon: '✨', iconBg: '#CCE6FF' },
+  { id: 'outline', name: '大纲规划', icon: '📋', iconBg: '#E5EAFF' },
+  { id: 'training', name: '训练营', icon: '🎓', iconBg: '#E5E5E5', locked: true, lockLabel: 'P1' },
+  { id: 'map', name: '能力图谱', icon: '📊', iconBg: '#E5E5E5', locked: true, lockLabel: 'P1' },
+  { id: 'review', name: '复盘', icon: '🔄', iconBg: '#E5E5E5', locked: true, lockLabel: 'P1' },
+];
 
 export default function AppsPage() {
   const router = useRouter();
@@ -21,80 +42,64 @@ export default function AppsPage() {
     setShowDiagnosisPicker(true);
   };
 
+  const handleToolPress = (tool: ToolItem) => {
+    if (tool.locked) {
+      Alert.alert('功能锁定', `「${tool.name}」需要 ${tool.lockLabel} 等级解锁`);
+      return;
+    }
+    if (tool.id === 'diagnosis') {
+      setShowDiagnosisPicker(true);
+    } else {
+      Alert.alert('提示', `${tool.name} 即将上线`);
+    }
+  };
+
+  const growthStats = {
+    totalWords: '12.8万',
+    diagnosisCount: 23,
+    resolvedCount: 14,
+  };
+
   return (
     <ScrollView contentContainerStyle={styles.container} keyboardShouldPersistTaps="handled">
+      {/* 成长概览卡片 */}
+      <GrowthOverviewCard stats={growthStats} />
+
       <View style={styles.header}>
         <Text style={styles.title}>应用</Text>
         <Text style={styles.subtitle}>写作辅助工具箱</Text>
       </View>
 
-      {/* 工具箱入口 */}
+      {/* 工具箱网格 */}
       <View style={styles.toolboxSection}>
-        <Text style={styles.sectionTitle}>写作工具</Text>
-        
-        <TouchableOpacity style={styles.toolCard} onPress={handleOpenDiagnosisPicker}>
-          <View style={styles.toolIcon}>
-            <Text style={styles.toolIconText}>🔍</Text>
-          </View>
-          <View style={styles.toolInfo}>
-            <Text style={styles.toolName}>写作诊断</Text>
-            <Text style={styles.toolDesc}>选择章节，AI 分析写作问题</Text>
-          </View>
-          <Text style={styles.toolArrow}>›</Text>
-        </TouchableOpacity>
-
-        <TouchableOpacity style={[styles.toolCard, styles.toolCardDisabled]}>
-          <View style={styles.toolIcon}>
-            <Text style={styles.toolIconText}>✨</Text>
-          </View>
-          <View style={styles.toolInfo}>
-            <Text style={styles.toolName}>智能续写</Text>
-            <Text style={styles.toolDesc}>AI 帮你延续故事（即将上线）</Text>
-          </View>
-          <Text style={styles.toolBadge}>开发中</Text>
-        </TouchableOpacity>
-
-        <TouchableOpacity style={[styles.toolCard, styles.toolCardDisabled]}>
-          <View style={styles.toolIcon}>
-            <Text style={styles.toolIconText}>📋</Text>
-          </View>
-          <View style={styles.toolInfo}>
-            <Text style={styles.toolName}>大纲规划</Text>
-            <Text style={styles.toolDesc}>AI 协助梳理故事结构（即将上线）</Text>
-          </View>
-          <Text style={styles.toolBadge}>开发中</Text>
-        </TouchableOpacity>
-
-        <TouchableOpacity style={[styles.toolCard, styles.toolCardDisabled]}>
-          <View style={styles.toolIcon}>
-            <Text style={styles.toolIconText}>🎭</Text>
-          </View>
-          <View style={styles.toolInfo}>
-            <Text style={styles.toolName}>角色卡生成</Text>
-            <Text style={styles.toolDesc}>AI 帮你完善角色设定（即将上线）</Text>
-          </View>
-          <Text style={styles.toolBadge}>开发中</Text>
-        </TouchableOpacity>
-      </View>
-
-      {/* 快捷入口 */}
-      <View style={styles.quickSection}>
-        <Text style={styles.sectionTitle}>快捷入口</Text>
-        
-        <TouchableOpacity style={styles.quickCard} onPress={() => router.push('/bookshelf')}>
-          <Text style={styles.quickIcon}>📚</Text>
-          <Text style={styles.quickName}>书架</Text>
-        </TouchableOpacity>
-
-        <TouchableOpacity style={styles.quickCard} onPress={() => router.push('/')}>
-          <Text style={styles.quickIcon}>💬</Text>
-          <Text style={styles.quickName}>对话</Text>
-        </TouchableOpacity>
+        <Text style={styles.sectionTitle}>工具箱</Text>
+        <View style={styles.toolGrid}>
+          {AVAILABLE_TOOLS.map((tool) => (
+            <TouchableOpacity
+              key={tool.id}
+              style={[styles.toolGridItem, tool.locked && styles.toolGridItemLocked]}
+              onPress={() => handleToolPress(tool)}
+              activeOpacity={0.7}
+            >
+              <View style={[styles.toolGridIcon, { backgroundColor: tool.iconBg }]}>
+                <Text style={styles.toolGridIconText}>{tool.icon}</Text>
+              </View>
+              <Text style={[styles.toolGridName, tool.locked && styles.toolGridNameLocked]}>
+                {tool.name}
+              </Text>
+              {tool.locked && (
+                <View style={styles.lockTag}>
+                  <Text style={styles.lockTagText}>{tool.lockLabel}</Text>
+                </View>
+              )}
+            </TouchableOpacity>
+          ))}
+        </View>
       </View>
 
       {/* 开发者区域（可折叠） */}
-      <TouchableOpacity 
-        style={styles.devToggle} 
+      <TouchableOpacity
+        style={styles.devToggle}
         onPress={() => setShowDevPanel(!showDevPanel)}
       >
         <Text style={styles.devToggleText}>
@@ -121,121 +126,98 @@ export default function AppsPage() {
 
 const styles = StyleSheet.create({
   container: {
-    padding: 16,
+    padding: spacing.lg,
     paddingBottom: 120,
-    backgroundColor: '#f9f8fb',
+    backgroundColor: colors.bgApp,
   },
   header: {
-    marginBottom: 20,
+    marginBottom: spacing.xl - spacing.sm,
   },
   title: {
-    fontSize: 28,
-    fontWeight: '700',
-    color: '#1f2937',
-    marginBottom: 4,
+    fontSize: typography.title.fontSize,
+    lineHeight: typography.title.lineHeight,
+    fontWeight: typography.title.fontWeight,
+    color: colors.textPrimary,
+    marginBottom: spacing.sm,
   },
   subtitle: {
-    fontSize: 16,
-    color: '#6b7280',
+    fontSize: typography.lg.fontSize,
+    color: colors.textTertiary,
   },
   sectionTitle: {
-    fontSize: 16,
-    fontWeight: '600',
-    color: '#374151',
-    marginBottom: 12,
+    fontSize: typography.headingSm.fontSize,
+    lineHeight: typography.headingSm.lineHeight,
+    fontWeight: typography.headingSm.fontWeight,
+    color: colors.textSecondary,
+    marginBottom: spacing.base,
   },
   toolboxSection: {
-    marginBottom: 20,
+    marginBottom: spacing.xl,
   },
-  toolCard: {
-    backgroundColor: '#ffffff',
-    borderRadius: 12,
-    padding: 16,
-    marginBottom: 12,
+  toolGrid: {
     flexDirection: 'row',
+    flexWrap: 'wrap',
+    gap: spacing.base,
+  },
+  toolGridItem: {
+    width: '30%',
+    flexGrow: 1,
+    backgroundColor: colors.bgSubtle,
+    borderRadius: radius.xl2,
+    paddingVertical: spacing.lg,
+    paddingHorizontal: spacing.md,
     alignItems: 'center',
-    shadowColor: '#000',
-    shadowOffset: { width: 0, height: 1 },
-    shadowOpacity: 0.05,
-    shadowRadius: 4,
+    justifyContent: 'center',
+    gap: spacing.md,
+    borderWidth: 1,
+    borderColor: colors.divider,
+    minWidth: 90,
   },
-  toolCardDisabled: {
-    opacity: 0.6,
+  toolGridItemLocked: {
+    opacity: 0.62,
   },
-  toolIcon: {
-    width: 44,
-    height: 44,
-    borderRadius: 10,
-    backgroundColor: '#eef2ff',
+  toolGridIcon: {
+    width: spacing.xxl + spacing.md,
+    height: spacing.xxl + spacing.md,
+    borderRadius: radius.xl,
     alignItems: 'center',
     justifyContent: 'center',
   },
-  toolIconText: {
+  toolGridIconText: {
     fontSize: 20,
   },
-  toolInfo: {
-    flex: 1,
-    marginLeft: 12,
-  },
-  toolName: {
-    fontSize: 15,
+  toolGridName: {
+    fontSize: typography.base.fontSize,
     fontWeight: '600',
-    color: '#1f2937',
-    marginBottom: 2,
+    color: colors.textPrimary,
   },
-  toolDesc: {
-    fontSize: 13,
-    color: '#6b7280',
+  toolGridNameLocked: {
+    color: colors.textDisabled,
   },
-  toolArrow: {
-    fontSize: 20,
-    color: '#9ca3af',
+  lockTag: {
+    backgroundColor: colors.bgMuted,
+    paddingHorizontal: spacing.md,
+    paddingVertical: spacing.xs,
+    borderRadius: radius.md,
   },
-  toolBadge: {
-    fontSize: 12,
-    color: '#6b7280',
-    backgroundColor: '#f3f4f6',
-    paddingHorizontal: 8,
-    paddingVertical: 4,
-    borderRadius: 6,
-  },
-  quickSection: {
-    marginBottom: 20,
-  },
-  quickCard: {
-    backgroundColor: '#ffffff',
-    borderRadius: 12,
-    padding: 14,
-    marginRight: 12,
-    width: 100,
-    alignItems: 'center',
-    shadowColor: '#000',
-    shadowOffset: { width: 0, height: 1 },
-    shadowOpacity: 0.05,
-    shadowRadius: 4,
-  },
-  quickIcon: {
-    fontSize: 24,
-    marginBottom: 6,
-  },
-  quickName: {
-    fontSize: 14,
+  lockTagText: {
+    fontSize: typography.sm.fontSize,
+    color: colors.textTertiary,
     fontWeight: '500',
-    color: '#374151',
   },
   devToggle: {
-    backgroundColor: '#f3f4f6',
-    borderRadius: 8,
-    paddingVertical: 10,
-    paddingHorizontal: 14,
-    marginBottom: 12,
+    backgroundColor: colors.bgSubtle,
+    borderRadius: radius.base,
+    paddingVertical: spacing.md2,
+    paddingHorizontal: spacing.md + spacing.sm2,
+    marginBottom: spacing.base,
   },
   devToggleText: {
-    fontSize: 14,
-    color: '#6b7280',
+    fontSize: typography.base.fontSize,
+    color: colors.textTertiary,
     fontWeight: '500',
   },
   devPanel: {
-    marginBottom: 20,
+    marginBottom: spacing.xl - spacing.sm,
   },
 });

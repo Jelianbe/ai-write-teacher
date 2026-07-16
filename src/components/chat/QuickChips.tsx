@@ -1,0 +1,64 @@
+import { View, Text, TouchableOpacity, ScrollView, StyleSheet } from 'react-native';
+import { colors, spacing, radius, typography } from '@/config/theme';
+
+interface QuickChip {
+  id: string;
+  label: string;
+  prompt: string;
+}
+
+const DEFAULT_CHIPS: QuickChip[] = [
+  { id: 'rhythm', label: '诊断节奏问题', prompt: '请帮我诊断本章的节奏问题' },
+  { id: 'dialogue', label: '优化对话描写', prompt: '请分析对话描写的优劣' },
+  { id: 'logic', label: '检查逻辑漏洞', prompt: '请检查叙事逻辑是否有漏洞' },
+];
+
+interface QuickChipsProps {
+  chips?: QuickChip[];
+  onSelect: (chip: QuickChip) => void;
+}
+
+export function QuickChips({ chips = DEFAULT_CHIPS, onSelect }: QuickChipsProps) {
+  return (
+    <ScrollView
+      horizontal
+      showsHorizontalScrollIndicator={false}
+      contentContainerStyle={styles.container}
+    >
+      {chips.map((chip) => (
+        <TouchableOpacity
+          key={chip.id}
+          style={styles.chip}
+          onPress={() => onSelect(chip)}
+          activeOpacity={0.7}
+        >
+          <Text style={styles.chipLabel}>{chip.label}</Text>
+        </TouchableOpacity>
+      ))}
+    </ScrollView>
+  );
+}
+
+const styles = StyleSheet.create({
+  container: {
+    flexDirection: 'row',
+    paddingHorizontal: spacing.lg,
+    paddingVertical: spacing.md,
+    gap: spacing.md,
+  },
+  chip: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    backgroundColor: colors.brandSoft,
+    borderRadius: radius.xl,
+    paddingHorizontal: spacing.lg,
+    paddingVertical: spacing.md,
+    borderWidth: 1,
+    borderColor: colors.brand,
+  },
+  chipLabel: {
+    fontSize: typography.md.fontSize,
+    color: colors.brand,
+    fontWeight: '500',
+  },
+});

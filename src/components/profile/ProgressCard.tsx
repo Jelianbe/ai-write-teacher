@@ -1,6 +1,7 @@
 import { View, Text, StyleSheet, TouchableOpacity } from 'react-native';
 import type { ProgressSummary } from '@/services/progress-service';
 import type { TeachingPhase } from '@/types/db';
+import { colors, spacing, radius, typography, shadows } from '@/config/theme';
 
 interface ProgressCardProps {
   summary: ProgressSummary;
@@ -15,14 +16,6 @@ const PHASE_LABELS: Record<TeachingPhase, string> = {
   P4_REVIEW: '复盘阶段',
 };
 
-const PHASE_COLORS: Record<TeachingPhase, string> = {
-  P0_ENGAGE: '#3b82f6',
-  P1_WORLD: '#f59e0b',
-  P2_PRACTICE_LOOP: '#22c55e',
-  P3_TRAINING: '#8b5cf6',
-  P4_REVIEW: '#ec4899',
-};
-
 export function ProgressCard({ summary, onPress }: ProgressCardProps) {
   const progress = summary.totalProblems > 0
     ? (summary.resolvedProblems / summary.totalProblems) * 100
@@ -32,8 +25,8 @@ export function ProgressCard({ summary, onPress }: ProgressCardProps) {
     <TouchableOpacity style={styles.card} onPress={onPress}>
       <View style={styles.header}>
         <Text style={styles.title}>学习进度</Text>
-        <View style={[styles.phaseBadge, { backgroundColor: `${PHASE_COLORS[summary.currentPhase]}15` }]}>
-          <Text style={[styles.phaseText, { color: PHASE_COLORS[summary.currentPhase] }]}>
+        <View style={[styles.phaseBadge, { backgroundColor: colors.brandSoft }]}>
+          <Text style={[styles.phaseText, { color: colors.phase[summary.currentPhase] }]}>
             {PHASE_LABELS[summary.currentPhase]}
           </Text>
         </View>
@@ -46,7 +39,7 @@ export function ProgressCard({ summary, onPress }: ProgressCardProps) {
         </View>
         <View style={styles.progressBarContainer}>
           <View
-            style={[styles.progressBar, { width: `${progress}%`, backgroundColor: PHASE_COLORS[summary.currentPhase] }]}
+            style={[styles.progressBar, { width: `${progress}%`, backgroundColor: colors.phase[summary.currentPhase] }]}
           />
         </View>
       </View>
@@ -78,92 +71,88 @@ export function ProgressCard({ summary, onPress }: ProgressCardProps) {
 
 const styles = StyleSheet.create({
   card: {
-    backgroundColor: '#ffffff',
-    borderRadius: 16,
-    padding: 16,
-    marginBottom: 16,
-    shadowColor: '#000',
-    shadowOffset: { width: 0, height: 2 },
-    shadowOpacity: 0.05,
-    shadowRadius: 4,
+    backgroundColor: colors.bgCard,
+    borderRadius: radius.xl2,
+    padding: spacing.lg,
+    marginBottom: spacing.lg,
+    ...shadows.card,
   },
   header: {
     flexDirection: 'row',
     justifyContent: 'space-between',
     alignItems: 'center',
-    marginBottom: 16,
+    marginBottom: spacing.lg,
   },
   title: {
-    fontSize: 16,
-    fontWeight: '600',
-    color: '#1f2937',
+    fontSize: typography.headingSm.fontSize,
+    lineHeight: typography.headingSm.lineHeight,
+    fontWeight: typography.headingSm.fontWeight,
+    color: colors.textPrimary,
   },
   phaseBadge: {
-    paddingHorizontal: 10,
-    paddingVertical: 4,
-    borderRadius: 12,
+    paddingHorizontal: spacing.md2,
+    paddingVertical: spacing.sm,
+    borderRadius: radius.lg,
   },
   phaseText: {
-    fontSize: 12,
+    fontSize: typography.md.fontSize,
     fontWeight: '500',
   },
   progressSection: {
-    marginBottom: 16,
+    marginBottom: spacing.lg,
   },
   progressInfo: {
     flexDirection: 'row',
     alignItems: 'baseline',
-    gap: 6,
-    marginBottom: 8,
+    gap: spacing.sm2,
+    marginBottom: spacing.md,
   },
   progressValue: {
-    fontSize: 24,
+    fontSize: spacing.xxl - spacing.md,
     fontWeight: '700',
-    color: '#1f2937',
+    color: colors.textPrimary,
   },
   progressLabel: {
-    fontSize: 13,
-    color: '#6b7280',
+    fontSize: typography.md.fontSize,
+    color: colors.textTertiary,
   },
   progressBarContainer: {
-    height: 8,
-    backgroundColor: '#f3f4f6',
-    borderRadius: 4,
+    height: spacing.md,
+    backgroundColor: colors.bgSubtle,
+    borderRadius: radius.sm,
     overflow: 'hidden',
   },
   progressBar: {
     height: '100%',
-    borderRadius: 4,
-    transitionProperty: 'width',
-    transitionDuration: '300ms',
+    borderRadius: radius.sm,
   },
   statsRow: {
     flexDirection: 'row',
     justifyContent: 'space-around',
     alignItems: 'center',
-    paddingVertical: 12,
-    backgroundColor: '#f9fafb',
-    borderRadius: 12,
-    marginBottom: 12,
+    paddingVertical: spacing.base,
+    backgroundColor: colors.bgSubtle,
+    borderRadius: radius.lg,
+    marginBottom: spacing.base,
   },
   statItem: {
     alignItems: 'center',
     flex: 1,
   },
   statValue: {
-    fontSize: 18,
+    fontSize: typography.xl.fontSize,
     fontWeight: '600',
-    color: '#1f2937',
-    marginBottom: 2,
+    color: colors.textPrimary,
+    marginBottom: spacing.xs,
   },
   statLabel: {
-    fontSize: 12,
-    color: '#6b7280',
+    fontSize: typography.md.fontSize,
+    color: colors.textTertiary,
   },
   statDivider: {
     width: 1,
-    height: 32,
-    backgroundColor: '#e5e7eb',
+    height: spacing.xxxl - spacing.md,
+    backgroundColor: colors.divider,
   },
   footer: {
     flexDirection: 'row',
@@ -171,12 +160,12 @@ const styles = StyleSheet.create({
     alignItems: 'center',
   },
   diagnosisCount: {
-    fontSize: 13,
-    color: '#9ca3af',
+    fontSize: typography.md.fontSize,
+    color: colors.textDisabled,
   },
   arrow: {
-    fontSize: 16,
-    color: '#6366f1',
+    fontSize: typography.lg.fontSize,
+    color: colors.brand,
     fontWeight: '600',
   },
 });

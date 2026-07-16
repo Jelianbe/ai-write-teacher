@@ -15,9 +15,11 @@ import { useChatStore, getLastSessionId } from '@/store/chat-store';
 import { useDiagnosisStore } from '@/store/diagnosis-store';
 import { usePracticeStore } from '@/store/practice-store';
 import { useModalStore } from '@/store/modal-store';
+import { useBookStore } from '@/store/book-store';
 import { ChatHeader } from '@/components/chat/ChatHeader';
 import { MessageList } from '@/components/chat/MessageList';
 import { ChatInput } from '@/components/chat/ChatInput';
+import { QuickChips } from '@/components/chat/QuickChips';
 import { TaskPanel } from '@/components/chat/TaskPanel';
 import { ReferencePicker } from '@/components/reference/ReferencePicker';
 import { ReferenceBar } from '@/components/reference/ReferenceBar';
@@ -28,6 +30,7 @@ import { AbandonPracticeModal } from '@/components/modals/AbandonPracticeModal';
 import { SyndromeDetailModal } from '@/components/diagnosis/SyndromeDetailModal';
 import { FileUploadModal } from '@/components/reference/FileUploadModal';
 import { OnboardingQuestionnaire } from '@/components/profile/OnboardingQuestionnaire';
+import { colors, spacing, typography } from '@/config/theme';
 import { addReference } from '@/db/dao/reference-dao';
 import { getOnboardingData, updateOnboardingData } from '@/db/dao/student-model-dao';
 import type { Message, TeachingPhase, TeachingSubphase, RefType, ReferencedItem } from '@/types/db';
@@ -114,6 +117,8 @@ export default function ChatPage() {
     debugSyndrome,
     debugDismissSyndromeDetail,
   } = useModalStore();
+
+  const { refreshChapterDiagnosis } = useBookStore();
 
   const [input, setInput] = useState('');
   const [showTaskPanel, setShowTaskPanel] = useState(false);
@@ -283,6 +288,11 @@ export default function ChatPage() {
       const diagnosisPrompt = `请对以下章节内容进行写作诊断分析：\n\n【${chapter.title}】\n\n${chapter.content}`;
       await sendMessage(diagnosisPrompt);
     }
+
+    // 诊断完成后刷新章节诊断快照，供 manuscript-detail 页使用
+    setTimeout(() => {
+      refreshChapterDiagnosis(chapterId);
+    }, 1000);
   };
 
   const loadPrimaryReference = async () => {
@@ -362,6 +372,15 @@ export default function ChatPage() {
   const handleInputChange = (text: string) => {
     setInput(text);
     saveDraft(text);
+  };
+
+  const handleQuickChipSelect = (chip: { prompt: string }) => {
+    if (isStreaming) return;
+    setInput('');
+    saveDraft('');
+    sendMessage(chip.prompt);
+    loadLatestDiagnosis();
+    setTimeout(() => checkAttitudeSuggestion(), 500);
   };
 
   const handleLongPressMessage = (message: Message) => {
@@ -520,6 +539,11 @@ export default function ChatPage() {
         </View>
       )}
 
+      {/* Quick diagnostic chips - shown when not streaming and in early phases */}
+      {!isStreaming && !isP2Phase && !attitudeSuggestion && (
+        <QuickChips onSelect={handleQuickChipSelect} />
+      )}
+
       <ChatInput
         input={input}
         isStreaming={isStreaming}
@@ -582,41 +606,41 @@ export default function ChatPage() {
 const styles = StyleSheet.create({
   container: {
     flex: 1,
-    backgroundColor: '#f9f8fb',
+    backgroundColor: colors.bgApp,
   },
   breadcrumbBar: {
     flexDirection: 'row',
     alignItems: 'center',
-    paddingHorizontal: 14,
-    paddingVertical: 8,
-    backgroundColor: '#f9fafb',
+    paddingHorizontal: spacing.base,
+    paddingVertical: spacing.md,
+    backgroundColor: colors.bgSubtle,
     borderBottomWidth: 1,
-    borderBottomColor: '#f0f0f0',
-    gap: 6,
+    borderBottomColor: colors.divider,
+    gap: spacing.md,
   },
   breadcrumbItem: {
-    fontSize: 13,
-    color: '#6366f1',
+    fontSize: typography.base.fontSize,
+    color: colors.brand,
   },
   breadcrumbSeparator: {
-    fontSize: 14,
-    color: '#9ca3af',
+    fontSize: typography.base.fontSize,
+    color: colors.textDisabled,
   },
   breadcrumbItemActive: {
-    fontSize: 13,
-    color: '#374151',
+    fontSize: typography.base.fontSize,
+    color: colors.textSecondary,
     fontWeight: '500',
   },
   taskToggle: {
-    paddingHorizontal: 16,
-    paddingVertical: 8,
-    backgroundColor: '#ffffff',
+    paddingHorizontal: spacing.lg,
+    paddingVertical: spacing.md,
+    backgroundColor: colors.bgApp,
     borderBottomWidth: 1,
-    borderBottomColor: '#e5e7eb',
+    borderBottomColor: colors.border,
   },
   taskToggleText: {
-    fontSize: 14,
-    color: '#6366f1',
+    fontSize: typography.base.fontSize,
+    color: colors.brand,
     fontWeight: '500',
   },
   mainContent: {
@@ -626,26 +650,26 @@ const styles = StyleSheet.create({
   taskPanelContainer: {
     height: 200,
     borderBottomWidth: 1,
-    borderBottomColor: '#e5e7eb',
+    borderBottomColor: colors.border,
   },
   errorBar: {
     flexDirection: 'row',
     alignItems: 'center',
     justifyContent: 'space-between',
-    backgroundColor: '#fef2f2',
-    paddingHorizontal: 16,
-    paddingVertical: 8,
+    backgroundColor: colors.dangerBg,
+    paddingHorizontal: spacing.lg,
+    paddingVertical: spacing.md,
     borderTopWidth: 1,
-    borderTopColor: '#fecaca',
+    borderTopColor: colors.dangerBorder,
   },
   errorText: {
     flex: 1,
-    fontSize: 13,
-    color: '#dc2626',
+    fontSize: typography.base.fontSize,
+    color: colors.dangerText,
   },
   errorClose: {
-    fontSize: 16,
-    color: '#dc2626',
-    paddingHorizontal: 8,
+    fontSize: typography.lg.fontSize,
+    color: colors.dangerText,
+    paddingHorizontal: spacing.md,
   },
 });

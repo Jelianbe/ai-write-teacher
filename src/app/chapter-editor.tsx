@@ -13,7 +13,11 @@ import {
 } from 'react-native';
 import { useLocalSearchParams, useRouter } from 'expo-router';
 import { useNetInfo } from '@react-native-community/netinfo';
-import { getChapter, saveChapterContent, updateChapterTitle, getOrCreateSessionForManuscript } from '@/db/dao/basic-dao';
+import { getChapter, saveChapterContent, updateChapterTitle, getOrCreateSessionForManuscript, updateChapterDiagnosedAt } from '@/db/dao/basic-dao';
+import { useBookStore } from '@/store/book-store';
+import { DiagnosisFloatingPanel } from '@/components/diagnosis/DiagnosisFloatingPanel';
+import type { DiagnosisItem } from '@/components/diagnosis/DiagnosisFloatingPanel';
+import { colors, spacing, radius, typography } from '@/config/theme';
 
 /** 长文本上限（字符数） */
 const MAX_CONTENT_LENGTH = 10000;
@@ -29,13 +33,18 @@ export default function ChapterEditorPage() {
   }>();
   const router = useRouter();
   const netInfo = useNetInfo();
+  const { updateChapterInfo, refreshChapterDiagnosis } = useBookStore();
 
   const [title, setTitle] = useState(initialTitle || '');
   const [content, setContent] = useState('');
   const [saving, setSaving] = useState(false);
   const [lastSaved, setLastSaved] = useState<Date | null>(null);
   const [showDiagnoseModal, setShowDiagnoseModal] = useState(false);
+  const [selectedDiagnosis, setSelectedDiagnosis] = useState<DiagnosisItem | null>(null);
+  const [showDiagnosisPanel, setShowDiagnosisPanel] = useState(false);
+  const [diagnosisCounts, setDiagnosisCounts] = useState<{ L1: number; L2: number; L3: number }>({ L1: 0, L2: 0, L3: 0 });
   const saveTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
+  const undoStackRef = useRef<string[]>([]);
 
   const isOffline = netInfo.isConnected === false;
 
@@ -83,6 +92,13 @@ export default function ChapterEditorPage() {
     try {
       await saveChapterContent(chapterId, text);
       setLastSaved(new Date());
+      // 通知 book-store 章节内容/字数已更新
+      if (manuscriptId) {
+        updateChapterInfo(manuscriptId, chapterId, {
+          word_count: text.length,
+          content: text,
+        });
+      }
     } catch (e) {
       console.warn('保存失败', e);
     } finally {
@@ -95,6 +111,10 @@ export default function ChapterEditorPage() {
     if (!chapterId || isOffline) return;
     try {
       await updateChapterTitle(chapterId, newTitle);
+      // 通知 book-store 标题变更
+      if (manuscriptId) {
+        updateChapterInfo(manuscriptId, chapterId, { title: newTitle });
+      }
     } catch (e) {
       console.warn('标题更新失败', e);
     }
@@ -124,6 +144,14 @@ export default function ChapterEditorPage() {
       // 先保存当前内容
       await saveContent(content);
 
+      // 标记章节已诊断
+      await updateChapterDiagnosedAt(chapterId);
+
+      // 通知 book-store 章节诊断状态变更
+      updateChapterInfo(manuscriptId, chapterId, {
+        last_diagnosed_at: Date.now() / 1000,
+      });
+
       // 创建或获取会话
       const sessionId = await getOrCreateSessionForManuscript(manuscriptId, chapterId);
 
@@ -136,6 +164,40 @@ export default function ChapterEditorPage() {
       Alert.alert('失败', e instanceof Error ? e.message : '创建诊断对话失败');
     }
   };
+
+  const handleSaveNow = async () => {
+    if (isOffline) {
+      Alert.alert('离线', '请恢复网络连接后再保存');
+      return;
+    }
+    // 存入撤销栈
+    undoStackRef.current = [...undoStackRef.current, content];
+    await saveContent(content);
+  };
+
+  const handleUndo = () => {
+    const prev = undoStackRef.current.pop();
+    if (prev !== undefined) {
+      setContent(prev);
+      scheduleSave(prev);
+    }
+  };
+
+  const handleDiagnosisMarkTap = (diagnosis: DiagnosisItem) => {
+    setSelectedDiagnosis(diagnosis);
+    setShowDiagnosisPanel(true);
+  };
+
+  const handleApplyRewrite = (_item: DiagnosisItem) => {
+    setShowDiagnosisPanel(false);
+    Alert.alert('提示', '改写已应用（API接入后生效）');
+  };
+
+  const handleIgnoreDiagnosis = (_item: DiagnosisItem) => {
+    setShowDiagnosisPanel(false);
+  };
+
+  const hasDiagnosisResult = diagnosisCounts.L1 + diagnosisCounts.L2 + diagnosisCounts.L3 > 0;
 
   const wordCount = content.length;
   const isOverLimit = wordCount > MAX_CONTENT_LENGTH;
@@ -167,7 +229,7 @@ export default function ChapterEditorPage() {
       {/* 离线提示 */}
       {isOffline && (
         <View style={styles.offlineBar}>
-          <Text style={styles.offlineText}>⚠️ 当前离线，内容将在恢复网络后自动保存</Text>
+          <Text style={styles.offlineText}>当前离线，内容将在恢复网络后自动保存</Text>
         </View>
       )}
 
@@ -178,18 +240,49 @@ export default function ChapterEditorPage() {
           value={title}
           onChangeText={handleTitleChange}
           placeholder="章节标题"
-          placeholderTextColor="#9ca3af"
+          placeholderTextColor={colors.textDisabled}
           editable={!isOffline}
         />
         <View style={styles.metaRow}>
-          <Text style={[styles.wordCount, isOverLimit && styles.wordCountOverLimit]}>
-            {wordCount} 字
-            {isOverLimit && ` (超限 ${wordCount - MAX_CONTENT_LENGTH} 字)`}
-          </Text>
-          {saving && <Text style={styles.savingText}>保存中...</Text>}
-          {!saving && lastSaved && <Text style={styles.savedText}>已保存 {formatTime(lastSaved)}</Text>}
+          <View style={styles.metaLeft}>
+            <Text style={[styles.wordCount, isOverLimit && styles.wordCountOverLimit]}>
+              {wordCount.toLocaleString()} 字
+              {isOverLimit && ` (超限 ${(wordCount - MAX_CONTENT_LENGTH).toLocaleString()} 字)`}
+            </Text>
+            {saving && <Text style={styles.savingText}>保存中...</Text>}
+            {!saving && lastSaved && <Text style={styles.savedText}>已保存 {formatTime(lastSaved)}</Text>}
+          </View>
         </View>
       </View>
+
+      {/* 诊断结果概要条 */}
+      {hasDiagnosisResult && (
+        <View style={styles.diagnosisSummary}>
+          <Text style={styles.diagnosisSummaryTitle}>当前诊断: </Text>
+          {diagnosisCounts.L3 > 0 && (
+            <View style={[styles.countTag, { backgroundColor: colors.severityBg.L3 }]}>
+              <Text style={[styles.countTagText, { color: colors.severity.L3 }]}>
+                L3×{diagnosisCounts.L3}
+              </Text>
+            </View>
+          )}
+          {diagnosisCounts.L2 > 0 && (
+            <View style={[styles.countTag, { backgroundColor: colors.severityBg.L2 }]}>
+              <Text style={[styles.countTagText, { color: colors.severity.L2 }]}>
+                L2×{diagnosisCounts.L2}
+              </Text>
+            </View>
+          )}
+          {diagnosisCounts.L1 > 0 && (
+            <View style={[styles.countTag, { backgroundColor: colors.severityBg.L1 }]}>
+              <Text style={[styles.countTagText, { color: colors.severity.L1 }]}>
+                L1×{diagnosisCounts.L1}
+              </Text>
+            </View>
+          )}
+          <Text style={styles.diagnosisSummaryHint}>点击标记查看详情</Text>
+        </View>
+      )}
 
       {/* 编辑器 */}
       <ScrollView
@@ -202,7 +295,7 @@ export default function ChapterEditorPage() {
           value={content}
           onChangeText={scheduleSave}
           placeholder="开始写作..."
-          placeholderTextColor="#9ca3af"
+          placeholderTextColor={colors.textDisabled}
           multiline
           textAlignVertical="top"
           autoCapitalize="none"
@@ -210,6 +303,46 @@ export default function ChapterEditorPage() {
           spellCheck={false}
         />
       </ScrollView>
+
+      {/* 底部工具栏 */}
+      <View style={styles.toolbar}>
+        <TouchableOpacity
+          style={styles.toolbarBtn}
+          onPress={handleSaveNow}
+          disabled={isOffline || saving}
+          activeOpacity={0.6}
+        >
+          <Text style={[styles.toolbarBtnIcon, saving && styles.toolbarBtnDisabled]}>💾</Text>
+          <Text style={[styles.toolbarBtnLabel, saving && styles.toolbarBtnDisabled]}>保存</Text>
+        </TouchableOpacity>
+
+        <TouchableOpacity
+          style={styles.toolbarBtn}
+          onPress={handleDiagnosePress}
+          disabled={isOffline}
+          activeOpacity={0.6}
+        >
+          <Text style={styles.toolbarBtnIcon}>🔍</Text>
+          <Text style={styles.toolbarBtnLabel}>诊断</Text>
+        </TouchableOpacity>
+
+        <TouchableOpacity
+          style={[styles.toolbarBtn, undoStackRef.current.length === 0 && styles.toolbarBtnDisabled]}
+          onPress={handleUndo}
+          disabled={undoStackRef.current.length === 0}
+          activeOpacity={0.6}
+        >
+          <Text style={[styles.toolbarBtnIcon, undoStackRef.current.length === 0 && styles.toolbarBtnDisabledText]}>↩</Text>
+          <Text style={[styles.toolbarBtnLabel, undoStackRef.current.length === 0 && styles.toolbarBtnDisabledText]}>撤销</Text>
+        </TouchableOpacity>
+
+        <View style={styles.toolbarBtn}>
+          <Text style={[styles.toolbarBtnIcon, isOverLimit && styles.wordCountOverLimit]}>∑</Text>
+          <Text style={[styles.toolbarBtnLabel, isOverLimit && styles.wordCountOverLimit]}>
+            {wordCount.toLocaleString()}
+          </Text>
+        </View>
+      </View>
 
       {/* 确认诊断弹窗 */}
       <Modal
@@ -223,7 +356,7 @@ export default function ChapterEditorPage() {
             <Text style={styles.modalTitle}>提交诊断</Text>
             <Text style={styles.modalDesc}>
               将对「{title}」进行写作诊断分析。{'\n'}
-              共 {wordCount} 字内容将被发送给 AI 教练。
+              共 {wordCount.toLocaleString()} 字内容将被发送给 AI 教练。
             </Text>
             <View style={styles.modalButtons}>
               <TouchableOpacity
@@ -242,6 +375,15 @@ export default function ChapterEditorPage() {
           </View>
         </View>
       </Modal>
+
+      {/* 诊断详情浮动面板 */}
+      <DiagnosisFloatingPanel
+        visible={showDiagnosisPanel}
+        item={selectedDiagnosis}
+        onClose={() => setShowDiagnosisPanel(false)}
+        onApplyRewrite={handleApplyRewrite}
+        onIgnore={handleIgnoreDiagnosis}
+      />
     </KeyboardAvoidingView>
   );
 }
@@ -249,148 +391,215 @@ export default function ChapterEditorPage() {
 const styles = StyleSheet.create({
   container: {
     flex: 1,
-    backgroundColor: '#ffffff',
+    backgroundColor: colors.bgApp,
   },
   navBar: {
     flexDirection: 'row',
     justifyContent: 'space-between',
     alignItems: 'center',
-    paddingHorizontal: 16,
-    paddingTop: 12,
-    paddingBottom: 8,
-    backgroundColor: '#ffffff',
+    paddingHorizontal: spacing.lg,
+    paddingTop: spacing.base,
+    paddingBottom: spacing.md,
+    backgroundColor: colors.bgApp,
     borderBottomWidth: 1,
-    borderBottomColor: '#e5e7eb',
+    borderBottomColor: colors.divider,
   },
   backBtn: {
-    paddingVertical: 6,
-    paddingHorizontal: 12,
+    paddingVertical: spacing.sm,
+    paddingHorizontal: spacing.base,
   },
   backBtnText: {
-    fontSize: 15,
-    color: '#6366f1',
+    fontSize: typography.base.fontSize,
+    color: colors.brand,
     fontWeight: '500',
   },
   diagnoseBtn: {
-    backgroundColor: '#6366f1',
-    paddingHorizontal: 14,
-    paddingVertical: 7,
-    borderRadius: 8,
+    backgroundColor: colors.brand,
+    paddingHorizontal: spacing.lg,
+    paddingVertical: spacing.md,
+    borderRadius: radius.base,
   },
   diagnoseBtnDisabled: {
-    backgroundColor: '#d1d5db',
+    backgroundColor: colors.bgMuted,
   },
   diagnoseBtnText: {
-    fontSize: 14,
-    color: '#ffffff',
+    fontSize: typography.base.fontSize,
+    color: colors.textOnBrand,
     fontWeight: '600',
   },
   offlineBar: {
-    backgroundColor: '#fef3c7',
-    paddingHorizontal: 16,
-    paddingVertical: 8,
+    backgroundColor: 'rgba(226, 121, 0, 0.12)',
+    paddingHorizontal: spacing.lg,
+    paddingVertical: spacing.md,
   },
   offlineText: {
-    fontSize: 13,
-    color: '#92400e',
+    fontSize: typography.md.fontSize,
+    color: colors.warning,
     textAlign: 'center',
   },
   header: {
-    paddingHorizontal: 16,
-    paddingTop: 12,
-    paddingBottom: 8,
-    backgroundColor: '#ffffff',
+    paddingHorizontal: spacing.lg,
+    paddingTop: spacing.base,
+    paddingBottom: spacing.md,
+    backgroundColor: colors.bgApp,
   },
   titleInput: {
-    fontSize: 20,
+    fontSize: typography.xxl.fontSize,
     fontWeight: '600',
-    color: '#1f2937',
-    paddingVertical: 4,
+    color: colors.textPrimary,
+    paddingVertical: spacing.sm,
   },
   metaRow: {
     flexDirection: 'row',
     justifyContent: 'space-between',
     alignItems: 'center',
-    marginTop: 4,
+    marginTop: spacing.sm,
+  },
+  metaLeft: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: spacing.md,
   },
   wordCount: {
-    fontSize: 13,
-    color: '#6b7280',
+    fontSize: typography.md.fontSize,
+    color: colors.textTertiary,
   },
   wordCountOverLimit: {
-    color: '#ef4444',
+    color: colors.danger,
     fontWeight: '500',
   },
   savingText: {
-    fontSize: 12,
-    color: '#6366f1',
+    fontSize: typography.sm.fontSize,
+    color: colors.brand,
   },
   savedText: {
-    fontSize: 12,
-    color: '#10b981',
+    fontSize: typography.sm.fontSize,
+    color: colors.success,
+  },
+  // Diagnosis summary bar
+  diagnosisSummary: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    marginHorizontal: spacing.lg,
+    paddingHorizontal: spacing.base,
+    paddingVertical: spacing.md,
+    backgroundColor: colors.brandSoft,
+    borderRadius: radius.base,
+    gap: spacing.sm,
+    flexWrap: 'wrap',
+  },
+  diagnosisSummaryTitle: {
+    fontSize: typography.sm.fontSize,
+    color: colors.textSecondary,
+    fontWeight: '500',
+  },
+  countTag: {
+    paddingHorizontal: spacing.md,
+    paddingVertical: spacing.xs,
+    borderRadius: radius.sm,
+  },
+  countTagText: {
+    fontSize: typography.xs.fontSize,
+    fontWeight: '600',
+  },
+  diagnosisSummaryHint: {
+    fontSize: typography.xs.fontSize,
+    color: colors.textTertiary,
+    marginLeft: 'auto',
   },
   editorContainer: {
     flex: 1,
   },
   editorContent: {
-    padding: 16,
+    padding: spacing.lg,
     minHeight: 400,
   },
   contentInput: {
-    fontSize: 16,
-    lineHeight: 24,
-    color: '#1f2937',
+    fontSize: typography.lg.fontSize,
+    lineHeight: 26,
+    color: colors.textPrimary,
     minHeight: 500,
+  },
+  // Bottom toolbar
+  toolbar: {
+    flexDirection: 'row',
+    justifyContent: 'space-around',
+    alignItems: 'center',
+    borderTopWidth: 1,
+    borderTopColor: colors.divider,
+    backgroundColor: colors.bgApp,
+    paddingVertical: spacing.md,
+    paddingHorizontal: spacing.lg,
+    paddingBottom: spacing.lg,
+  },
+  toolbarBtn: {
+    alignItems: 'center',
+    gap: spacing.xs,
+    paddingHorizontal: spacing.md,
+  },
+  toolbarBtnIcon: {
+    fontSize: 18,
+  },
+  toolbarBtnLabel: {
+    fontSize: typography.xs.fontSize,
+    color: colors.textSecondary,
+    fontWeight: '500',
+  },
+  toolbarBtnDisabled: {
+    opacity: 0.4,
+  },
+  toolbarBtnDisabledText: {
+    color: colors.textDisabled,
   },
   modalOverlay: {
     flex: 1,
     backgroundColor: 'rgba(0, 0, 0, 0.5)',
     justifyContent: 'center',
-    padding: 20,
+    padding: spacing.lg2,
   },
   modalContent: {
-    backgroundColor: '#ffffff',
-    borderRadius: 16,
-    padding: 20,
+    backgroundColor: colors.bgApp,
+    borderRadius: radius.xl2,
+    padding: spacing.lg2,
   },
   modalTitle: {
-    fontSize: 18,
+    fontSize: typography.xl.fontSize,
     fontWeight: '600',
-    color: '#1f2937',
-    marginBottom: 12,
+    color: colors.textPrimary,
+    marginBottom: spacing.base,
     textAlign: 'center',
   },
   modalDesc: {
-    fontSize: 14,
-    color: '#4b5563',
+    fontSize: typography.base.fontSize,
+    color: colors.textSecondary,
     lineHeight: 22,
     textAlign: 'center',
-    marginBottom: 20,
+    marginBottom: spacing.lg2,
   },
   modalButtons: {
     flexDirection: 'row',
-    gap: 12,
+    gap: spacing.base,
   },
   modalBtn: {
     flex: 1,
-    paddingVertical: 12,
-    borderRadius: 8,
+    paddingVertical: spacing.base,
+    borderRadius: radius.base,
     alignItems: 'center',
   },
   modalBtnCancel: {
-    backgroundColor: '#f3f4f6',
+    backgroundColor: colors.bgSubtle,
   },
   modalBtnCancelText: {
-    fontSize: 15,
-    color: '#374151',
+    fontSize: typography.base.fontSize,
+    color: colors.textSecondary,
     fontWeight: '500',
   },
   modalBtnConfirm: {
-    backgroundColor: '#6366f1',
+    backgroundColor: colors.brand,
   },
   modalBtnConfirmText: {
-    fontSize: 15,
-    color: '#ffffff',
+    fontSize: typography.base.fontSize,
+    color: colors.textOnBrand,
     fontWeight: '500',
   },
 });

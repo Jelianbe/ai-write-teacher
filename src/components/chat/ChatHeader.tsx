@@ -2,6 +2,7 @@ import { View, Text, TouchableOpacity, StyleSheet } from 'react-native';
 import { AttitudeIndicator } from './AttitudeIndicator';
 import { SubphaseIndicator } from './SubphaseIndicator';
 import type { AttitudeLevel, TeachingPhase, TeachingSubphase } from '@/types/db';
+import { colors, spacing, radius, typography } from '@/config/theme';
 
 interface ChatHeaderProps {
   currentAttitude: AttitudeLevel;
@@ -77,54 +78,54 @@ const styles = StyleSheet.create({
     justifyContent: 'flex-end',
     alignItems: 'center',
     height: 44,
-    paddingHorizontal: 12,
-    backgroundColor: '#ffffff',
+    paddingHorizontal: spacing.base,
+    backgroundColor: colors.bgApp,
     borderBottomWidth: 1,
-    borderBottomColor: '#e5e7eb',
-    gap: 8,
+    borderBottomColor: colors.divider,
+    gap: spacing.md,
   },
   headerLeft: {
     flexDirection: 'row',
     alignItems: 'center',
-    gap: 8,
+    gap: spacing.md,
   },
   sessionButton: {
-    paddingHorizontal: 10,
-    paddingVertical: 5,
-    backgroundColor: '#eef2ff',
-    borderRadius: 8,
+    paddingHorizontal: spacing.md2,
+    paddingVertical: spacing.sm + spacing.xs,
+    backgroundColor: colors.brandSoft,
+    borderRadius: radius.base,
   },
   sessionButtonText: {
-    fontSize: 13,
-    color: '#4f46e5',
+    fontSize: typography.md.fontSize,
+    color: colors.textBrand,
     fontWeight: '500',
   },
   profileButton: {
-    paddingHorizontal: 10,
-    paddingVertical: 5,
-    backgroundColor: '#f0fdf4',
-    borderRadius: 8,
-    marginRight: 4,
+    paddingHorizontal: spacing.md2,
+    paddingVertical: spacing.sm + spacing.xs,
+    backgroundColor: colors.severityBg.L1,
+    borderRadius: radius.base,
+    marginRight: spacing.sm,
   },
   profileButtonText: {
-    fontSize: 13,
-    color: '#16a34a',
+    fontSize: typography.md.fontSize,
+    color: colors.success,
     fontWeight: '500',
   },
   phaseLabel: {
-    fontSize: 13,
-    color: '#6b7280',
+    fontSize: typography.md.fontSize,
+    color: colors.textTertiary,
     fontWeight: '500',
   },
   subphaseSwitch: {
-    paddingHorizontal: 10,
-    paddingVertical: 5,
-    backgroundColor: '#f3f4f6',
-    borderRadius: 8,
+    paddingHorizontal: spacing.md2,
+    paddingVertical: spacing.sm + spacing.xs,
+    backgroundColor: colors.bgSubtle,
+    borderRadius: radius.base,
   },
   subphaseSwitchText: {
-    fontSize: 12,
-    color: '#374151',
+    fontSize: typography.md.fontSize,
+    color: colors.textSecondary,
     fontWeight: '500',
   },
 });

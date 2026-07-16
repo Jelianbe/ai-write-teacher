@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react';
+import { useEffect, useState, useCallback } from 'react';
 import {
   View,
   Text,
@@ -12,56 +12,60 @@ import {
 } from 'react-native';
 import { useRouter } from 'expo-router';
 import { useChatStore } from '@/store/chat-store';
+import { useBookStore } from '@/store/book-store';
+import { useFocusRefresh } from '@/hooks/useFocusRefresh';
 import { ProgressCard } from '@/components/profile/ProgressCard';
 import { getProgressSummary } from '@/services/progress-service';
 import type { ProgressSummary } from '@/services/progress-service';
-import { listManuscripts, createManuscript } from '@/db/dao/basic-dao';
-import type { Manuscript } from '@/types/db';
+import { createManuscript } from '@/db/dao/basic-dao';
 import { EmptyState } from '@/components/shared/EmptyState';
 import { perf } from '@/services/performance';
+import { colors, spacing, radius, typography } from '@/config/theme';
 
 export default function BookshelfPage() {
   const router = useRouter();
   const { currentSessionId } = useChatStore();
+  const {
+    manuscripts,
+    loadManuscripts,
+    addManuscript,
+    chaptersCache,
+    version,
+  } = useBookStore();
   const [progress, setProgress] = useState<ProgressSummary | null>(null);
-  const [manuscripts, setManuscripts] = useState<Manuscript[]>([]);
   const [showCreateModal, setShowCreateModal] = useState(false);
   const [newTitle, setNewTitle] = useState('');
   const [newDescription, setNewDescription] = useState('');
   const [newGenre, setNewGenre] = useState('');
   const [loading, setLoading] = useState(true);
 
+  // 初次挂载加载
   useEffect(() => {
-    if (currentSessionId) {
-      loadProgress();
-    }
-    loadManuscripts();
+    loadBookshelfData();
   }, [currentSessionId]);
 
-  const loadProgress = async () => {
-    if (!currentSessionId) return;
-    try {
-      const summary = await getProgressSummary(currentSessionId);
-      setProgress(summary);
-    } catch (e) {
-      console.warn('加载进度失败', e);
-    }
-  };
+  // 每次页面获得焦点时刷新（覆盖从 create-project / project-settings 返回等场景）
+  useFocusRefresh(() => {
+    loadBookshelfData();
+  }, [currentSessionId, version]);
 
-  const loadManuscripts = async () => {
-    setLoading(true);
-    const perfMark = 'bookshelf:loadManuscripts';
+  const loadBookshelfData = useCallback(async () => {
+    const perfMark = 'bookshelf:loadAll';
     perf.mark(perfMark);
+    setLoading(true);
     try {
-      const list = await listManuscripts();
-      setManuscripts(list);
+      await loadManuscripts();
+      if (currentSessionId) {
+        const summary = await getProgressSummary(currentSessionId);
+        setProgress(summary);
+      }
     } catch (e) {
-      Alert.alert('加载失败', e instanceof Error ? e.message : '请稍后重试');
+      console.warn('书架数据加载失败', e);
     } finally {
       setLoading(false);
-      perf.measure('bookshelf:loadManuscripts', perfMark);
+      perf.measure('bookshelf:loadAll', perfMark);
     }
-  };
+  }, [currentSessionId, loadManuscripts]);
 
   const handleProgressPress = () => {
     if (!currentSessionId) return;
@@ -74,74 +78,122 @@ export default function BookshelfPage() {
       return;
     }
     try {
-      await createManuscript({
+      const id = await createManuscript({
         title: newTitle.trim(),
         description: newDescription.trim() || undefined,
         genre: newGenre.trim() || undefined,
+      });
+      // 乐观推入 store 缓存，避免全量刷新
+      addManuscript({
+        id,
+        title: newTitle.trim(),
+        description: newDescription.trim() || '',
+        genre: newGenre.trim() || '',
+        status: 'active',
+        sort_order: 0,
+        created_at: Date.now() / 1000,
+        updated_at: Date.now() / 1000,
       });
       setShowCreateModal(false);
       setNewTitle('');
       setNewDescription('');
       setNewGenre('');
-      loadManuscripts();
     } catch (e) {
       Alert.alert('失败', e instanceof Error ? e.message : '创建失败');
     }
   };
 
-  const handleManuscriptPress = (manuscript: Manuscript) => {
+  const handleManuscriptPress = (manuscript: typeof manuscripts[number]) => {
     router.push({
       pathname: '/manuscript-detail',
       params: { manuscriptId: manuscript.id, title: manuscript.title },
     });
   };
 
+  // 图标颜色轮换
+  const BOOK_ICON_COLORS = [
+    styles.iconPurple,
+    styles.iconBlue,
+    styles.iconGreen,
+  ] as const;
+
   return (
     <ScrollView contentContainerStyle={styles.container}>
-      <View style={styles.header}>
-        <Text style={styles.title}>书架</Text>
-        <Text style={styles.subtitle}>我的作品</Text>
+      {/* Navbar: 搜索 + 标题 + 新建 */}
+      <View style={styles.navbar}>
+        <TouchableOpacity style={styles.navbarBtn} activeOpacity={0.7}>
+          <Text style={styles.navbarSearchIcon}>🔍</Text>
+        </TouchableOpacity>
+        <Text style={styles.navbarTitle}>书架</Text>
+        <TouchableOpacity
+          style={styles.navbarAddBtn}
+          onPress={() => router.push('/create-project')}
+          activeOpacity={0.7}
+        >
+          <Text style={styles.navbarAddIcon}>+</Text>
+        </TouchableOpacity>
       </View>
 
       {progress ? (
         <ProgressCard summary={progress} onPress={handleProgressPress} />
       ) : null}
 
-      <View style={styles.sectionHeader}>
-        <Text style={styles.sectionTitle}>作品列表</Text>
-        <TouchableOpacity style={styles.addButton} onPress={() => setShowCreateModal(true)}>
-          <Text style={styles.addButtonText}>+ 新建</Text>
-        </TouchableOpacity>
-      </View>
-
       {loading ? (
         <View style={styles.loadingContainer}>
-          <ActivityIndicator color="#6366f1" />
+          <ActivityIndicator color={colors.brand} />
         </View>
       ) : manuscripts.length === 0 ? (
         <EmptyState
           icon="📚"
           title="还没有作品"
-          description="点击「新建」创建你的第一部作品"
+          description="点击「新建」创建你的第一部作品，或导入已有文件开始写作之旅"
           ctaText="新建作品"
-          onCtaPress={() => setShowCreateModal(true)}
+          onCtaPress={() => router.push('/create-project')}
         />
       ) : (
-        manuscripts.map((m) => (
-          <TouchableOpacity
-            key={m.id}
-            style={styles.manuscriptCard}
-            onPress={() => handleManuscriptPress(m)}
-          >
-            <Text style={styles.manuscriptTitle}>{m.title}</Text>
-            {m.description ? (
-              <Text style={styles.manuscriptDesc} numberOfLines={2}>{m.description}</Text>
-            ) : null}
-            <View style={styles.manuscriptMeta}>
-              {m.genre ? <Text style={styles.manuscriptGenre}>{m.genre}</Text> : null}
-            </View>
-          </TouchableOpacity>
-        ))
+        manuscripts.map((m, i) => {
+          const msChapters = chaptersCache[m.id] || [];
+          const chapterCount = msChapters.length || 0;
+          const totalWords = msChapters.reduce((sum, ch) => sum + (ch.word_count || 0), 0);
+          const diagnosedCount = msChapters.filter((ch) => ch.last_diagnosed_at !== null).length;
+
+          return (
+            <TouchableOpacity
+              key={m.id}
+              style={styles.manuscriptCard}
+              onPress={() => handleManuscriptPress(m)}
+              activeOpacity={0.7}
+            >
+              <View style={styles.cardHeader}>
+                <View style={[styles.cardIcon, BOOK_ICON_COLORS[i % BOOK_ICON_COLORS.length]]}>
+                  <Text style={styles.cardIconText}>📖</Text>
+                </View>
+                <View style={styles.cardInfo}>
+                  <Text style={styles.manuscriptTitle} numberOfLines={1}>{m.title}</Text>
+                  <Text style={styles.manuscriptDesc}>{m.genre || '未分类'}</Text>
+                </View>
+              </View>
+              <View style={styles.cardDivider} />
+              <View style={styles.cardStats}>
+                <Text style={styles.cardStatsText}>{chapterCount}章</Text>
+                <Text style={styles.cardStatsDot}>·</Text>
+                <Text style={styles.cardStatsText}>
+                  {totalWords >= 10000
+                    ? `${(totalWords / 10000).toFixed(1)}万字`
+                    : `${totalWords.toLocaleString()}字`}
+                </Text>
+                {diagnosedCount > 0 && (
+                  <>
+                    <Text style={styles.cardStatsDot}>·</Text>
+                    <Text style={[styles.cardStatsText, styles.cardStatsHighlight]}>
+                      {diagnosedCount}章已诊断
+                    </Text>
+                  </>
+                )}
+              </View>
+            </TouchableOpacity>
+          );
+        })}
       )}
 
       <Modal
@@ -208,134 +260,167 @@ export default function BookshelfPage() {
 const styles = StyleSheet.create({
   container: {
     flexGrow: 1,
-    padding: 16,
-    backgroundColor: '#f9f8fb',
-    paddingBottom: 32,
+    padding: spacing.lg,
+    backgroundColor: colors.bgApp,
+    paddingBottom: spacing.xxl,
   },
-  header: {
-    marginBottom: 24,
-  },
-  title: {
-    fontSize: 28,
-    fontWeight: '700',
-    color: '#1f2937',
-    marginBottom: 4,
-  },
-  subtitle: {
-    fontSize: 16,
-    color: '#6b7280',
-  },
-  sectionHeader: {
+
+  // ── Navbar ──
+  navbar: {
     flexDirection: 'row',
+    alignItems: 'center',
     justifyContent: 'space-between',
-    alignItems: 'center',
-    marginBottom: 12,
+    paddingVertical: spacing.md,
+    marginBottom: spacing.lg,
   },
-  sectionTitle: {
+  navbarBtn: {
+    width: 28,
+    height: 28,
+    borderRadius: radius.base,
+    alignItems: 'center',
+    justifyContent: 'center',
+    flexShrink: 0,
+  },
+  navbarSearchIcon: {
     fontSize: 18,
+  },
+  navbarTitle: {
+    fontSize: typography.headingSm.fontSize,
+    fontWeight: typography.headingSm.fontWeight,
+    lineHeight: typography.headingSm.lineHeight,
+    color: colors.textPrimary,
+  },
+  navbarAddBtn: {
+    width: 28,
+    height: 28,
+    borderRadius: radius.base,
+    backgroundColor: colors.brand,
+    alignItems: 'center',
+    justifyContent: 'center',
+    flexShrink: 0,
+  },
+  navbarAddIcon: {
+    fontSize: 18,
+    color: colors.textOnBrand,
     fontWeight: '600',
-    color: '#1f2937',
   },
-  addButton: {
-    paddingHorizontal: 12,
-    paddingVertical: 6,
-    backgroundColor: '#6366f1',
-    borderRadius: 8,
-  },
-  addButtonText: {
-    fontSize: 14,
-    color: '#ffffff',
-    fontWeight: '500',
-  },
-  emptyState: {
-    padding: 32,
-    alignItems: 'center',
-    backgroundColor: '#ffffff',
-    borderRadius: 16,
-  },
-  loadingContainer: {
-    padding: 40,
-    alignItems: 'center',
-  },
-  emptyText: {
-    fontSize: 16,
-    color: '#6b7280',
-    marginBottom: 4,
-  },
-  emptyHint: {
-    fontSize: 14,
-    color: '#9ca3af',
-  },
+
+  // ── 作品卡片 ──
   manuscriptCard: {
-    backgroundColor: '#ffffff',
-    borderRadius: 12,
-    padding: 16,
-    marginBottom: 10,
-    shadowColor: '#000',
-    shadowOffset: { width: 0, height: 1 },
-    shadowOpacity: 0.05,
-    shadowRadius: 2,
+    backgroundColor: colors.bgSubtle,
+    borderRadius: radius.lg,
+    borderWidth: 1,
+    borderColor: colors.border,
+    paddingVertical: spacing.lg,
+    paddingHorizontal: spacing.lg2,
+    marginBottom: spacing.base,
+  },
+  cardHeader: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: spacing.base,
+  },
+  cardIcon: {
+    width: spacing.xxl,
+    height: spacing.xxl,
+    borderRadius: radius.base,
+    alignItems: 'center',
+    justifyContent: 'center',
+    flexShrink: 0,
+  },
+  iconPurple: {
+    backgroundColor: '#D2CCFF',
+  },
+  iconBlue: {
+    backgroundColor: '#CCE6FF',
+  },
+  iconGreen: {
+    backgroundColor: '#E5EAFF',
+  },
+  cardIconText: {
+    fontSize: 16,
+  },
+  cardInfo: {
+    flex: 1,
+    minWidth: 0,
   },
   manuscriptTitle: {
-    fontSize: 16,
-    fontWeight: '600',
-    color: '#1f2937',
-    marginBottom: 4,
+    fontSize: typography.headingXs.fontSize,
+    fontWeight: typography.headingXs.fontWeight,
+    lineHeight: typography.headingXs.lineHeight,
+    color: colors.textPrimary,
   },
   manuscriptDesc: {
-    fontSize: 14,
-    color: '#6b7280',
-    lineHeight: 20,
-    marginBottom: 8,
+    fontSize: typography.md.fontSize,
+    lineHeight: typography.md.lineHeight,
+    color: colors.textTertiary,
+    marginTop: spacing.xs,
   },
-  manuscriptMeta: {
+  cardDivider: {
+    height: 1,
+    backgroundColor: colors.divider,
+    marginVertical: spacing.base,
+  },
+  cardStats: {
     flexDirection: 'row',
     alignItems: 'center',
-    gap: 8,
+    gap: spacing.sm,
   },
-  manuscriptGenre: {
-    fontSize: 12,
-    color: '#6366f1',
-    backgroundColor: '#eef2ff',
-    paddingHorizontal: 8,
-    paddingVertical: 2,
-    borderRadius: 4,
-    overflow: 'hidden',
+  cardStatsText: {
+    fontSize: typography.sm.fontSize,
+    lineHeight: typography.sm.lineHeight,
+    color: colors.textTertiary,
   },
+  cardStatsDot: {
+    fontSize: typography.sm.fontSize,
+    color: colors.textDisabled,
+  },
+  cardStatsHighlight: {
+    color: colors.success,
+    fontWeight: '500',
+  },
+
+  // ── 加载 / 空状态 ──
+  loadingContainer: {
+    padding: spacing.xxxl,
+    alignItems: 'center',
+  },
+
+  // ── 新建弹窗 ──
   modalOverlay: {
     flex: 1,
     backgroundColor: 'rgba(0, 0, 0, 0.5)',
     justifyContent: 'center',
-    padding: 20,
+    padding: spacing.lg2,
   },
   modalContent: {
-    backgroundColor: '#ffffff',
-    borderRadius: 16,
-    padding: 20,
+    backgroundColor: colors.bgApp,
+    borderRadius: radius.xl2,
+    padding: spacing.lg2,
   },
   modalTitle: {
-    fontSize: 18,
-    fontWeight: '600',
-    color: '#1f2937',
-    marginBottom: 16,
+    fontSize: typography.headingSm.fontSize,
+    fontWeight: typography.headingSm.fontWeight,
+    color: colors.textPrimary,
+    marginBottom: spacing.lg,
     textAlign: 'center',
   },
   inputLabel: {
-    fontSize: 14,
+    fontSize: typography.base.fontSize,
     fontWeight: '500',
-    color: '#374151',
-    marginBottom: 6,
-    marginTop: 8,
+    color: colors.textSecondary,
+    marginBottom: spacing.md,
+    marginTop: spacing.md,
   },
   textInput: {
     borderWidth: 1,
-    borderColor: '#e5e7eb',
-    borderRadius: 8,
-    paddingHorizontal: 12,
-    paddingVertical: 8,
-    fontSize: 14,
-    color: '#1f2937',
-    backgroundColor: '#f9fafb',
+    borderColor: colors.border,
+    borderRadius: radius.base,
+    paddingHorizontal: spacing.base,
+    paddingVertical: spacing.md,
+    fontSize: typography.base.fontSize,
+    color: colors.textPrimary,
+    backgroundColor: colors.bgSubtle,
   },
   textArea: {
     minHeight: 72,
@@ -343,29 +428,29 @@ const styles = StyleSheet.create({
   },
   modalButtons: {
     flexDirection: 'row',
-    gap: 12,
-    marginTop: 20,
+    gap: spacing.base,
+    marginTop: spacing.lg2,
   },
   modalBtn: {
     flex: 1,
-    paddingVertical: 12,
-    borderRadius: 8,
+    paddingVertical: spacing.base,
+    borderRadius: radius.base,
     alignItems: 'center',
   },
   modalBtnCancel: {
-    backgroundColor: '#f3f4f6',
+    backgroundColor: colors.bgOverlayL1,
   },
   modalBtnCancelText: {
-    fontSize: 15,
-    color: '#374151',
+    fontSize: typography.base.fontSize,
+    color: colors.textPrimary,
     fontWeight: '500',
   },
   modalBtnConfirm: {
-    backgroundColor: '#6366f1',
+    backgroundColor: colors.brand,
   },
   modalBtnConfirmText: {
-    fontSize: 15,
-    color: '#ffffff',
+    fontSize: typography.base.fontSize,
+    color: colors.textOnBrand,
     fontWeight: '500',
   },
 });

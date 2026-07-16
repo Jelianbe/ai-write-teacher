@@ -1,6 +1,7 @@
 import { View, Text, StyleSheet, TouchableOpacity, ScrollView } from 'react-native';
 import type { Severity } from '@/types/db';
 import { EmptyState } from '@/components/shared/EmptyState';
+import { colors, spacing, radius, typography } from '@/config/theme';
 
 interface ActiveProblemView {
   syndrome_id: string;
@@ -13,15 +14,9 @@ interface TaskPanelProps {
   onMarkComplete?: (problemId: string) => void;
 }
 
-const SEVERITY_COLORS: Record<Severity, string> = {
-  L1: '#22c55e',
-  L2: '#f59e0b',
-  L3: '#ef4444',
-};
-
 const SEVERITY_LABELS: Record<Severity, string> = {
-  L1: '轻微',
-  L2: '中等',
+  L1: '建议',
+  L2: '注意',
   L3: '严重',
 };
 
@@ -45,12 +40,14 @@ export function TaskPanel({ problems, onMarkComplete }: TaskPanelProps) {
       <View style={styles.divider} />
       {problems.map((problem) => (
         <View key={problem.syndrome_id} style={styles.taskItem}>
-          <View style={[styles.severityDot, { backgroundColor: SEVERITY_COLORS[problem.severity] }]} />
-          <View style={styles.taskContent}>
-            <Text style={styles.taskName}>{problem.syndrome_name}</Text>
-            <Text style={[styles.taskSeverity, { color: SEVERITY_COLORS[problem.severity] }]}>
-              {SEVERITY_LABELS[problem.severity]}
-            </Text>
+          <View style={[styles.severityBorder, { borderLeftColor: colors.severity[problem.severity] }]}>
+            <View style={[styles.severityDot, { backgroundColor: colors.severity[problem.severity] }]} />
+            <View style={styles.taskContent}>
+              <Text style={styles.taskName}>{problem.syndrome_name}</Text>
+              <Text style={[styles.taskSeverity, { color: colors.severity[problem.severity] }]}>
+                {SEVERITY_LABELS[problem.severity]}
+              </Text>
+            </View>
           </View>
           {onMarkComplete && (
             <TouchableOpacity
@@ -69,54 +66,59 @@ export function TaskPanel({ problems, onMarkComplete }: TaskPanelProps) {
 const styles = StyleSheet.create({
   container: {
     flex: 1,
-    backgroundColor: '#ffffff',
+    backgroundColor: colors.bgApp,
   },
   header: {
-    paddingHorizontal: 16,
-    paddingVertical: 14,
+    paddingHorizontal: spacing.lg,
+    paddingVertical: spacing.lg,
     flexDirection: 'row',
     justifyContent: 'space-between',
     alignItems: 'center',
   },
   headerTitle: {
-    fontSize: 16,
-    fontWeight: '600',
-    color: '#1f2937',
+    fontSize: typography.headingSm.fontSize,
+    fontWeight: typography.headingSm.fontWeight,
+    color: colors.textPrimary,
   },
   headerCount: {
-    fontSize: 13,
-    color: '#6b7280',
-    backgroundColor: '#f3f4f6',
-    paddingHorizontal: 8,
-    paddingVertical: 2,
-    borderRadius: 10,
+    fontSize: typography.md.fontSize,
+    color: colors.textTertiary,
+    backgroundColor: colors.bgSubtle,
+    paddingHorizontal: spacing.md,
+    paddingVertical: spacing.xs,
+    borderRadius: radius.xl,
   },
   divider: {
     height: 1,
-    backgroundColor: '#e5e7eb',
+    backgroundColor: colors.divider,
   },
   emptyContainer: {
-    paddingHorizontal: 16,
-    paddingVertical: 24,
+    paddingHorizontal: spacing.lg,
+    paddingVertical: spacing.xl,
     alignItems: 'center',
   },
   emptyText: {
-    fontSize: 15,
-    color: '#6b7280',
-    marginBottom: 4,
+    fontSize: typography.base.fontSize,
+    color: colors.textTertiary,
+    marginBottom: spacing.sm,
   },
   emptyHint: {
-    fontSize: 13,
-    color: '#9ca3af',
+    fontSize: typography.md.fontSize,
+    color: colors.textDisabled,
   },
   taskItem: {
-    paddingHorizontal: 16,
-    paddingVertical: 12,
+    paddingHorizontal: spacing.lg,
+    paddingVertical: spacing.base,
+    borderBottomWidth: 1,
+    borderBottomColor: colors.bgSubtle,
+  },
+  severityBorder: {
     flexDirection: 'row',
     alignItems: 'center',
-    gap: 10,
-    borderBottomWidth: 1,
-    borderBottomColor: '#f3f4f6',
+    gap: spacing.md2,
+    borderLeftWidth: 3,
+    paddingLeft: spacing.md2,
+    borderRadius: 2,
   },
   severityDot: {
     width: 8,
@@ -129,25 +131,26 @@ const styles = StyleSheet.create({
     minWidth: 0,
   },
   taskName: {
-    fontSize: 14,
-    color: '#1f2937',
+    fontSize: typography.base.fontSize,
+    color: colors.textPrimary,
     fontWeight: '500',
-    marginBottom: 2,
+    marginBottom: spacing.xs,
   },
   taskSeverity: {
-    fontSize: 12,
+    fontSize: typography.sm.fontSize,
     fontWeight: '500',
   },
   completeButton: {
-    backgroundColor: '#6366f1',
-    paddingHorizontal: 12,
-    paddingVertical: 6,
-    borderRadius: 6,
+    backgroundColor: colors.brand,
+    paddingHorizontal: spacing.base,
+    paddingVertical: spacing.md,
+    borderRadius: radius.md,
     flexShrink: 0,
+    marginLeft: spacing.md,
   },
   completeButtonText: {
-    fontSize: 13,
-    color: '#ffffff',
+    fontSize: typography.md.fontSize,
+    color: colors.textOnBrand,
     fontWeight: '500',
   },
 });

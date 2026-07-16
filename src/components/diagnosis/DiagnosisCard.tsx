@@ -9,7 +9,7 @@ import {
 } from 'react-native';
 import { SyndromeTag } from './SyndromeTag';
 import { DiagnosisConfirmationBar } from './DiagnosisConfirmationBar';
-import { colors } from '@/config/theme';
+import { colors, spacing, radius, typography } from '@/config/theme';
 import type { Syndrome, Severity } from '@/types/db';
 import type { TeachingState } from '@/types/profile';
 
@@ -30,6 +30,12 @@ interface DiagnosisCardProps {
   onDisputeDiagnosis?: (syndromeId: string) => void;
   /** P0-3: 症候教学状态映射 */
   syndromeTeachingStates?: Record<string, TeachingState>;
+  /** 显示"应用此改写"按钮 */
+  showApplyRewrite?: boolean;
+  /** 应用改写回调 */
+  onApplyRewrite?: () => void;
+  /** 改写应用状态 */
+  appliedStatus?: 'pending' | 'applied' | 'ignored' | 'manually_modified';
 }
 
 export function DiagnosisCard({
@@ -45,6 +51,9 @@ export function DiagnosisCard({
   onConfirmDiagnosis,
   onDisputeDiagnosis,
   syndromeTeachingStates = {},
+  showApplyRewrite = false,
+  onApplyRewrite,
+  appliedStatus = 'pending' as const,
 }: DiagnosisCardProps) {
   const [expanded, setExpanded] = useState(defaultExpanded);
   const expandAnim = useRef(new Animated.Value(defaultExpanded ? 1 : 0)).current;
@@ -150,40 +159,74 @@ export function DiagnosisCard({
             </View>
           ))}
 
+          {/* 改写建议块：左侧品牌紫色边条 */}
           {suggestedActions.length > 0 && (
-            <View style={styles.suggestionsBlock}>
-              <Text style={styles.suggestionsTitle}>💡 建议动作</Text>
+            <View style={styles.rewriteBlock}>
+              <Text style={styles.rewriteTitle}>改写建议</Text>
               {suggestedActions.map((action, i) => (
-                <View key={i} style={styles.suggestionItem}>
-                  <Text style={styles.suggestionNum}>{i + 1}.</Text>
-                  <Text style={styles.suggestionText}>{action}</Text>
+                <View key={i} style={styles.rewriteItem}>
+                  <Text style={styles.rewriteNum}>{i + 1}.</Text>
+                  <Text style={styles.rewriteText}>{action}</Text>
                 </View>
               ))}
             </View>
           )}
 
-          {(showStartPractice || showJumpButton) && syndromes.length > 0 && (
+          {(showStartPractice || showJumpButton || showApplyRewrite) && syndromes.length > 0 && (
             <View style={styles.buttonRow}>
-              {showStartPractice && onStartPractice && (
-                <TouchableOpacity
-                  style={styles.startPracticeButton}
-                  onPress={onStartPractice}
-                  activeOpacity={0.8}
-                >
-                  <Text style={styles.startPracticeIcon}>🚀</Text>
-                  <Text style={styles.startPracticeText}>开始练习</Text>
-                </TouchableOpacity>
-              )}
               {showJumpButton && onJumpToChapter && (
                 <TouchableOpacity
-                  style={styles.jumpToChapterButton}
+                  style={styles.secondaryButton}
                   onPress={onJumpToChapter}
                   activeOpacity={0.8}
                 >
-                  <Text style={styles.jumpToChapterIcon}>🔗</Text>
-                  <Text style={styles.jumpToChapterText}>跳转到章节</Text>
+                  <Text style={styles.secondaryButtonText}>查看原文</Text>
                 </TouchableOpacity>
               )}
+              {showApplyRewrite && onApplyRewrite && (
+                <TouchableOpacity
+                  style={[
+                    styles.primaryButton,
+                    appliedStatus === 'applied' && styles.primaryButtonApplied,
+                  ]}
+                  onPress={onApplyRewrite}
+                  activeOpacity={0.8}
+                  disabled={appliedStatus === 'applied'}
+                >
+                  <Text style={[
+                    styles.primaryButtonText,
+                    appliedStatus === 'applied' && styles.primaryButtonTextApplied,
+                  ]}>
+                    {appliedStatus === 'applied' ? '✓ 已应用' : '应用此改写'}
+                  </Text>
+                </TouchableOpacity>
+              )}
+              {showStartPractice && onStartPractice && (
+                <TouchableOpacity
+                  style={styles.primaryButton}
+                  onPress={onStartPractice}
+                  activeOpacity={0.8}
+                >
+                  <Text style={styles.primaryButtonText}>开始练习</Text>
+                </TouchableOpacity>
+              )}
+            </View>
+          )}
+
+          {/* 应用状态标记 */}
+          {appliedStatus !== 'pending' && (
+            <View style={styles.statusMark}>
+              <View style={[
+                styles.statusDot,
+                appliedStatus === 'applied' && styles.statusDotApplied,
+                appliedStatus === 'ignored' && styles.statusDotIgnored,
+                appliedStatus === 'manually_modified' && styles.statusDotModified,
+              ]} />
+              <Text style={styles.statusText}>
+                {appliedStatus === 'applied' && '已应用'}
+                {appliedStatus === 'ignored' && '已忽略'}
+                {appliedStatus === 'manually_modified' && '已手动修改'}
+              </Text>
             </View>
           )}
         </Animated.View>
@@ -194,185 +237,221 @@ export function DiagnosisCard({
 
 const styles = StyleSheet.create({
   card: {
-    backgroundColor: '#ffffff',
-    borderRadius: 12,
+    backgroundColor: colors.bgSubtle,
+    borderRadius: radius.lg,
     borderWidth: 1,
-    borderColor: '#e5e7eb',
-    marginTop: 8,
-    marginBottom: 4,
+    borderColor: colors.border,
+    marginVertical: spacing.sm,
     overflow: 'hidden',
   },
   header: {
     flexDirection: 'row',
     alignItems: 'center',
     justifyContent: 'space-between',
-    paddingHorizontal: 14,
-    paddingVertical: 12,
+    paddingHorizontal: spacing.base,
+    paddingVertical: spacing.base,
   },
   headerLeft: {
     flexDirection: 'row',
     alignItems: 'center',
-    gap: 6,
+    gap: spacing.md,
   },
   headerIcon: {
-    fontSize: 16,
+    fontSize: typography.lg.fontSize,
   },
   headerTitle: {
-    fontSize: 14,
-    fontWeight: '600',
-    color: '#1f2937',
+    fontSize: typography.headingXs.fontSize,
+    fontWeight: typography.headingXs.fontWeight,
+    lineHeight: typography.headingXs.lineHeight,
+    color: colors.textPrimary,
   },
   headerRight: {
     flexDirection: 'row',
     alignItems: 'center',
-    gap: 4,
+    gap: spacing.sm,
   },
   headerMeta: {
-    fontSize: 12,
-    color: '#6b7280',
+    fontSize: typography.md.fontSize,
+    color: colors.textMuted,
   },
   headerMetaDot: {
-    fontSize: 12,
-    color: '#9ca3af',
+    fontSize: typography.md.fontSize,
+    color: colors.textDisabled,
   },
   expandIcon: {
-    fontSize: 12,
-    color: '#9ca3af',
-    marginLeft: 4,
+    fontSize: typography.md.fontSize,
+    color: colors.textDisabled,
+    marginLeft: spacing.sm,
   },
   tagRow: {
-    paddingHorizontal: 14,
-    paddingBottom: 12,
-    gap: 6,
+    paddingHorizontal: spacing.base,
+    paddingBottom: spacing.base,
+    gap: spacing.md,
     flexDirection: 'row',
     flexWrap: 'wrap',
   },
   tagWrapper: {
-    marginRight: 6,
+    marginRight: spacing.md,
   },
   details: {
     borderTopWidth: 1,
-    borderTopColor: '#f0f0f0',
-    paddingHorizontal: 14,
-    paddingVertical: 12,
-    gap: 12,
+    borderTopColor: colors.divider,
+    paddingHorizontal: spacing.base,
+    paddingVertical: spacing.base,
+    gap: spacing.base,
   },
   syndromeBlock: {
-    gap: 8,
+    gap: spacing.md,
     borderLeftWidth: 4,
-    paddingLeft: 10,
+    paddingLeft: spacing.md,
   },
   syndromeHeader: {
     flexDirection: 'row',
     alignItems: 'center',
   },
   evidenceSection: {
-    gap: 4,
+    gap: spacing.sm,
   },
   sectionLabel: {
-    fontSize: 12,
+    fontSize: typography.md.fontSize,
     fontWeight: '600',
-    color: '#4b5563',
-    marginBottom: 2,
+    color: colors.textSecondary,
+    marginBottom: spacing.xs,
   },
   evidenceItem: {
     flexDirection: 'row',
     alignItems: 'flex-start',
-    gap: 6,
-    paddingLeft: 4,
+    gap: spacing.md,
+    paddingLeft: spacing.sm,
+    backgroundColor: colors.bgOverlayL1,
+    borderRadius: radius.base,
+    paddingVertical: spacing.sm,
+    paddingHorizontal: spacing.base,
   },
   evidenceBullet: {
-    fontSize: 14,
-    color: '#9ca3af',
+    fontSize: typography.base.fontSize,
+    color: colors.textDisabled,
     marginTop: -1,
   },
   evidenceText: {
     flex: 1,
-    fontSize: 13,
-    color: '#6b7280',
+    fontSize: typography.md.fontSize,
+    color: colors.textSecondary,
     fontStyle: 'italic',
-    lineHeight: 18,
+    lineHeight: typography.md.lineHeight,
   },
   explanation: {
-    fontSize: 13,
-    color: '#4b5563',
-    lineHeight: 19,
-    paddingLeft: 4,
+    fontSize: typography.md.fontSize,
+    color: colors.textSecondary,
+    lineHeight: typography.md.lineHeight + 1,
+    paddingLeft: spacing.sm,
   },
   divider: {
     height: 1,
-    backgroundColor: '#f0f0f0',
-    marginTop: 4,
+    backgroundColor: colors.divider,
+    marginTop: spacing.sm,
   },
-  suggestionsBlock: {
-    backgroundColor: '#fefce8',
-    borderRadius: 8,
-    padding: 12,
-    gap: 6,
+  // ── 改写建议块（左侧品牌紫色边条）──
+  rewriteBlock: {
+    borderLeftWidth: 4,
+    borderLeftColor: colors.brand,
+    backgroundColor: colors.brandSoft,
+    borderRadius: radius.base,
+    padding: spacing.base,
+    gap: spacing.md,
   },
-  suggestionsTitle: {
-    fontSize: 13,
+  rewriteTitle: {
+    fontSize: typography.md.fontSize,
     fontWeight: '600',
-    color: '#854d0e',
-    marginBottom: 2,
+    color: colors.textPrimary,
+    marginBottom: spacing.xs,
   },
-  suggestionItem: {
+  rewriteItem: {
     flexDirection: 'row',
     alignItems: 'flex-start',
-    gap: 6,
+    gap: spacing.md,
   },
-  suggestionNum: {
-    fontSize: 13,
-    color: '#ca8a04',
+  rewriteNum: {
+    fontSize: typography.md.fontSize,
+    color: colors.brand,
     fontWeight: '500',
   },
-  suggestionText: {
+  rewriteText: {
     flex: 1,
-    fontSize: 13,
-    color: '#713f12',
-    lineHeight: 18,
+    fontSize: typography.md.fontSize,
+    color: colors.textSecondary,
+    lineHeight: typography.md.lineHeight,
   },
+  // ── 按钮行 ──
   buttonRow: {
     flexDirection: 'row',
-    gap: 10,
-    marginTop: 4,
+    gap: spacing.md,
+    justifyContent: 'flex-end',
+    marginTop: spacing.sm,
   },
-  startPracticeButton: {
-    flex: 1,
-    flexDirection: 'row',
+  primaryButton: {
+    paddingHorizontal: spacing.base,
+    paddingVertical: spacing.md,
+    backgroundColor: colors.brand,
+    borderRadius: radius.base,
     alignItems: 'center',
     justifyContent: 'center',
-    backgroundColor: '#6366f1',
-    borderRadius: 10,
-    paddingVertical: 12,
-    gap: 6,
   },
-  startPracticeIcon: {
-    fontSize: 16,
-  },
-  startPracticeText: {
-    fontSize: 14,
-    fontWeight: '600',
-    color: '#ffffff',
-  },
-  jumpToChapterButton: {
-    flex: 1,
-    flexDirection: 'row',
-    alignItems: 'center',
-    justifyContent: 'center',
-    backgroundColor: '#ffffff',
+  primaryButtonApplied: {
+    backgroundColor: 'transparent',
     borderWidth: 1,
-    borderColor: '#6366f1',
-    borderRadius: 10,
-    paddingVertical: 12,
-    gap: 6,
+    borderColor: colors.success,
   },
-  jumpToChapterIcon: {
-    fontSize: 16,
-  },
-  jumpToChapterText: {
-    fontSize: 14,
+  primaryButtonText: {
+    fontSize: typography.base.fontSize,
     fontWeight: '600',
-    color: '#6366f1',
+    color: colors.textOnBrand,
+  },
+  primaryButtonTextApplied: {
+    color: colors.success,
+  },
+  secondaryButton: {
+    paddingHorizontal: spacing.base,
+    paddingVertical: spacing.md,
+    backgroundColor: colors.bgOverlayL1,
+    borderWidth: 1,
+    borderColor: colors.border,
+    borderRadius: radius.base,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  secondaryButtonText: {
+    fontSize: typography.base.fontSize,
+    fontWeight: '600',
+    color: colors.textPrimary,
+  },
+  // ── 状态标记 ──
+  statusMark: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'flex-end',
+    gap: spacing.xs,
+    marginTop: spacing.md,
+    paddingTop: spacing.sm,
+    borderTopWidth: 1,
+    borderTopColor: colors.divider,
+  },
+  statusDot: {
+    width: 8,
+    height: 8,
+    borderRadius: radius.full,
+  },
+  statusDotApplied: {
+    backgroundColor: colors.success,
+  },
+  statusDotIgnored: {
+    backgroundColor: colors.textDisabled,
+  },
+  statusDotModified: {
+    backgroundColor: colors.warning,
+  },
+  statusText: {
+    fontSize: typography.sm.fontSize,
+    color: colors.textTertiary,
   },
 });

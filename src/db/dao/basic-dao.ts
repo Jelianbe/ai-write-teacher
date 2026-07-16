@@ -23,11 +23,42 @@ export async function createManuscript(
   return id;
 }
 
+export async function getManuscript(id: string): Promise<Manuscript | null> {
+  const db = await getDb();
+  return db.getFirstAsync<Manuscript>(
+    `SELECT * FROM manuscripts WHERE id = ? LIMIT 1`,
+    [id],
+  );
+}
+
 export async function listManuscripts(): Promise<Manuscript[]> {
   const db = await getDb();
   return db.getAllAsync<Manuscript>(
     `SELECT * FROM manuscripts WHERE status = 'active' ORDER BY sort_order, updated_at DESC`,
   );
+}
+
+export async function updateManuscript(
+  id: string,
+  input: Partial<Pick<Manuscript, 'title' | 'description' | 'genre'>>,
+): Promise<void> {
+  const db = await getDb();
+  const sets: string[] = [];
+  const params: (string | number)[] = [];
+  if (input.title !== undefined) { sets.push('title = ?'); params.push(input.title); }
+  if (input.description !== undefined) { sets.push('description = ?'); params.push(input.description); }
+  if (input.genre !== undefined) { sets.push('genre = ?'); params.push(input.genre); }
+  if (sets.length === 0) return;
+  params.push(nowSec(), id);
+  await db.runAsync(
+    `UPDATE manuscripts SET ${sets.join(', ')}, updated_at = ? WHERE id = ?`,
+    params,
+  );
+}
+
+export async function deleteManuscript(id: string): Promise<void> {
+  const db = await getDb();
+  await db.runAsync(`UPDATE manuscripts SET status = 'archived', updated_at = ? WHERE id = ?`, [nowSec(), id]);
 }
 
 // ---------- chapters ----------

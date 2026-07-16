@@ -1,4 +1,5 @@
 import { View, Text, TouchableOpacity, StyleSheet } from 'react-native';
+import { colors, spacing, radius, typography } from '@/config/theme';
 
 interface EmptyStateProps {
   icon?: string;
@@ -6,6 +7,8 @@ interface EmptyStateProps {
   description?: string;
   ctaText?: string;
   onCtaPress?: () => void;
+  secondaryCtaText?: string;
+  onSecondaryCtaPress?: () => void;
   variant?: 'default' | 'gradient';
 }
 
@@ -15,6 +18,8 @@ export function EmptyState({
   description,
   ctaText,
   onCtaPress,
+  secondaryCtaText,
+  onSecondaryCtaPress,
   variant = 'default',
 }: EmptyStateProps) {
   return (
@@ -22,11 +27,22 @@ export function EmptyState({
       <Text style={styles.icon}>{icon}</Text>
       <Text style={styles.title}>{title}</Text>
       {description && <Text style={styles.description}>{description}</Text>}
-      {ctaText && onCtaPress && (
-        <TouchableOpacity style={styles.ctaButton} onPress={onCtaPress} activeOpacity={0.8}>
-          <Text style={styles.ctaText}>{ctaText}</Text>
-        </TouchableOpacity>
-      )}
+      <View style={styles.actions}>
+        {ctaText && onCtaPress && (
+          <TouchableOpacity style={styles.ctaButton} onPress={onCtaPress} activeOpacity={0.8}>
+            <Text style={styles.ctaText}>{ctaText}</Text>
+          </TouchableOpacity>
+        )}
+        {secondaryCtaText && onSecondaryCtaPress && (
+          <TouchableOpacity
+            style={styles.secondaryButton}
+            onPress={onSecondaryCtaPress}
+            activeOpacity={0.7}
+          >
+            <Text style={styles.secondaryButtonText}>{secondaryCtaText}</Text>
+          </TouchableOpacity>
+        )}
+      </View>
     </View>
   );
 }
@@ -36,39 +52,58 @@ const styles = StyleSheet.create({
     flex: 1,
     alignItems: 'center',
     justifyContent: 'center',
-    padding: 32,
+    padding: spacing.xxxl - spacing.md,
   },
   gradientContainer: {
-    backgroundColor: '#faf5ff',
+    backgroundColor: colors.brandSoft,
   },
   icon: {
-    fontSize: 48,
-    marginBottom: 16,
+    fontSize: spacing.huge,
+    marginBottom: spacing.lg,
     opacity: 0.8,
   },
   title: {
-    fontSize: 18,
+    fontSize: typography.xl.fontSize,
     fontWeight: '600',
-    color: '#374151',
-    marginBottom: 8,
+    color: colors.textSecondary,
+    marginBottom: spacing.md,
     textAlign: 'center',
   },
   description: {
-    fontSize: 14,
-    color: '#6b7280',
+    fontSize: typography.base.fontSize,
+    color: colors.textTertiary,
     textAlign: 'center',
-    lineHeight: 20,
-    marginBottom: 24,
+    lineHeight: typography.base.lineHeight,
+    marginBottom: spacing.xxl - spacing.md,
   },
   ctaButton: {
-    backgroundColor: '#6366f1',
-    paddingHorizontal: 24,
-    paddingVertical: 12,
-    borderRadius: 10,
+    backgroundColor: colors.brand,
+    paddingHorizontal: spacing.xxl - spacing.md,
+    paddingVertical: spacing.base,
+    borderRadius: radius.xl,
   },
   ctaText: {
-    fontSize: 14,
+    fontSize: typography.base.fontSize,
     fontWeight: '600',
-    color: '#ffffff',
+    color: colors.textOnBrand,
+  },
+  actions: {
+    flexDirection: 'row',
+    gap: spacing.base,
+    flexWrap: 'wrap',
+    justifyContent: 'center',
+  },
+  secondaryButton: {
+    backgroundColor: colors.bgApp,
+    paddingHorizontal: spacing.xxl - spacing.md,
+    paddingVertical: spacing.base,
+    borderRadius: radius.xl,
+    borderWidth: 1,
+    borderColor: colors.divider,
+  },
+  secondaryButtonText: {
+    fontSize: typography.base.fontSize,
+    fontWeight: '500',
+    color: colors.textSecondary,
   },
 });

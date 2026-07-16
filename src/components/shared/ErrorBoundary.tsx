@@ -1,6 +1,7 @@
 import { Component, ErrorInfo, ReactNode } from 'react';
 import { View, Text, TouchableOpacity, StyleSheet } from 'react-native';
 import { logRenderError } from '@/services/error-logger';
+import { colors, spacing, radius, typography } from '@/config/theme';
 
 interface ErrorBoundaryProps {
   children: ReactNode;
@@ -69,39 +70,39 @@ export class ErrorBoundary extends Component<ErrorBoundaryProps, ErrorBoundarySt
 const styles = StyleSheet.create({
   container: {
     flex: 1,
-    backgroundColor: '#ffffff',
+    backgroundColor: colors.bgApp,
     alignItems: 'center',
     justifyContent: 'center',
-    paddingHorizontal: 24,
+    paddingHorizontal: spacing.xxl - spacing.md,
   },
   content: {
     alignItems: 'center',
-    gap: 16,
+    gap: spacing.lg,
   },
   errorIcon: {
-    fontSize: 48,
+    fontSize: spacing.huge,
   },
   errorTitle: {
-    fontSize: 18,
+    fontSize: typography.xl.fontSize,
     fontWeight: '600',
-    color: '#1f2937',
+    color: colors.textPrimary,
   },
   errorMessage: {
-    fontSize: 14,
-    color: '#6b7280',
+    fontSize: typography.base.fontSize,
+    color: colors.textTertiary,
     textAlign: 'center',
     maxWidth: '80%',
   },
   retryButton: {
-    backgroundColor: '#3b82f6',
-    paddingHorizontal: 32,
-    paddingVertical: 12,
-    borderRadius: 8,
-    marginTop: 8,
+    backgroundColor: colors.info,
+    paddingHorizontal: spacing.xxxl - spacing.md,
+    paddingVertical: spacing.base,
+    borderRadius: radius.base,
+    marginTop: spacing.md,
   },
   retryText: {
     fontSize: 15,
     fontWeight: '500',
-    color: '#ffffff',
+    color: colors.textOnBrand,
   },
 });

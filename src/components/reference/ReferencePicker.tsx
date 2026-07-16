@@ -12,6 +12,7 @@ import {
 import { listManuscripts, listChapters } from '@/db/dao/basic-dao';
 import type { Manuscript, Chapter, RefType } from '@/types/db';
 import { EmptyState } from '@/components/shared/EmptyState';
+import { colors, spacing, radius, typography } from '@/config/theme';
 
 interface ReferencePickerProps {
   visible: boolean;
@@ -104,7 +105,7 @@ export function ReferencePicker({ visible, onClose, onSelect }: ReferencePickerP
             <TextInput
               style={styles.searchInput}
               placeholder="搜索章节标题..."
-              placeholderTextColor="#9ca3af"
+              placeholderTextColor={colors.textDisabled}
               value={searchQuery}
               onChangeText={setSearchQuery}
               autoCapitalize="none"
@@ -152,7 +153,7 @@ export function ReferencePicker({ visible, onClose, onSelect }: ReferencePickerP
                   {expandedId === m.id && (
                         <View style={styles.chapterList}>
                           {loadingChapters ? (
-                            <ActivityIndicator style={styles.loader} color="#6366f1" />
+                            <ActivityIndicator style={styles.loader} color={colors.brand} />
                           ) : (() => {
                             const chapters = searchQuery.trim()
                               ? filteredChapters[m.id]
@@ -198,57 +199,57 @@ const styles = StyleSheet.create({
     justifyContent: 'flex-end',
   },
   bottomSheet: {
-    backgroundColor: '#ffffff',
-    borderTopLeftRadius: 20,
-    borderTopRightRadius: 20,
-    paddingTop: 8,
-    paddingBottom: 24,
+    backgroundColor: colors.bgCard,
+    borderTopLeftRadius: radius.xxl,
+    borderTopRightRadius: radius.xxl,
+    paddingTop: spacing.md,
+    paddingBottom: spacing.xxl - spacing.md,
     maxHeight: '75%',
   },
   handle: {
-    width: 40,
-    height: 4,
-    borderRadius: 2,
-    backgroundColor: '#e5e7eb',
+    width: spacing.xxxl,
+    height: spacing.sm,
+    borderRadius: spacing.xs,
+    backgroundColor: colors.bgMuted,
     alignSelf: 'center',
-    marginBottom: 12,
+    marginBottom: spacing.base,
   },
   title: {
-    fontSize: 18,
+    fontSize: typography.xl.fontSize,
     fontWeight: '600',
-    color: '#1f2937',
+    color: colors.textPrimary,
     textAlign: 'center',
-    marginBottom: 4,
+    marginBottom: spacing.sm,
   },
   subtitle: {
-    fontSize: 14,
-    color: '#6b7280',
+    fontSize: typography.base.fontSize,
+    color: colors.textTertiary,
     textAlign: 'center',
-    marginBottom: 8,
+    marginBottom: spacing.md,
   },
   searchContainer: {
     flexDirection: 'row',
     alignItems: 'center',
-    marginHorizontal: 16,
-    marginBottom: 12,
-    paddingHorizontal: 12,
-    paddingVertical: 8,
-    backgroundColor: '#f3f4f6',
-    borderRadius: 10,
-    gap: 8,
+    marginHorizontal: spacing.lg,
+    marginBottom: spacing.base,
+    paddingHorizontal: spacing.base,
+    paddingVertical: spacing.md,
+    backgroundColor: colors.bgSubtle,
+    borderRadius: radius.xl,
+    gap: spacing.md,
   },
   searchIcon: {
     fontSize: 16,
   },
   searchInput: {
     flex: 1,
-    fontSize: 14,
-    color: '#1f2937',
+    fontSize: typography.base.fontSize,
+    color: colors.textPrimary,
   },
   searchClear: {
     fontSize: 16,
-    color: '#9ca3af',
-    paddingHorizontal: 4,
+    color: colors.textDisabled,
+    paddingHorizontal: spacing.sm,
   },
   listContainer: {
     maxHeight: 400,
@@ -257,99 +258,99 @@ const styles = StyleSheet.create({
     flexDirection: 'row',
     alignItems: 'center',
     justifyContent: 'space-between',
-    paddingHorizontal: 16,
-    paddingVertical: 14,
+    paddingHorizontal: spacing.lg,
+    paddingVertical: spacing.md + spacing.sm2,
     borderBottomWidth: 1,
-    borderBottomColor: '#f3f4f6',
+    borderBottomColor: colors.bgSubtle,
   },
   manuscriptInfo: {
     flex: 1,
     flexDirection: 'row',
     alignItems: 'center',
-    gap: 10,
+    gap: spacing.md2,
   },
   manuscriptTitle: {
     fontSize: 15,
     fontWeight: '500',
-    color: '#1f2937',
+    color: colors.textPrimary,
   },
   manuscriptGenre: {
-    fontSize: 12,
-    color: '#6366f1',
-    backgroundColor: '#eef2ff',
-    paddingHorizontal: 6,
-    paddingVertical: 2,
-    borderRadius: 4,
+    fontSize: typography.md.fontSize,
+    color: colors.brand,
+    backgroundColor: colors.brandSoft,
+    paddingHorizontal: spacing.sm2,
+    paddingVertical: spacing.xs,
+    borderRadius: radius.sm,
     overflow: 'hidden',
   },
   chevron: {
     fontSize: 10,
-    color: '#9ca3af',
-    marginLeft: 8,
+    color: colors.textDisabled,
+    marginLeft: spacing.md,
   },
   selectAllBtn: {
-    paddingHorizontal: 16,
-    paddingVertical: 10,
-    backgroundColor: '#f9fafb',
+    paddingHorizontal: spacing.lg,
+    paddingVertical: spacing.md2,
+    backgroundColor: colors.bgSubtle,
   },
   selectAllText: {
-    fontSize: 13,
-    color: '#6366f1',
+    fontSize: typography.md.fontSize,
+    color: colors.brand,
     fontWeight: '500',
   },
   chapterList: {
-    backgroundColor: '#fafafa',
+    backgroundColor: colors.bgSubtle,
   },
   loader: {
-    padding: 16,
+    padding: spacing.lg,
   },
   noChapters: {
-    padding: 16,
-    fontSize: 13,
-    color: '#9ca3af',
+    padding: spacing.lg,
+    fontSize: typography.md.fontSize,
+    color: colors.textDisabled,
     textAlign: 'center',
   },
   chapterRow: {
     flexDirection: 'row',
     justifyContent: 'space-between',
     alignItems: 'center',
-    paddingHorizontal: 24,
-    paddingVertical: 12,
+    paddingHorizontal: spacing.xxl - spacing.md,
+    paddingVertical: spacing.base,
     borderBottomWidth: 1,
-    borderBottomColor: '#f0f0f0',
+    borderBottomColor: colors.divider,
   },
   chapterTitle: {
-    fontSize: 14,
-    color: '#374151',
+    fontSize: typography.base.fontSize,
+    color: colors.textSecondary,
   },
   chapterWords: {
-    fontSize: 12,
-    color: '#9ca3af',
+    fontSize: typography.md.fontSize,
+    color: colors.textDisabled,
   },
   emptyState: {
-    padding: 32,
+    padding: spacing.xxxl - spacing.md,
     alignItems: 'center',
   },
   emptyText: {
     fontSize: 15,
-    color: '#6b7280',
-    marginBottom: 4,
+    color: colors.textTertiary,
+    marginBottom: spacing.sm,
   },
   emptyHint: {
-    fontSize: 13,
-    color: '#9ca3af',
+    fontSize: typography.md.fontSize,
+    color: colors.textDisabled,
   },
   cancelBtn: {
-    marginHorizontal: 16,
-    marginTop: 12,
-    paddingVertical: 14,
-    backgroundColor: '#f3f4f6',
-    borderRadius: 10,
+    marginHorizontal: spacing.lg,
+    marginTop: spacing.base,
+    paddingVertical: spacing.md + spacing.sm2,
+    backgroundColor: colors.bgSubtle,
+    borderRadius: radius.xl,
     alignItems: 'center',
   },
   cancelText: {
     fontSize: 15,
-    color: '#374151',
+    color: colors.textSecondary,
     fontWeight: '500',
   },
 });

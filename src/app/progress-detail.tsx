@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react';
 import { View, Text, StyleSheet, ScrollView, TouchableOpacity, Alert, ActivityIndicator } from 'react-native';
 import { useLocalSearchParams } from 'expo-router';
+import { useFocusRefresh } from '@/hooks/useFocusRefresh';
 import {
   getProgressSummary,
   getDiagnosisHistory,
@@ -49,8 +50,16 @@ export default function ProgressDetailPage() {
   const [report, setReport] = useState<string>('');
   const [showReport, setShowReport] = useState(false);
   const [loading, setLoading] = useState(true);
+  const [severityFilter, setSeverityFilter] = useState<string>('全部');
 
   useEffect(() => {
+    if (sessionId) {
+      loadData();
+    }
+  }, [sessionId]);
+
+  // 每次获得焦点时刷新（因为聊天页可能更新了诊断/症候状态）
+  useFocusRefresh(() => {
     if (sessionId) {
       loadData();
     }
@@ -190,7 +199,35 @@ export default function ProgressDetailPage() {
       {problems.length > 0 && (
         <View style={styles.section}>
           <Text style={styles.sectionTitle}>问题统计</Text>
-          {problems.map((problem, index) => (
+
+          {/* Severity filter chips */}
+          <ScrollView
+            horizontal
+            showsHorizontalScrollIndicator={false}
+            style={styles.filterRow}
+            contentContainerStyle={styles.filterContent}
+          >
+            {['全部', 'L3严重', 'L2注意', 'L1建议'].map((label) => (
+              <TouchableOpacity
+                key={label}
+                style={[styles.filterChip, severityFilter === label && styles.filterChipActive]}
+                onPress={() => setSeverityFilter(label)}
+                activeOpacity={0.7}
+              >
+                <Text style={[styles.filterChipText, severityFilter === label && styles.filterChipTextActive]}>
+                  {label}
+                </Text>
+              </TouchableOpacity>
+            ))}
+          </ScrollView>
+
+          {problems.filter((p) => {
+            if (severityFilter === '全部') return true;
+            if (severityFilter === 'L3严重') return p.severity === 'L3';
+            if (severityFilter === 'L2注意') return p.severity === 'L2';
+            if (severityFilter === 'L1建议') return p.severity === 'L1';
+            return true;
+          }).map((problem, index) => (
             <View key={problem.syndromeId} style={index === problems.length - 1 ? styles.problemItemLast : styles.problemItem}>
               <View style={[styles.problemStatus, { backgroundColor: problem.status === 'resolved' ? '#dcfce7' : '#fee2e2' }]}>
                 <Text style={problem.status === 'resolved' ? styles.statusResolved : styles.statusActive}>
@@ -211,6 +248,15 @@ export default function ProgressDetailPage() {
               </View>
             </View>
           ))}
+        </View>
+      )}
+
+      {/* Summary footer */}
+      {problems.length > 0 && (
+        <View style={styles.summaryFooter}>
+          <Text style={styles.summaryFooterText}>
+            共 {problems.length} 条诊断 · {problems.filter(p => p.status === 'resolved').length} 已处理 · {problems.filter(p => p.status === 'active').length} 待处理
+          </Text>
         </View>
       )}
 
@@ -387,6 +433,47 @@ const styles = StyleSheet.create({
   dateText: {
     fontSize: 12,
     color: '#9ca3af',
+  },
+  filterRow: {
+    marginBottom: spacing.base,
+  },
+  filterContent: {
+    flexDirection: 'row',
+    gap: spacing.md,
+    paddingVertical: spacing.sm,
+  },
+  filterChip: {
+    paddingHorizontal: spacing.lg,
+    paddingVertical: spacing.md,
+    borderRadius: radius.xl,
+    backgroundColor: '#f3f4f6',
+    borderWidth: 1,
+    borderColor: '#e5e7eb',
+  },
+  filterChipActive: {
+    backgroundColor: '#eef2ff',
+    borderColor: '#6366f1',
+  },
+  filterChipText: {
+    fontSize: 12,
+    color: '#6b7280',
+    fontWeight: '500',
+  },
+  filterChipTextActive: {
+    color: '#6366f1',
+  },
+  summaryFooter: {
+    backgroundColor: '#ffffff',
+    borderRadius: 12,
+    padding: 14,
+    marginBottom: 16,
+    alignItems: 'center',
+    borderWidth: 1,
+    borderColor: '#e5e7eb',
+  },
+  summaryFooterText: {
+    fontSize: 13,
+    color: '#6b7280',
   },
   reportButton: {
     backgroundColor: '#6366f1',

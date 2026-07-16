@@ -1,4 +1,5 @@
 import { View, Text, TextInput, TouchableOpacity, StyleSheet } from 'react-native';
+import { colors, spacing, radius, typography } from '@/config/theme';
 
 interface ChatInputProps {
   input: string;
@@ -17,22 +18,36 @@ export function ChatInput({
 }: ChatInputProps) {
   return (
     <View style={styles.inputBar}>
+      {/* + 按钮 (secondary) */}
       <TouchableOpacity
-        style={styles.uploadButton}
+        style={styles.plusButton}
         onPress={onUploadFile}
         activeOpacity={0.7}
       >
-        <Text style={styles.uploadIcon}>📎</Text>
+        <Text style={styles.plusIcon}>+</Text>
       </TouchableOpacity>
+
+      {/* @ 按钮 (ghost) */}
+      <TouchableOpacity
+        style={styles.atButton}
+        onPress={onUploadFile}
+        activeOpacity={0.7}
+      >
+        <Text style={styles.atIcon}>@</Text>
+      </TouchableOpacity>
+
+      {/* 圆角输入框 */}
       <TextInput
         style={styles.input}
         value={input}
         onChangeText={onInputChange}
-        placeholder="输入消息..."
-        placeholderTextColor="#9ca3af"
+        placeholder="输入你的问题..."
+        placeholderTextColor={colors.textTertiary}
         multiline
         editable={!isStreaming}
       />
+
+      {/* 圆形品牌色发送按钮 */}
       <TouchableOpacity
         style={[
           styles.sendButton,
@@ -40,10 +55,9 @@ export function ChatInput({
         ]}
         onPress={onSend}
         disabled={!input.trim() || isStreaming}
+        activeOpacity={0.8}
       >
-        <Text style={styles.sendText}>
-          {isStreaming ? '...' : '发送'}
-        </Text>
+        <Text style={styles.sendIcon}>↑</Text>
       </TouchableOpacity>
     </View>
   );
@@ -52,48 +66,72 @@ export function ChatInput({
 const styles = StyleSheet.create({
   inputBar: {
     flexDirection: 'row',
-    alignItems: 'flex-end',
-    paddingHorizontal: 12,
-    paddingVertical: 8,
-    backgroundColor: '#ffffff',
+    alignItems: 'center',
+    paddingHorizontal: spacing.base,
+    paddingVertical: spacing.md,
+    backgroundColor: colors.bgApp,
     borderTopWidth: 1,
-    borderTopColor: '#e5e7eb',
+    borderTopColor: colors.border,
+    gap: spacing.md,
+  },
+  plusButton: {
+    width: 28,
+    height: 28,
+    borderRadius: radius.base,
+    backgroundColor: colors.bgOverlayL1,
+    borderWidth: 1,
+    borderColor: colors.border,
+    alignItems: 'center',
+    justifyContent: 'center',
+    flexShrink: 0,
+  },
+  plusIcon: {
+    fontSize: 18,
+    color: colors.textPrimary,
+    fontWeight: '300',
+    lineHeight: 20,
+  },
+  atButton: {
+    width: 28,
+    height: 28,
+    borderRadius: radius.base,
+    alignItems: 'center',
+    justifyContent: 'center',
+    flexShrink: 0,
+  },
+  atIcon: {
+    fontSize: 18,
+    color: colors.textSecondary,
+    fontWeight: '500',
+    lineHeight: 20,
   },
   input: {
     flex: 1,
-    minHeight: 40,
-    maxHeight: 100,
-    paddingHorizontal: 12,
-    paddingVertical: 8,
-    fontSize: 15,
-    backgroundColor: '#f3f4f6',
-    borderRadius: 20,
-    marginRight: 8,
+    height: 36,
+    paddingHorizontal: spacing.lg,
+    fontSize: typography.base.fontSize,
+    backgroundColor: colors.bgSubtle,
+    borderRadius: radius.full,
+    color: colors.textPrimary,
+    minWidth: 0,
+    paddingVertical: 0,
+    textAlignVertical: 'center',
   },
   sendButton: {
-    paddingHorizontal: 18,
-    paddingVertical: 10,
-    backgroundColor: '#6366f1',
-    borderRadius: 20,
+    width: 36,
+    height: 36,
+    borderRadius: radius.full,
+    backgroundColor: colors.brand,
+    alignItems: 'center',
+    justifyContent: 'center',
+    flexShrink: 0,
   },
   sendButtonDisabled: {
-    backgroundColor: '#c7d2fe',
+    backgroundColor: colors.brandDisabled,
   },
-  sendText: {
-    color: '#ffffff',
-    fontSize: 15,
+  sendIcon: {
+    fontSize: 18,
+    color: colors.textOnBrand,
     fontWeight: '600',
-  },
-  uploadButton: {
-    width: 40,
-    height: 40,
-    justifyContent: 'center',
-    alignItems: 'center',
-    backgroundColor: '#f3f4f6',
-    borderRadius: 20,
-    marginRight: 8,
-  },
-  uploadIcon: {
-    fontSize: 20,
   },
 });

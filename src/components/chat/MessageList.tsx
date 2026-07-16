@@ -11,6 +11,7 @@ import type { Message, DiagnosisResult, TeachingSubphase, ReferencedItem } from 
 import type { PracticeTask } from '@/store/practice-store';
 import type { TeachingState } from '@/types/profile';
 import type { EvaluationData } from '@/types/display';
+import { colors, spacing, radius, typography } from '@/config/theme';
 
 interface MessageListProps {
   messages: Message[];
@@ -170,7 +171,7 @@ export function MessageList({
 
 const styles = StyleSheet.create({
   list: {
-    padding: 16,
+    padding: spacing.lg,
   },
   deleteConfirmOverlay: {
     ...StyleSheet.absoluteFill,
@@ -180,52 +181,52 @@ const styles = StyleSheet.create({
     zIndex: 1000,
   },
   deleteConfirmModal: {
-    backgroundColor: '#ffffff',
-    borderRadius: 16,
-    padding: 24,
-    marginHorizontal: 32,
+    backgroundColor: colors.bgCard,
+    borderRadius: radius.xl2,
+    padding: spacing.xxl - spacing.md,
+    marginHorizontal: spacing.xxxl - spacing.md,
     width: '80%',
   },
   deleteConfirmTitle: {
-    fontSize: 18,
+    fontSize: typography.xl.fontSize,
     fontWeight: '600',
-    color: '#1f2937',
-    marginBottom: 8,
+    color: colors.textPrimary,
+    marginBottom: spacing.md,
     textAlign: 'center',
   },
   deleteConfirmMessage: {
-    fontSize: 14,
-    color: '#6b7280',
+    fontSize: typography.base.fontSize,
+    color: colors.textTertiary,
     textAlign: 'center',
-    marginBottom: 20,
-    lineHeight: 20,
+    marginBottom: spacing.xl - spacing.sm,
+    lineHeight: typography.base.lineHeight,
   },
   deleteConfirmButtons: {
     flexDirection: 'row',
-    gap: 12,
+    gap: spacing.base,
   },
   deleteCancelButton: {
     flex: 1,
-    paddingVertical: 12,
-    backgroundColor: '#f3f4f6',
-    borderRadius: 10,
+    paddingVertical: spacing.base,
+    backgroundColor: colors.bgSubtle,
+    borderRadius: radius.xl,
     alignItems: 'center',
   },
   deleteCancelText: {
     fontSize: 15,
-    color: '#374151',
+    color: colors.textSecondary,
     fontWeight: '500',
   },
   deleteConfirmButton: {
     flex: 1,
-    paddingVertical: 12,
-    backgroundColor: '#ef4444',
-    borderRadius: 10,
+    paddingVertical: spacing.base,
+    backgroundColor: colors.danger,
+    borderRadius: radius.xl,
     alignItems: 'center',
   },
   deleteConfirmText: {
     fontSize: 15,
-    color: '#ffffff',
+    color: colors.textOnBrand,
     fontWeight: '500',
   },
 });

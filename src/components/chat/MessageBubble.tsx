@@ -1,8 +1,9 @@
-import { Text, TouchableOpacity, StyleSheet, Animated } from 'react-native';
+import { Text, TouchableOpacity, StyleSheet, Animated, View } from 'react-native';
 import { DiagnosisCard } from '../diagnosis/DiagnosisCard';
 import { PracticeTaskCard } from '../diagnosis/PracticeTaskCard';
 import { EvaluationReportPanel } from '../profile/EvaluationReportPanel';
 import { PhaseUpgradeCard, PartialAgreementCard, PhaseSummaryCard, DiagnosisFailedCard } from './message-cards';
+import { colors, radius, spacing, typography } from '@/config/theme';
 import type { Message, DiagnosisResult, Syndrome, TeachingSubphase, ReferencedItem, MessageType, TeachingPhase, Severity } from '@/types/db';
 import type { PracticeTask } from '@/store/practice-store';
 import type { TeachingState } from '@/types/profile';
@@ -36,6 +37,15 @@ interface MessageBubbleProps {
   evaluationReports: Record<string, EvaluationData>;
   onDismissEvaluationReport: (messageId: string) => void;
   onRetryLastMessage: () => void;
+}
+
+/** 格式化消息时间戳为 HH:mm */
+function formatMessageTime(timestamp: number): string {
+  if (!timestamp) return '';
+  const date = new Date(timestamp);
+  const hours = date.getHours().toString().padStart(2, '0');
+  const minutes = date.getMinutes().toString().padStart(2, '0');
+  return `${hours}:${minutes}`;
 }
 
 export function MessageBubble({
@@ -168,28 +178,60 @@ export function MessageBubble({
       {/* 默认气泡渲染 */}
       {!message.message_type || message.message_type === 'chat' ? (
         <>
-          <TouchableOpacity
-            style={[
-              styles.bubble,
-              message.role === 'user' ? styles.userBubble : styles.assistantBubble,
-              message.status === 'failed' && styles.failedBubble,
-              isPendingUserMessage && styles.pendingBubble,
-            ]}
-            onLongPress={() => onLongPress(message)}
-            activeOpacity={0.9}
-          >
-            <Text style={styles.bubbleText}>{message.content}</Text>
-          </TouchableOpacity>
-          {message.status === 'failed' && (
-            <TouchableOpacity
-              style={styles.retryButton}
-              onPress={onRetryLastMessage}
-              disabled={isStreaming}
-              activeOpacity={0.8}
-            >
-              <Text style={styles.retryIcon}>⚠</Text>
-              <Text style={styles.retryText}>发送失败，点击重试</Text>
-            </TouchableOpacity>
+          {message.role === 'user' ? (
+            <View style={styles.userMessageContainer}>
+              <TouchableOpacity
+                style={[
+                  styles.bubble,
+                  styles.userBubble,
+                  message.status === 'failed' && styles.failedBubble,
+                  isPendingUserMessage && styles.pendingBubble,
+                ]}
+                onLongPress={() => onLongPress(message)}
+                activeOpacity={0.9}
+              >
+                <Text style={[styles.bubbleText, styles.userBubbleText]}>
+                  {message.content}
+                </Text>
+              </TouchableOpacity>
+              {message.status === 'failed' && (
+                <TouchableOpacity
+                  style={styles.retryButton}
+                  onPress={onRetryLastMessage}
+                  disabled={isStreaming}
+                  activeOpacity={0.8}
+                >
+                  <Text style={styles.retryIcon}>⚠</Text>
+                  <Text style={styles.retryText}>发送失败，点击重试</Text>
+                </TouchableOpacity>
+              )}
+            </View>
+          ) : (
+            <View style={styles.assistantMessageContainer}>
+              <View style={styles.avatarContainer}>
+                <View style={styles.avatar}>
+                  <Text style={styles.avatarText}>月</Text>
+                </View>
+              </View>
+              <View style={styles.assistantContent}>
+                <TouchableOpacity
+                  style={[
+                    styles.bubble,
+                    styles.assistantBubble,
+                    message.status === 'failed' && styles.failedBubble,
+                  ]}
+                  onLongPress={() => onLongPress(message)}
+                  activeOpacity={0.9}
+                >
+                  <Text style={[styles.bubbleText, styles.assistantBubbleText]}>
+                    {message.content}
+                  </Text>
+                </TouchableOpacity>
+                <Text style={styles.timestamp}>
+                  {formatMessageTime(message.timestamp)}
+                </Text>
+              </View>
+            </View>
           )}
           {showDiagnosis && !activePracticeTask && (
             <DiagnosisCard
@@ -233,23 +275,86 @@ export function MessageBubble({
 }
 
 const styles = StyleSheet.create({
+  // ── 用户消息容器 ──
+  userMessageContainer: {
+    alignItems: 'flex-end',
+    marginBottom: spacing.md,
+  },
+
+  // ── AI 消息容器 ──
+  assistantMessageContainer: {
+    flexDirection: 'row',
+    gap: spacing.md,
+    marginBottom: spacing.md,
+  },
+  avatarContainer: {
+    flexShrink: 0,
+    paddingTop: spacing.xs,
+  },
+  avatar: {
+    width: spacing.xxxl,
+    height: spacing.xxxl,
+    borderRadius: radius.full,
+    backgroundColor: colors.brand,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  avatarText: {
+    fontSize: typography.base.fontSize,
+    fontWeight: typography.base.fontWeight,
+    color: colors.textOnBrand,
+  },
+  assistantContent: {
+    flex: 1,
+    minWidth: 0,
+  },
+
+  // ── 气泡通用 ──
   bubble: {
     maxWidth: '80%',
-    paddingHorizontal: 14,
-    paddingVertical: 10,
-    borderRadius: 16,
-    marginBottom: 8,
+    paddingHorizontal: spacing.base,
+    paddingVertical: spacing.md,
+    borderRadius: radius.xl2,
   },
   userBubble: {
     alignSelf: 'flex-end',
-    backgroundColor: '#6366f1',
-    borderTopRightRadius: 4,
-    borderBottomRightRadius: 4,
+    backgroundColor: colors.brand,
+    borderBottomRightRadius: radius.sm,
   },
-  failedBubble: {
-    backgroundColor: '#fee2e2',
+  assistantBubble: {
+    alignSelf: 'flex-start',
+    backgroundColor: colors.bgApp,
     borderWidth: 1,
-    borderColor: '#ef4444',
+    borderColor: colors.border,
+    borderBottomLeftRadius: radius.sm,
+  },
+
+  // ── 气泡文字 ──
+  bubbleText: {
+    fontSize: typography.base.fontSize,
+    lineHeight: typography.base.lineHeight,
+  },
+  userBubbleText: {
+    color: colors.textOnBrand,
+  },
+  assistantBubbleText: {
+    color: colors.textPrimary,
+  },
+
+  // ── 时间戳 ──
+  timestamp: {
+    fontSize: typography.xs.fontSize,
+    lineHeight: typography.xs.lineHeight,
+    color: colors.textTertiary,
+    marginTop: spacing.sm,
+    paddingLeft: spacing.sm,
+  },
+
+  // ── 状态 ──
+  failedBubble: {
+    backgroundColor: colors.dangerBg,
+    borderWidth: 1,
+    borderColor: colors.danger,
   },
   pendingBubble: {
     opacity: 0.6,
@@ -260,30 +365,17 @@ const styles = StyleSheet.create({
     alignSelf: 'flex-end',
     gap: 4,
     marginRight: 4,
-    marginBottom: 8,
+    marginBottom: spacing.md,
     paddingVertical: 4,
-    paddingHorizontal: 8,
+    paddingHorizontal: spacing.md,
   },
   retryIcon: {
-    fontSize: 13,
-    color: '#ef4444',
+    fontSize: typography.base.fontSize,
+    color: colors.danger,
   },
   retryText: {
-    fontSize: 13,
-    color: '#ef4444',
+    fontSize: typography.base.fontSize,
+    color: colors.danger,
     fontWeight: '500',
-  },
-  assistantBubble: {
-    alignSelf: 'flex-start',
-    backgroundColor: '#ffffff',
-    borderWidth: 1,
-    borderColor: '#e5e7eb',
-    borderTopLeftRadius: 4,
-    borderBottomLeftRadius: 4,
-  },
-  bubbleText: {
-    fontSize: 15,
-    color: '#1f2937',
-    lineHeight: 20,
   },
 });

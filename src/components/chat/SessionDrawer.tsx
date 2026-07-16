@@ -13,6 +13,7 @@ import type { SessionWithPhase } from '@/db/dao/basic-dao';
 import type { TeachingPhase } from '@/types/db';
 import { formatRelativeTime } from '@/utils/time';
 import { EmptyState } from '@/components/shared/EmptyState';
+import { colors, spacing, radius, typography } from '@/config/theme';
 
 const { width: SCREEN_WIDTH } = Dimensions.get('window');
 const DRAWER_WIDTH = SCREEN_WIDTH * 0.8;
@@ -79,33 +80,40 @@ export function SessionDrawer({
     const isActive = item.id === currentSessionId;
     return (
       <TouchableOpacity
-        style={[styles.sessionCard, isActive && styles.sessionCardActive]}
+        style={styles.sessionCard}
         onPress={() => onSelect(item.id)}
         activeOpacity={0.7}
       >
-        {isActive && <View style={styles.activeIndicator} />}
+        <View style={[styles.avatar, isActive ? styles.avatarUnread : styles.avatarRead]}>
+          <Text style={styles.avatarText}>月</Text>
+        </View>
         <View style={styles.sessionContent}>
           <View style={styles.sessionHeader}>
-            <Text
-              style={[styles.sessionTitle, isActive && styles.sessionTitleActive]}
-              numberOfLines={1}
-            >
+            <Text style={styles.sessionTitle} numberOfLines={1}>
               {item.title || '新建会话'}
             </Text>
+            <Text style={styles.sessionTime}>
+              {formatRelativeTime(item.updated_at)}
+            </Text>
+          </View>
+          <View style={styles.sessionMeta}>
+            <Text style={styles.sessionWorkName} numberOfLines={1}>
+              {item.preview || '暂无消息'}
+            </Text>
             {item.current_phase && (
-              <View style={styles.phaseTag}>
-                <Text style={styles.phaseTagText}>
+              <View style={[
+                styles.phaseTag,
+                { backgroundColor: (colors.phase as Record<string, string>)[item.current_phase] + '1A' || colors.brandSoft },
+              ]}>
+                <Text style={[
+                  styles.phaseTagText,
+                  { color: (colors.phase as Record<string, string>)[item.current_phase] || colors.brand },
+                ]}>
                   {PHASE_LABELS[item.current_phase]}
                 </Text>
               </View>
             )}
           </View>
-          <Text style={styles.sessionPreview} numberOfLines={1}>
-            {item.preview || '暂无消息'}
-          </Text>
-          <Text style={styles.sessionTime}>
-            {formatRelativeTime(item.updated_at)}
-          </Text>
         </View>
       </TouchableOpacity>
     );
@@ -135,13 +143,14 @@ export function SessionDrawer({
           ]}
         >
           <View style={styles.drawerHeader}>
-            <Text style={styles.drawerTitle}>会话列表</Text>
+            <View style={styles.headerLeft} />
+            <Text style={styles.drawerTitle}>对话</Text>
             <TouchableOpacity
-              style={styles.createButton}
-              onPress={onCreate}
+              style={styles.searchButton}
+              onPress={onClose}
               activeOpacity={0.7}
             >
-              <Text style={styles.createButtonText}>＋</Text>
+              <Text style={styles.searchButtonText}>＋</Text>
             </TouchableOpacity>
           </View>
           {sessions.length === 0 ? (
@@ -184,7 +193,7 @@ const styles = StyleSheet.create({
   drawer: {
     width: DRAWER_WIDTH,
     height: '100%',
-    backgroundColor: '#ffffff',
+    backgroundColor: colors.bgApp,
     shadowColor: '#000',
     shadowOffset: { width: 2, height: 0 },
     shadowOpacity: 0.1,
@@ -195,90 +204,109 @@ const styles = StyleSheet.create({
     flexDirection: 'row',
     alignItems: 'center',
     justifyContent: 'space-between',
-    paddingHorizontal: 16,
-    paddingVertical: 14,
+    paddingHorizontal: spacing.lg,
+    paddingVertical: spacing.md + spacing.sm2,
     borderBottomWidth: 1,
-    borderBottomColor: '#f0f0f0',
+    borderBottomColor: colors.divider,
+  },
+  headerLeft: {
+    width: spacing.xxxl,
   },
   drawerTitle: {
-    fontSize: 17,
-    fontWeight: '600',
-    color: '#1f2937',
+    fontSize: typography.headingSm.fontSize,
+    lineHeight: typography.headingSm.lineHeight,
+    fontWeight: typography.headingSm.fontWeight,
+    color: colors.textPrimary,
   },
-  createButton: {
-    width: 32,
-    height: 32,
-    borderRadius: 16,
-    backgroundColor: '#6366f1',
+  searchButton: {
+    width: spacing.xxxl,
+    height: spacing.xxxl,
+    borderRadius: radius.full,
+    backgroundColor: colors.brand,
     alignItems: 'center',
     justifyContent: 'center',
   },
-  createButtonText: {
-    color: '#ffffff',
-    fontSize: 18,
+  searchButtonText: {
+    color: colors.textOnBrand,
+    fontSize: typography.xl.fontSize,
     fontWeight: '600',
     marginTop: -2,
   },
   listContent: {
-    paddingVertical: 8,
+    paddingVertical: spacing.md,
   },
   emptyContainer: {
     flex: 1,
-    paddingTop: 40,
+    paddingTop: spacing.xxxl,
   },
   sessionCard: {
     flexDirection: 'row',
-    marginHorizontal: 12,
-    marginVertical: 4,
-    borderRadius: 10,
-    backgroundColor: '#f9fafb',
-    overflow: 'hidden',
+    alignItems: 'center',
+    paddingHorizontal: spacing.lg,
+    paddingVertical: spacing.base,
+    borderBottomWidth: 1,
+    borderBottomColor: colors.divider,
   },
-  sessionCardActive: {
-    backgroundColor: '#eef2ff',
+  avatar: {
+    width: spacing.xxxl,
+    height: spacing.xxxl,
+    borderRadius: spacing.xxxl / 2,
+    alignItems: 'center',
+    justifyContent: 'center',
+    marginRight: spacing.base,
   },
-  activeIndicator: {
-    width: 4,
-    backgroundColor: '#6366f1',
+  avatarUnread: {
+    backgroundColor: colors.brand,
+  },
+  avatarRead: {
+    backgroundColor: colors.bgSubtle,
+  },
+  avatarText: {
+    color: colors.textOnBrand,
+    fontSize: typography.headingSm.fontSize,
+    fontWeight: '600',
   },
   sessionContent: {
     flex: 1,
-    padding: 12,
   },
   sessionHeader: {
     flexDirection: 'row',
     alignItems: 'center',
     justifyContent: 'space-between',
-    marginBottom: 6,
+    marginBottom: spacing.xs,
   },
   sessionTitle: {
     flex: 1,
-    fontSize: 15,
-    fontWeight: '500',
-    color: '#1f2937',
-    marginRight: 8,
-  },
-  sessionTitleActive: {
-    color: '#4f46e5',
-  },
-  phaseTag: {
-    paddingHorizontal: 8,
-    paddingVertical: 2,
-    borderRadius: 4,
-    backgroundColor: '#e0e7ff',
-  },
-  phaseTagText: {
-    fontSize: 11,
-    color: '#4f46e5',
-    fontWeight: '500',
-  },
-  sessionPreview: {
-    fontSize: 13,
-    color: '#6b7280',
-    marginBottom: 4,
+    fontSize: typography.base.fontSize,
+    lineHeight: typography.base.lineHeight,
+    fontWeight: '600',
+    color: colors.textPrimary,
+    marginRight: spacing.md,
   },
   sessionTime: {
-    fontSize: 11,
-    color: '#9ca3af',
+    fontSize: typography.xs.fontSize,
+    color: colors.textTertiary,
+    flexShrink: 0,
+  },
+  sessionMeta: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'space-between',
+  },
+  sessionWorkName: {
+    flex: 1,
+    fontSize: typography.bodySm.fontSize,
+    lineHeight: typography.bodySm.lineHeight,
+    color: colors.textTertiary,
+    marginRight: spacing.md,
+  },
+  phaseTag: {
+    paddingHorizontal: spacing.md,
+    paddingVertical: spacing.xs,
+    borderRadius: radius.sm,
+  },
+  phaseTagText: {
+    fontSize: typography.sm.fontSize,
+    fontWeight: '500',
   },
 });
