@@ -85,7 +85,7 @@ export function SessionDrawer({
         activeOpacity={0.7}
       >
         <View style={[styles.avatar, isActive ? styles.avatarUnread : styles.avatarRead]}>
-          <Text style={styles.avatarText}>月</Text>
+          <Text style={[styles.avatarText, !isActive && styles.avatarTextRead]}>月</Text>
         </View>
         <View style={styles.sessionContent}>
           <View style={styles.sessionHeader}>
@@ -150,7 +150,7 @@ export function SessionDrawer({
               onPress={onClose}
               activeOpacity={0.7}
             >
-              <Text style={styles.searchButtonText}>＋</Text>
+              <Text style={styles.searchButtonText}>🔍</Text>
             </TouchableOpacity>
           </View>
           {sessions.length === 0 ? (
@@ -222,15 +222,11 @@ const styles = StyleSheet.create({
     width: spacing.xxxl,
     height: spacing.xxxl,
     borderRadius: radius.full,
-    backgroundColor: colors.brand,
     alignItems: 'center',
     justifyContent: 'center',
   },
   searchButtonText: {
-    color: colors.textOnBrand,
-    fontSize: typography.xl.fontSize,
-    fontWeight: '600',
-    marginTop: -2,
+    fontSize: typography.lg.fontSize,
   },
   listContent: {
     paddingVertical: spacing.md,
@@ -259,12 +255,15 @@ const styles = StyleSheet.create({
     backgroundColor: colors.brand,
   },
   avatarRead: {
-    backgroundColor: colors.bgSubtle,
+    backgroundColor: colors.bgMuted,
   },
   avatarText: {
     color: colors.textOnBrand,
     fontSize: typography.headingSm.fontSize,
     fontWeight: '600',
+  },
+  avatarTextRead: {
+    color: colors.textTertiary,
   },
   sessionContent: {
     flex: 1,
