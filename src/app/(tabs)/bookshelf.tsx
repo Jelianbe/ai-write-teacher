@@ -121,7 +121,11 @@ export default function BookshelfPage() {
     <ScrollView contentContainerStyle={styles.container}>
       {/* Navbar: 搜索 + 标题 + 新建 */}
       <View style={styles.navbar}>
-        <TouchableOpacity style={styles.navbarBtn} activeOpacity={0.7}>
+        <TouchableOpacity
+          style={styles.navbarBtn}
+          activeOpacity={0.7}
+          onPress={() => Alert.alert('搜索', '搜索功能即将上线')}
+        >
           <Text style={styles.navbarSearchIcon}>🔍</Text>
         </TouchableOpacity>
         <Text style={styles.navbarTitle}>书架</Text>
