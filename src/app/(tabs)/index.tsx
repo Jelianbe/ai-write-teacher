@@ -486,6 +486,16 @@ export default function ChatPage() {
       )}
 
       <View style={styles.mainContent}>
+        {messages.length === 0 && (
+          <View style={styles.welcomeSection}>
+            <View style={styles.welcomeAvatar}>
+              <Text style={styles.welcomeAvatarText}>月</Text>
+            </View>
+            <Text style={styles.welcomeTitle}>你好，我是月笙</Text>
+            <Text style={styles.welcomeSubtitle}>你的专属写作教练，随时帮你诊断和提升写作</Text>
+          </View>
+        )}
+
         {isP2Phase && showTaskPanel && (
           <View style={styles.taskPanelContainer}>
             <TaskPanel
@@ -607,6 +617,39 @@ const styles = StyleSheet.create({
   container: {
     flex: 1,
     backgroundColor: colors.bgApp,
+  },
+  // ── 欢迎区块 ──
+  welcomeSection: {
+    alignItems: 'center',
+    paddingVertical: spacing.xxxl,
+    paddingHorizontal: spacing.xl,
+  },
+  welcomeAvatar: {
+    width: 72,
+    height: 72,
+    borderRadius: radius.full,
+    backgroundColor: colors.brand,
+    alignItems: 'center',
+    justifyContent: 'center',
+    marginBottom: spacing.lg,
+  },
+  welcomeAvatarText: {
+    fontSize: 28,
+    fontWeight: '700',
+    color: colors.textOnBrand,
+  },
+  welcomeTitle: {
+    fontSize: typography.xl.fontSize,
+    fontWeight: typography.xl.fontWeight,
+    lineHeight: typography.xl.lineHeight,
+    color: colors.textPrimary,
+    marginBottom: spacing.sm,
+  },
+  welcomeSubtitle: {
+    fontSize: typography.base.fontSize,
+    lineHeight: typography.base.lineHeight,
+    color: colors.textTertiary,
+    textAlign: 'center',
   },
   breadcrumbBar: {
     flexDirection: 'row',

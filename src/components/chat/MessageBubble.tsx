@@ -180,6 +180,17 @@ export function MessageBubble({
         <>
           {message.role === 'user' ? (
             <View style={styles.userMessageContainer}>
+              {/* 章节引用卡片 */}
+              {primaryRef && primaryRef.ref_type === 'chapter' && (
+                <View style={styles.chapterRefCard}>
+                  <Text style={styles.chapterRefIcon}>📄</Text>
+                  <View style={styles.chapterRefInfo}>
+                    <Text style={styles.chapterRefTitle} numberOfLines={1}>
+                      {primaryRef.title || '未命名章节'}
+                    </Text>
+                  </View>
+                </View>
+              )}
               <TouchableOpacity
                 style={[
                   styles.bubble,
@@ -279,6 +290,34 @@ const styles = StyleSheet.create({
   userMessageContainer: {
     alignItems: 'flex-end',
     marginBottom: spacing.md,
+  },
+
+  // ── 章节引用卡片 ──
+  chapterRefCard: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    alignSelf: 'stretch',
+    backgroundColor: colors.bgSubtle,
+    borderRadius: radius.base,
+    borderWidth: 1,
+    borderColor: colors.border,
+    padding: spacing.md,
+    marginBottom: spacing.md,
+    gap: spacing.md,
+  },
+  chapterRefIcon: {
+    fontSize: 16,
+    flexShrink: 0,
+  },
+  chapterRefInfo: {
+    flex: 1,
+    minWidth: 0,
+  },
+  chapterRefTitle: {
+    fontSize: typography.md.fontSize,
+    fontWeight: '500',
+    color: colors.textSecondary,
+    lineHeight: typography.md.lineHeight,
   },
 
   // ── AI 消息容器 ──
