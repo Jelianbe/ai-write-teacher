@@ -42,25 +42,25 @@ export type AttitudeActionId = (typeof ATTITUDE_ACTION_IDS)[number];
  * 判断给定字符串是否为有效的症候 ID。
  * 使用 skill-layers 中 SYNDROME_IDS 的完整列表做 O(1) Set 查找。
  */
-const VALID_SYNDROME_SET = new Set(SYNDROME_IDS);
+const VALID_SYNDROME_SET: Set<string> = new Set(SYNDROME_IDS);
 export function isValidSyndromeId(id: string): boolean {
-  return VALID_SYNDROME_SET.has(id as any);
+  return VALID_SYNDROME_SET.has(id);
 }
 
 /**
  * 判断给定字符串是否为有效的技法 ID。
  */
-const VALID_TECHNIQUE_SET = new Set(TECHNIQUE_IDS);
+const VALID_TECHNIQUE_SET: Set<string> = new Set(TECHNIQUE_IDS);
 export function isValidTechniqueId(id: string): boolean {
-  return VALID_TECHNIQUE_SET.has(id as any);
+  return VALID_TECHNIQUE_SET.has(id);
 }
 
 /**
  * 判断给定字符串是否为有效的教学动作 ID。
  */
-const VALID_ACTION_SET = new Set(ATTITUDE_ACTION_IDS);
+const VALID_ACTION_SET: Set<string> = new Set(ATTITUDE_ACTION_IDS);
 export function isValidActionId(id: string): boolean {
-  return VALID_ACTION_SET.has(id as any);
+  return VALID_ACTION_SET.has(id);
 }
 
 // ─── 正则模式（用于 V-03 编号泄漏检测等场景）────────────────────
