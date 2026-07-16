@@ -9,6 +9,7 @@ import {
 } from 'react-native';
 import { useRouter } from 'expo-router';
 import { GrowthOverviewCard } from '@/components/profile/GrowthOverviewCard';
+import { useChatStore } from '@/store/chat-store';
 import DbTestPanel from '@/components/dev/DbTestPanel';
 import ApiConfigPanel from '@/components/dev/ApiConfigPanel';
 import DevToolPanel from '@/components/dev/DevToolPanel';
@@ -35,6 +36,7 @@ const AVAILABLE_TOOLS: ToolItem[] = [
 
 export default function AppsPage() {
   const router = useRouter();
+  const { currentSessionId } = useChatStore();
   const [showDevPanel, setShowDevPanel] = useState(false);
   const [showDiagnosisPicker, setShowDiagnosisPicker] = useState(false);
 
@@ -63,7 +65,7 @@ export default function AppsPage() {
   return (
     <ScrollView contentContainerStyle={styles.container} keyboardShouldPersistTaps="handled">
       {/* 成长概览卡片 */}
-      <GrowthOverviewCard stats={growthStats} />
+      <GrowthOverviewCard stats={growthStats} sessionId={currentSessionId ?? undefined} />
 
       <View style={styles.header}>
         <Text style={styles.title}>应用</Text>

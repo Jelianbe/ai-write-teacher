@@ -10,16 +10,27 @@ interface GrowthStats {
 
 interface GrowthOverviewCardProps {
   stats: GrowthStats;
+  sessionId?: string;
   studentName?: string;
   studentStatus?: string;
 }
 
 export function GrowthOverviewCard({
   stats,
+  sessionId,
   studentName = '月笙',
   studentStatus = '写作提升中',
 }: GrowthOverviewCardProps) {
   const router = useRouter();
+
+  const handleViewDetail = () => {
+    if (sessionId) {
+      router.push({ pathname: '/progress-detail', params: { sessionId } });
+    } else {
+      // 无 sessionId 时降级跳转到书架页
+      router.push('/(tabs)/bookshelf');
+    }
+  };
 
   return (
     <View style={styles.card}>
@@ -57,7 +68,7 @@ export function GrowthOverviewCard({
         <View style={styles.divider} />
         <TouchableOpacity
           style={styles.detailLink}
-          onPress={() => router.push('/progress-detail')}
+          onPress={handleViewDetail}
         >
           <Text style={styles.detailText}>诊断历史 / 成长详情</Text>
           <Text style={styles.detailArrow}>›</Text>
