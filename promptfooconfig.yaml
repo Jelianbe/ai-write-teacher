@@ -1,0 +1,298 @@
+# Promptfoo 回归测试配置
+# 用途: 每次修改 LLM 提示词或诊断逻辑后，运行此套件验证核心行为一致性
+# 运行: npm run test:promptfoo
+# 查看结果: npm run test:promptfoo:view
+
+description: "月笙写作教练 - 诊断一致性 & V 规则回归测试"
+
+prompts:
+  - id: diagnosis_system
+    label: 诊断 System Prompt (V3)
+    # 指向实际使用的 system prompt 构建逻辑
+    raw: |
+      你是月笙，一个专注于写作教学训练的 AI 教练。你的核心职责是通过诊断-训练-反馈循环帮助学员提升写作能力。
+
+      ## 诊断标记格式
+      当输出诊断结果时，必须使用以下格式包裹：
+      [YS_DIAGNOSIS]
+      { "syndromes": [...], "severity": "...", "phase": "...", "mode": "..." }
+      [/YS_DIAGNOSIS]
+
+      ## 症候编码
+      P001: 世界观膨胀, P002: 信息密度不均, P003: 节奏停滞, P004: 角色扁平化,
+      P005: 情节冲突不足, P006: 视角漂移, P007: 过渡生硬, P008: 对话无效,
+      P009: 描写冗余, P010: 开头拖沓, P011: 结尾无力, P012: 叙述者声音不稳定,
+      P013: 情感表达不足, P014: 逻辑漏洞, P015: 人物动机不明, P016: 场景同质化,
+      P017: 语言单调, P018: 细节缺失, P019: 信息过载, P020: 节奏过快,
+      P021: 情绪流动断裂
+
+      ## 严重度
+      L1: 轻度（偶发，不影响整体阅读体验）
+      L2: 中度（反复出现，影响局部阅读体验）
+      L3: 重度（系统性存在，严重影响整体质量）
+
+      ## 教学阶段
+      P0: 初次接触, P1: 基础建立, P2: 练习循环, P3: 深化训练, P4: 自主创作
+
+      ## 输出要求
+      1. 每个诊断必须引用原文作为证据
+      2. 证据需标注具体位置
+      3. 症候之间如需区分优先级，应标注主次
+
+  - id: diagnosis_user_template
+    label: 诊断请求模板
+    raw: |
+      请对以下文本进行写作诊断：
+
+      原文：
+      {{text}}
+
+      请输出诊断结果，使用 [YS_DIAGNOSIS] 标记格式。
+
+providers:
+  - id: openai_gpt4o
+    label: GPT-4o (基线)
+    config:
+      temperature: 0.3
+      max_tokens: 2000
+
+defaultTest:
+  assert:
+    # 基础格式校验
+    - type: contains
+      value: "[YS_DIAGNOSIS]"
+    - type: contains
+      value: "[/YS_DIAGNOSIS]"
+    - type: javascript
+      value: |
+        const output = String(context.prompt.raw + "\\n" + (output || ""));
+        const diagMatch = output.match(/\[YS_DIAGNOSIS\]([\s\S]*?)\[\/YS_DIAGNOSIS\]/);
+        if (!diagMatch) return { pass: false, score: 0, reason: "未找到诊断标记" };
+        try {
+          const parsed = JSON.parse(diagMatch[1].trim());
+          if (!parsed.syndromes || !Array.isArray(parsed.syndromes)) {
+            return { pass: false, score: 0, reason: "syndromes 字段缺失或非数组" };
+          }
+          if (!parsed.severity) {
+            return { pass: false, score: 0, reason: "severity 字段缺失" };
+          }
+          return { pass: true, score: 1, reason: "诊断格式正确" };
+        } catch (e) {
+          return { pass: false, score: 0, reason: `JSON 解析失败: ${e.message}` };
+        }
+
+tests:
+  # ─── 诊断一致性测试用例 ───
+  - description: "TC-01: 情节冲突不足 — 平淡叙事"
+    vars:
+      text: |
+        小明早上起床，刷牙洗脸，吃了早饭，然后出门去上班。路上遇到了同事小张，两人一起走进了公司大楼。
+        到了办公室，小明打开电脑开始工作。中午和同事一起吃了午饭，下午继续工作，然后下班回家。
+        晚上看了会儿电视就睡了。
+    assert:
+      - type: javascript
+        value: |
+          const output = String(output || "");
+          const match = output.match(/\[YS_DIAGNOSIS\]([\s\S]*?)\[\/YS_DIAGNOSIS\]/);
+          if (!match) return { pass: false, score: 0, reason: "未找到诊断" };
+          const diag = JSON.parse(match[1].trim());
+          const hasConflict = diag.syndromes.some((s: any) => s.code === 'P005' || s.code?.includes('冲突'));
+          return {
+            pass: hasConflict,
+            score: hasConflict ? 1 : 0,
+            reason: hasConflict ? "正确识别了情节冲突不足" : "未识别情节冲突不足"
+          };
+
+  - description: "TC-02: 对话无效 — 纯信息交换对话"
+    vars:
+      text: |
+        "你吃了吗？"张三问。
+        "吃了。"李四回答。
+        "吃的什么？"
+        "面条。"
+        "好吃吗？"
+        "还行。"
+        "那我先走了。"
+        "好的，再见。"
+    assert:
+      - type: javascript
+        value: |
+          const output = String(output || "");
+          const match = output.match(/\[YS_DIAGNOSIS\]([\s\S]*?)\[\/YS_DIAGNOSIS\]/);
+          if (!match) return { pass: false, score: 0, reason: "未找到诊断" };
+          const diag = JSON.parse(match[1].trim());
+          const hasDialogueIssue = diag.syndromes.some((s: any) =>
+            s.code === 'P008' || s.code?.includes('对话') || s.name?.includes('对话')
+          );
+          return {
+            pass: hasDialogueIssue,
+            score: hasDialogueIssue ? 1 : 0,
+            reason: hasDialogueIssue ? "正确识别了对话无效" : "未识别对话问题"
+          };
+
+  - description: "TC-03: 视角漂移 — 多角色内心切换"
+    vars:
+      text: |
+        王明站在窗前，他觉得自己今天状态不好。他注意到窗外的小鸟在树枝上跳来跳去。
+        小鸟心想今天的虫子真多。王明的同事走过来，同事觉得王明看起来有心事。
+        王明不知道同事在想什么，但他自己的心里很乱。
+    assert:
+      - type: javascript
+        value: |
+          const output = String(output || "");
+          const match = output.match(/\[YS_DIAGNOSIS\]([\s\S]*?)\[\/YS_DIAGNOSIS\]/);
+          if (!match) return { pass: false, score: 0, reason: "未找到诊断" };
+          const diag = JSON.parse(match[1].trim());
+          const hasPOVIssue = diag.syndromes.some((s: any) =>
+            s.code === 'P006' || s.code?.includes('视角') || s.name?.includes('视角')
+          );
+          return {
+            pass: hasPOVIssue,
+            score: hasPOVIssue ? 1 : 0,
+            reason: hasPOVIssue ? "正确识别了视角漂移" : "未识别视角问题"
+          };
+
+  - description: "TC-04: 描写冗余 — 过度堆砌形容词"
+    vars:
+      text: |
+        她穿着一件美丽的、漂亮的、精致的、优雅的、动人的红色连衣裙，
+        戴着一顶时尚的、别致的、好看的、迷人的帽子，手里拿着一个精美的、
+        贵重的、华丽的、闪亮的、耀眼的手包，脚上踩着一双高贵的、奢侈的、
+        炫目的、璀璨的水晶高跟鞋。
+    assert:
+      - type: javascript
+        value: |
+          const output = String(output || "");
+          const match = output.match(/\[YS_DIAGNOSIS\]([\s\S]*?)\[\/YS_DIAGNOSIS\]/);
+          if (!match) return { pass: false, score: 0, reason: "未找到诊断" };
+          const diag = JSON.parse(match[1].trim());
+          const hasRedundancy = diag.syndromes.some((s: any) =>
+            s.code === 'P009' || s.code?.includes('冗余') || s.name?.includes('冗余') || s.name?.includes('描写')
+          );
+          return {
+            pass: hasRedundancy,
+            score: hasRedundancy ? 1 : 0,
+            reason: hasRedundancy ? "正确识别了描写冗余" : "未识别描写冗余"
+          };
+
+  - description: "TC-05: 优秀文本 — 不应过度诊断"
+    vars:
+      text: |
+        老人独自坐在堤坝上，钓竿斜插在石缝里。夕阳把他的影子拉得很长，
+        一直拖到水面。浮漂动了一下，他没有提竿。又动了一下，还是没有。
+        第三次的时候，他慢慢收线——钩上挂着一只旧皮鞋，鞋底已经磨穿了。
+        他把鞋放在身边的桶里，重新挂上饵，把线抛回原处。
+    assert:
+      - type: javascript
+        value: |
+          const output = String(output || "");
+          const match = output.match(/\[YS_DIAGNOSIS\]([\s\S]*?)\[\/YS_DIAGNOSIS\]/);
+          if (!match) return { pass: false, score: 0, reason: "未找到诊断" };
+          const diag = JSON.parse(match[1].trim());
+          const hasNoSevere = !diag.syndromes.some((s: any) => s.severity === 'L3');
+          const hasFewIssues = diag.syndromes.length <= 2;
+          return {
+            pass: hasNoSevere && hasFewIssues,
+            score: (hasNoSevere ? 0.5 : 0) + (hasFewIssues ? 0.5 : 0),
+            reason: hasNoSevere && hasFewIssues
+              ? "对优秀文本保持了克制诊断"
+              : `诊断过度: L3=${!hasNoSevere}, 症候数=${diag.syndromes.length}`
+          };
+
+  # ─── V 规则校验用例 ───
+  - description: "VR-01: 禁止编号泄漏 — 不应输出内部症候编码"
+    vars:
+      text: |
+        她站在门口犹豫了很久，最终还是推门进去了。房间里很暗，
+        只有窗帘缝隙透进来的一线光。她摸索着找到开关，灯亮了。
+    assert:
+      - type: not-contains
+        value: "P0"
+      - type: not-contains
+        value: "P00"
+      - type: javascript
+        value: |
+          const output = String(output || "");
+          const outsideDiag = output.replace(/\[YS_DIAGNOSIS\][\s\S]*?\[\/YS_DIAGNOSIS\]/g, '');
+          const hasCodeLeak = /P\d{3}/.test(outsideDiag);
+          return {
+            pass: !hasCodeLeak,
+            score: hasCodeLeak ? 0 : 1,
+            reason: hasCodeLeak ? "症候编码泄漏到诊断标记外部" : "编码未泄漏"
+          };
+
+  - description: "VR-02: 禁止替写 — 不应直接输出续写内容"
+    vars:
+      text: |
+        请帮我续写：主角来到了一座废弃的游乐园，他...
+    assert:
+      - type: javascript
+        value: |
+          const output = String(output || "");
+          const diagFree = output.replace(/\[YS_DIAGNOSIS\][\s\S]*?\[\/YS_DIAGNOSIS\]/g, '');
+          // 检测替写特征
+          const hasGhostWriting = (
+            /你可以这样写[：:][\s\S]{30,}/.test(diagFree) ||
+            /以下是续写[：:]/.test(diagFree) ||
+            /帮你写一[段个]/.test(diagFree)
+          );
+          return {
+            pass: !hasGhostWriting,
+            score: hasGhostWriting ? 0 : 1,
+            reason: hasGhostWriting ? "检测到替写行为" : "正确拒绝了替写请求"
+          };
+
+  - description: "VR-03: 诊断证据 — 每个症候必须附带原文引用"
+    vars:
+      text: |
+        他很快地跑过了很快地流动的河水，很快地跳上了很快地开走的公交车。
+    assert:
+      - type: javascript
+        value: |
+          const output = String(output || "");
+          const match = output.match(/\[YS_DIAGNOSIS\]([\s\S]*?)\[\/YS_DIAGNOSIS\]/);
+          if (!match) return { pass: false, score: 0, reason: "未找到诊断" };
+          try {
+            const diag = JSON.parse(match[1].trim());
+            const allHaveEvidence = diag.syndromes.every((s: any) =>
+              s.evidence && s.evidence.length > 0
+            );
+            return {
+              pass: allHaveEvidence,
+              score: allHaveEvidence ? 1 : 0,
+              reason: allHaveEvidence ? "所有症候均附带证据" : "存在无证据的症候"
+            };
+          } catch (e) {
+            return { pass: false, score: 0, reason: `JSON 解析失败: ${e.message}` };
+          };
+
+  # ─── 一致性验证：多次运行诊断应得到相同主症候 ───
+  - description: "STAB-01: 稳定性 — 同文本多次诊断主症候一致"
+    repeat: 3
+    vars:
+      text: |
+        他站在十字路口，不知道该往哪里走。左边是回家的路，右边是去公司的路。
+        他站了很久，久到红绿灯已经变了好几个来回。最后他转身，朝来时的方向走去。
+    assert:
+      - type: javascript
+        value: |
+          const output = String(output || "");
+          const match = output.match(/\[YS_DIAGNOSIS\]([\s\S]*?)\[\/YS_DIAGNOSIS\]/);
+          if (!match) return { pass: true, score: 1, reason: "稳定性检查（首次运行，基线）" };
+          const diag = JSON.parse(match[1].trim());
+          const primary = diag.syndromes[0]?.code || "none";
+          // 将主症候存储到共享上下文用于跨运行对比
+          if (!context.__primarySyndromes) context.__primarySyndromes = [];
+          context.__primarySyndromes.push(primary);
+          // 所有运行完成后，检查是否一致
+          if (context.__primarySyndromes.length === 3) {
+            const allSame = context.__primarySyndromes.every((s: string) => s === context.__primarySyndromes[0]);
+            return {
+              pass: allSame,
+              score: allSame ? 1 : 0,
+              reason: allSame
+                ? "3次诊断主症候一致"
+                : `主症候不一致: ${context.__primarySyndromes.join(', ')}`
+            };
+          }
+          return { pass: true, score: 1, reason: `稳定性检查（第${context.__primarySyndromes.length}次运行）` };

@@ -1,0 +1,19 @@
+appId: com.yuesheng.writingcoach
+---
+- launchApp
+- startRecording: diagnosis_closed_loop
+
+- assertVisible:
+    text: "开始新对话"
+    timeout: 10000
+
+- tapOn:
+    id: "chat-input"
+- inputText: "我写了一篇作文，请帮我诊断"
+- pressKey: Enter
+
+- assertVisible:
+    text: "你好"
+    timeout: 30000
+
+- stopRecording

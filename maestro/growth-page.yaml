@@ -1,0 +1,28 @@
+appId: com.yuesheng.writingcoach
+---
+- launchApp
+- startRecording: growth_page_baseline
+
+- tapOn:
+    id: "tab-profile"
+
+- assertVisible:
+    text: "能力图谱"
+    timeout: 5000
+
+- tapOn:
+    text: "能力图谱"
+
+- assertVisible:
+    id: "ability-chart"
+    timeout: 5000
+
+- assertVisible:
+    id: "writing-curve-chart"
+    timeout: 5000
+
+- assertVisible:
+    id: "syndrome-history-list"
+    timeout: 5000
+
+- stopRecording
