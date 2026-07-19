@@ -5,6 +5,30 @@
 
 ## [Unreleased]
 
+### Fixed — Wave 7 T-73 Phase 2 实机功能回归修复
+- **路径2 诊断链路死代码**：DiagnosisFloatingPanel 的 `selectedDiagnosis` 原本无 setter 导致面板永不显示；chapter-editor.tsx 添加 setter + `diagnosisItems`/`diagnosisIndex` 状态 + `mapSyndromeToItem` 映射 + `handleDiagnosisTagPress` 处理器；三个 countTag 从 `View` 改为 `TouchableOpacity` 绑定 onPress
+- **路径2 多诊断切换**：DiagnosisFloatingPanel header 区域新增 ‹/› 切换控件 + `1/N` 索引显示，支持多条诊断切换
+- **路径3 选择器分页**：ChapterSection 从无虚拟化改为搜索 + 分页（初始 50 章 + "加载更多"按钮），新增 `searchQuery` 状态 + `useMemo` 过滤
+- **路径3 搜索防抖**：ReferencePicker 新增 300ms 防抖（`debouncedQuery` + `debounceTimerRef`），避免 487 章搜索每次按键扫描
+- **路径4 双对话入口视觉差异**：ChatHeader 新增入口徽章（全局"自由对话" / 诊断模式"诊断模式"），ChatInput 占位符差异化（"和月笙聊聊..." / "描述你遇到的写作问题..."）
+- **路径5 成长页空态**：growth-service 的 `getAbilityScores`/`getWritingCurve` 在无数据时返回空数组（原返回虚假基线数据）
+- **路径5 循环导航**：growth.tsx 底部按钮从 `/(tabs)/apps` 改跳 `/(tabs)/bookshelf`，解除循环导航
+
+### Fixed — Wave 7 T-73 P0 阻塞：DB 连接弹性恢复
+- **根因**：Metro Fast Refresh / JS Reload 后，JS 侧 `_db` 单例与 native 侧 `cachedDatabases` 状态不一致，导致 `expo-sqlite NativeDatabase.prepareAsync` 报 NullPointerException（开发模式特有，生产构建不受影响）
+- **修复**：`src/db/index.ts` 的 `getDb()` 新增连接健康检查（`SELECT 1`）+ 自动重建机制（closeAsync 旧连接 → 清空单例 → 重新 openDatabaseAsync + 重跑迁移）；用 `_dbInitPromise` 防并发初始化；close 失败 try/catch 忽略
+- **验证**：冷启动 DB 正常 ✅ / Dev Menu Reload 后 DB 自动恢复 ✅ / Fast Refresh 后 DB 正常 ✅
+
+### Changed — Wave 7 T-74/T-75 架构实施真源文档 v1.3/v1.4
+- **v1.3 (T-74 P2-7 债务清偿)**：§1.1 light 任务完成定义细化，新增 4 种升级触发情形（文件 rename/删除、mock 修改、类型签名变更、共享配置改动）+ 不升级场景 + 禁止跳过 tsc
+- **v1.4 (T-75 P2-5 债务清偿)**：新增 §8 技术栈变更门禁章节（触发条件 + 4 项必须产出物 + 升级流程 + 禁止场景 + 历史教训），P2-5 债务划除
+- P2-5、P2-7 债务从 §6 已知债务清单划除
+
+### Added — Wave 7 工程卫生
+- **.gitignore 补全**：新增排除 `build.bat`（本地构建脚本）+ QA 测试中间产物（png/xml/txt），防止内部测试素材误入库
+- **T-73 回归报告**：`dev-docs/artifacts/qa-reports/wave7-t73-回归报告.md`，6/6 路径 APPROVED
+- **Wave 7 测试辅助脚本**：`scripts/wave7/` ADB 测试脚本入库
+
 ### Fixed — P2 集成迭代技术债清偿
 - **D-P1-001**: evaluation-service Math.random() 模拟数据 → teaching_history 真实 DB 查询（训练次数=诊断记录数，达标率=confirmed/disputed 比，症候明细 passCount 来自症候级确认统计）
 - **D-P1-002**: classifyTrend / getAverageSeverity 参数类型 any[] → DiagnosisRow[]
