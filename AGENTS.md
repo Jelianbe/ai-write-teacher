@@ -155,7 +155,7 @@ Agent 必须敢于指出不合理的需求、错误的架构方向、冲突的�
 | 作品/章节 | src/db/dao/basic-dao.ts | ✅ 确认 | |
 | 诊断状态 | src/services/diagnosis-service.ts | ✅ Wave 6 已完成 | resolved_at 写入统一走 diagnosis-dao.resolveSyndromesBatch |
 | 症状追踪 | src/services/syndrome-tracker.service.ts | ✅ 确认 | symptom 维度独立 owner，被 diagnosis-service 调用 |
-| 诊断锁 | src/services/diagnosis-lock.ts | ✅ Wave 6 已收编 | thin re-export 适配器，逻辑在 diagnosis-service |
+| 诊断锁 | ~~src/services/diagnosis-lock.ts~~ | ✅ Wave 6 已删除 | 原 thin re-export 已退场，测试迁至 diagnosis-service-lock.test.ts |
 | 渐进诊断 | src/services/progressive-diagnosis.ts | ✅ 确认 | 诊断流程（LLM 分片/合并）独立 owner，被 diagnosis-service 编排 |
 
 ### 诊断状态重构记录（Wave 6 已完成）
@@ -165,6 +165,11 @@ Agent 必须敢于指出不合理的需求、错误的架构方向、冲突的�
 - ✅ diagnosis-lock.ts 改为 thin re-export 适配器，向后兼容
 - ✅ syndrome-tracker 作为 symptom 维度的独立 owner，通过 diagnosis-service 调用
 - 注：progressive-diagnosis.ts 保留为「诊断流程」独立 owner（管 LLM 调用/分片/合并 prompt），与「诊断状态」owner 分离，避免单文件过大
+
+### 诊断锁退场记录（Wave 6 收尾）
+- ✅ diagnosis-lock.ts thin re-export 已删除（所有调用方迁移至直接 import diagnosis-service）
+- ✅ diagnosis-lock.test.ts → diagnosis-service-lock.test.ts（git mv 保留历史，改 import 路径）
+- ✅ 测试覆盖保留：32 个锁逻辑测试 + 12 个编排测试 = 44 个诊断相关测试
 
 ### 目录责任表
 

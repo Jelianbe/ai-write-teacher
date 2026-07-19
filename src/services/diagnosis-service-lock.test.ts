@@ -1,6 +1,7 @@
 /**
- * diagnosis-lock 单元测试
+ * diagnosis-service 锁逻辑单元测试
  *
+ * Wave 6 后原 diagnosis-lock.ts 已被 diagnosis-service.ts 吸收，本测试改为直接测 diagnosis-service。
  * 测试目标（CAL-5 诊断锁定边界系统化）：
  *  - validateLockPrecondition 锁定前提校验（纯函数）
  *  - formatDriftMetrics 漂移指标格式化（纯函数）
@@ -17,7 +18,7 @@ import {
   computeDriftMetrics,
   unlockSyndromes,
   autoCheckAndUnlock,
-} from './diagnosis-lock';
+} from './diagnosis-service';
 
 // ========== Mock DB ==========
 
