@@ -122,6 +122,23 @@ Agent 必须敢于指出不合理的需求、错误的架构方向、冲突的�
 
 违反以上任何一条，都是阻断问题，当轮必须收掉。
 
+### 依赖安全规则
+
+第三方库本身可能爆漏洞（如 Log4j 事件），AI 不会主动盯着依赖更新。本规则强制定期审计：
+
+1. **每次涉及依赖变更时**（新增 / 升级 / 删除），必须运行 `npm audit` 并附在验收证据里
+2. **重点关注高风险依赖**：网络请求、登录认证、加密、文件上传、数据库连接、LLM 客户端
+3. **升级前必须说明**：解决什么问题、影响哪些现有功能、是否有 breaking change
+4. **禁止盲目升级**：消漏洞不能以改坏可用功能为代价，确认清楚了再升
+5. **新增依赖前必须问**：能否用 Expo/RN 内置能力替代？是否与现有 owner 冲突？是否引入了不必要的传递依赖？
+
+月笙当前高风险依赖清单（升级时重点验证）：
+- `expo-sqlite` - 数据库连接
+- `expo-secure-store` - 密钥存储
+- `@react-native-community/netinfo` - 网络状态
+- `expo-router` - 路由
+- `zustand` - 状态管理
+
 ---
 
 ## 单一 Owner 原则（@@OWNER@@）
@@ -148,6 +165,29 @@ Agent 必须敢于指出不合理的需求、错误的架构方向、冲突的�
 - ✅ diagnosis-lock.ts 改为 thin re-export 适配器，向后兼容
 - ✅ syndrome-tracker 作为 symptom 维度的独立 owner，通过 diagnosis-service 调用
 - 注：progressive-diagnosis.ts 保留为「诊断流程」独立 owner（管 LLM 调用/分片/合并 prompt），与「诊断状态」owner 分离，避免单文件过大
+
+### 目录责任表
+
+每个目录只能有一个主要责任。新增代码必须按下表归类；归类不清时停止并向用户报告。
+
+| 目录 | 主要责任 | 应该放什么 | 禁止放什么 | 来源 |
+|---|---|---|---|---|
+| `src/app/` | Expo Router 文件路由 | 页面入口、路由配置、`_layout.tsx` | 业务逻辑、数据访问、复杂状态计算 | 框架推荐 |
+| `src/app/(tabs)/` | Tab 页面入口 | 各 Tab 顶层组件 | 跨 Tab 共享状态（应进 store） | 框架推荐 |
+| `src/assets/skills/` | LLM Prompt 资产 | skill 内容文本、skill 注册表（index.ts） | 任何运行时逻辑、状态、副作用 | 项目自定义 |
+| `src/components/` | UI 组件 | 展示组件、交互组件、组件级测试 | 直接调用 DAO、直接写 DB、管理跨页面状态 | 框架推荐 |
+| `src/components/<domain>/` | 按 domain 分组的组件 | chat / diagnosis / manuscript / profile / reference 等领域组件 | 跨 domain 的强耦合（应进 shared 或 store） | 项目自定义 |
+| `src/components/shared/` | 跨 domain 共享基础组件 | EmptyState、ErrorBoundary、Breadcrumb 等通用 UI | 领域专属逻辑 | 项目自定义 |
+| `src/config/` | 配置常量 | theme、shared-constants、phase-constants、skill-ids、JSON 配置 | 运行时状态、可变数据 | 项目自定义 |
+| `src/db/` | 数据库基础设施 | schema、migrations、validation、getDb 连接 | 业务规则、UI 逻辑 | 项目自定义 |
+| `src/db/dao/` | 数据访问对象 | 表级 CRUD、SQL 查询、行映射 | 业务编排、跨 DAO 事务（应进 service）、UI 状态 | 项目自定义 |
+| `src/hooks/` | 自定义 Hook | React 组件与 service/store 之间的适配 Hook | 直接 SQL、直接 LLM 调用（应进 service） | 框架推荐 |
+| `src/services/` | 业务服务层 | 业务编排、owner 逻辑、跨 DAO 协调、LLM 调用 | UI 渲染、React 状态、组件导入 | 项目自定义 |
+| `src/store/` | Zustand 状态管理 | 跨组件 / 跨页面共享的 UI 状态 | 业务规则（应进 service）、直接 SQL | 框架推荐 |
+| `src/types/` | TypeScript 类型定义 | DB 类型、profile 类型、display 类型 | 运行时逻辑、常量值（应进 config） | 框架推荐 |
+| `src/utils/` | 纯工具函数 | 时间、phase-transition、evaluation-helpers 等无副作用函数 | 业务编排、有副作用的 IO | 框架推荐 |
+
+新增目录必须先更新本表，否则不允许在 `src/` 下创建未登记的目录。
 
 ---
 
@@ -214,6 +254,25 @@ Agent 必须敢于指出不合理的需求、错误的架构方向、冲突的�
 - 是否需要重新设计
 
 禁止在同一处反复打补丁而不解决根因。
+
+---
+
+## 强化治理触发场景
+
+以下场景必须从「普通流程」切换到「强化治理」：先有触发证据、限定影响范围、定义退出条件，风险收敛后才恢复普通执行成本。
+
+| 触发场景 | 月笙项目对应情况 | 强化治理要求 |
+|---|---|---|
+| 数据迁移 / schema 变更 | db/migrations.ts、db/schema.ts 任何修改 | 必须备份 + 迁移测试 + 数据完整性验证 + 回滚方案 |
+| 权限 / 认证改动 | expo-secure-store KeyChain 配置、FaceID 权限文案 | 必须实机验证 + 敏感信息泄露检测 + 用户文案审查 |
+| 密钥 / 第三方凭证 | LLM API Key 存储、Base URL 配置 | 必须验证未硬编码 + 未进日志 + 未进 git |
+| 不可逆操作 | 数据库删除、文件覆盖、git 强制操作 | 必须用户明确确认 + 备份 + 二次确认 |
+| 真源冲突 | AGENTS.md / 后续任务序列 / 当前代码 / 设计文档互相矛盾 | 必须停止 + 报告冲突 + 等用户裁决 |
+| 连续失败 | 同一问题 3 次修复仍未解决（见三修失败即止损） | 必须停止局部补丁 + 重新审计架构/owner/真源 |
+| 生产发布 | 任何影响 release 包的改动 | 必须全量测试 + TypeScript 0 错误 + ESLint 0 错误 + 实机验收 |
+| 跨 owner 改动 | 同时改 services + db/dao + store + components | 必须先列出影响面 + 推理闸全过 + 扩大验收面 |
+
+普通任务走窄流程（推理闸 + 改动 + 针对性验收），强化治理任务必须扩大设计、真源、负向验证与回滚门禁。
 
 ---
 
@@ -300,3 +359,31 @@ dirty worktree 中不得回滚、覆盖或吸入用户未授权的改动。
 - 上下文不足以判断 owner 边界，并且猜测会造成不可逆或大范围影响
 
 停止时不要只说"无法继续"。必须给出：冲突证据、可选处理方向、推荐方向、需要用户确认的问题。
+
+---
+
+## 相关文档（真源层级）
+
+AGENTS.md 是项目宪法，只承载最高层约束。工程细则请见：
+
+- **[后续任务序列-V1.md](file:///d:/teacher/yuesheng-android/后续任务序列-V1.md)**：项目任务序列与阶段规划
+- **[架构实施真源文档.md](file:///d:/teacher/yuesheng-android/架构实施真源文档.md)**：工程细则（风险分级工作流、框架复用边界、数据库安全增强、运行证据包模板、文档维护规则、P2 已知债务）
+- **[代码体检测试流程.md](file:///d:/teacher/yuesheng-android/代码体检测试流程.md)**：6 维度 30 条规则、8 道闸操作手册、评分等级表
+
+### 引用关系
+
+- AGENTS.md（本文件）= 原则层，约束所有 AI agent 行为
+- 架构实施真源文档.md = 实施层，承载可落地的工程规则
+- 后续任务序列-V1.md = 规划层，承载任务排序与里程碑
+
+冲突处理：原则层 > 实施层 > 规划层。下层不得违反上层。
+
+### 实施真源文档的引用条目
+
+新增或修改功能前，必须先确认架构实施真源文档中的以下规则：
+- 任务风险分级（light / regular / standard / high-risk）及对应工作流
+- 框架复用边界（Expo/RN 能力 vs 项目自定义封装）
+- 数据库安全增强（软删除优先、多表事务、数据归属校验、直接 ID 修改防御）
+- 运行证据包模板（启动证据 / 配置证据 / 数据库证据 / 日志证据）
+
+任何目录调整、规则变更、框架更换或新增关键依赖，都必须先说明原因，并同步更新架构实施真源文档。
