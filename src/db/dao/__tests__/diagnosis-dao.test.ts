@@ -213,9 +213,11 @@ describe('diagnosis-dao', () => {
     test('标记症候为已解决', async () => {
       await resolveProblem('s1', 'P001');
 
+      // Wave 6 后 resolveProblem 内部走 resolveSyndromesBatch，参数顺序：
+      // [resolvedAt, updated_at, sessionId, ...syndromeIds]
       expect(mockDb.runAsync).toHaveBeenCalledWith(
         expect.stringContaining("status = 'resolved'"),
-        [1700000000, 's1', 'P001'],
+        [1700000000, 1700000000, 's1', 'P001'],
       );
     });
   });

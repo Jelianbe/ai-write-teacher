@@ -14,6 +14,22 @@ jest.mock('../db/dao/diagnosis-dao', () => ({
   getAllDiagnoses: jest.fn(() => Promise.resolve([])),
   confirmDiagnosis: jest.fn(() => Promise.resolve()),
   disputeDiagnosis: jest.fn(() => Promise.resolve()),
+  // Wave 6 后 diagnosis-service.unlockSyndromes 调用 resolveSyndromesBatch
+  resolveSyndromesBatch: jest.fn(() => Promise.resolve(0)),
+}));
+
+// Wave 6 后 commitDiagnosisWithHistory 内部 autoCheckAndUnlock 会调用 getDb，
+// 需要显式 mock '../db/index' 以返回空查询结果（jest.setup.ts 只 mock 了 openDatabaseSync）
+jest.mock('../db/index', () => ({
+  getDb: jest.fn(async () => ({
+    getAllAsync: jest.fn(() => Promise.resolve([])),
+    getFirstAsync: jest.fn(() => Promise.resolve(null)),
+    runAsync: jest.fn(() => Promise.resolve({ changes: 0, lastInsertRowId: 0 })),
+    execAsync: jest.fn(() => Promise.resolve()),
+  })),
+  nowSec: jest.fn(() => 1700000000),
+  uuid: jest.fn(() => 'mock-svc-uuid'),
+  stringifyJson: (v: unknown) => JSON.stringify(v ?? null),
 }));
 
 jest.mock('../db/dao/student-model-dao', () => ({

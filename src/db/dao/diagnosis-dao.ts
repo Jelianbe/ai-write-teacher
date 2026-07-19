@@ -202,14 +202,34 @@ function safeParseSyndromes(raw: string): Syndrome[] {
   }
 }
 
+/**
+ * 批量把症候标记为已解决（统一 resolved_at 字段写入入口）。
+ *
+ * ★ Wave 6 单一 owner 重构：所有对 active_problem.resolved_at 的写入都必须经过本方法，
+ *   防止 diagnosis-lock / diagnosis-service / 业务层各写各的造成 dual truth source。
+ *
+ * @returns 实际更新的行数
+ */
+export async function resolveSyndromesBatch(
+  sessionId: string,
+  syndromeIds: string[],
+  resolvedAt: number = nowSec(),
+): Promise<number> {
+  if (syndromeIds.length === 0) return 0;
+  const db = await getDb();
+  const placeholders = syndromeIds.map(() => '?').join(',');
+  const result = await db.runAsync(
+    `UPDATE active_problem
+       SET status = 'resolved', resolved_at = ?, updated_at = ?
+     WHERE session_id = ? AND syndrome_id IN (${placeholders})`,
+    [resolvedAt, resolvedAt, sessionId, ...syndromeIds],
+  );
+  return result.changes;
+}
+
 /** 把某症候标记为已解决（供后续对话判定"这个问题改好了"时调用） */
 export async function resolveProblem(sessionId: string, syndromeId: string): Promise<void> {
-  const db = await getDb();
-  await db.runAsync(
-    `UPDATE active_problem SET status = 'resolved', resolved_at = ?
-     WHERE session_id = ? AND syndrome_id = ?`,
-    [nowSec(), sessionId, syndromeId],
-  );
+  await resolveSyndromesBatch(sessionId, [syndromeId]);
 }
 
 /** 学员确认诊断：记录到 teaching_history，强化症候置信度 */
