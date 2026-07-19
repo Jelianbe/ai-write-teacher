@@ -17,6 +17,9 @@ android/app/build/
 android/.gradle/
 android/app/.cxx/
 
+# Expo web build output
+dist/
+
 # iOS (if ever added)
 ios/
 
@@ -41,3 +44,52 @@ yuesheng-traework/
 
 # Downloaded binaries
 maestro*.zip
+
+# ── Wave 7 T-70: 工程卫生规则（防止再次产生临时文件） ──
+
+# 构建产物与 APK（不入库，本地保留）
+*.apk
+*.aab
+*.keystore
+*.jks
+
+# 构建日志与输出（构建脚本应直接输出到终端，不落盘）
+build_*.txt
+build_*.log
+build_*.js
+build_bg_result.txt
+
+# Metro / 实机调试截图与 UI dump
+metro*.png
+metro*.xml
+real_app_*.png
+real_app_*.xml
+test_*.png
+test_*.xml
+screen_batch*.png
+current_state.png
+original_apk.png
+
+# Lint / 类型检查输出（应直接跑命令查看，不落盘）
+tsc_output.txt
+eslint_output.txt
+code-audit-report.md
+
+# 临时调试脚本（一次性使用，不入库）
+check_*.js
+temp_*.xml
+inject_bundle.py
+expo_export_help.txt
+export_log.txt
+
+# 临时构建脚本（应使用 npm scripts 或 gradle 标准命令）
+android/build_*.bat
+android/init.gradle
+start_metro.bat
+build_offline_bundle.js
+
+# Metro 打包产物（应通过 gradle assembleRelease 重新生成）
+android/app/src/main/assets/index.android.bundle
+
+# 系统临时文件
+com.facebook.react.*
