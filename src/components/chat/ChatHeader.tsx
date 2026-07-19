@@ -4,6 +4,17 @@ import { SubphaseIndicator } from './SubphaseIndicator';
 import type { AttitudeLevel, TeachingPhase, TeachingSubphase } from '@/types/db';
 import { colors, spacing, radius, typography } from '@/config/theme';
 
+const HEADER_TEXT = {
+  session: '会话',
+  profile: '画像',
+  start: '开始',
+} as const;
+
+const HEADER_LAYOUT = {
+  height: 44,
+  buttonPaddingV: spacing.sm + spacing.xs, /* 6 */
+} as const;
+
 interface ChatHeaderProps {
   currentAttitude: AttitudeLevel;
   currentPhase: TeachingPhase;
@@ -38,7 +49,7 @@ export function ChatHeader({
           style={styles.sessionButton}
           onPress={onOpenSessionDrawer}
         >
-          <Text style={styles.sessionButtonText}>会话</Text>
+          <Text style={styles.sessionButtonText}>{HEADER_TEXT.session}</Text>
         </TouchableOpacity>
         <Text style={styles.phaseLabel}>
           {phaseLabels[currentPhase]}
@@ -47,14 +58,14 @@ export function ChatHeader({
           <SubphaseIndicator subphase={currentSubphase} />
         )}
       </View>
-      <View style={{ flex: 1 }} />
+      <View style={styles.spacer} />
       {isP2Phase && (
         <TouchableOpacity
           style={styles.subphaseSwitch}
           onPress={onNextSubphase}
         >
           <Text style={styles.subphaseSwitchText}>
-            {currentSubphase ? subphaseDisplay[currentSubphase] : '开始'}
+            {currentSubphase ? subphaseDisplay[currentSubphase] : HEADER_TEXT.start}
           </Text>
         </TouchableOpacity>
       )}
@@ -62,7 +73,7 @@ export function ChatHeader({
         style={styles.profileButton}
         onPress={onOpenProfile}
       >
-        <Text style={styles.profileButtonText}>画像</Text>
+        <Text style={styles.profileButtonText}>{HEADER_TEXT.profile}</Text>
       </TouchableOpacity>
       <AttitudeIndicator
         currentAttitude={currentAttitude}
@@ -77,12 +88,15 @@ const styles = StyleSheet.create({
     flexDirection: 'row',
     justifyContent: 'flex-end',
     alignItems: 'center',
-    height: 44,
+    height: HEADER_LAYOUT.height,
     paddingHorizontal: spacing.base,
     backgroundColor: colors.bgApp,
     borderBottomWidth: 1,
     borderBottomColor: colors.divider,
     gap: spacing.md,
+  },
+  spacer: {
+    flex: 1,
   },
   headerLeft: {
     flexDirection: 'row',
@@ -91,7 +105,7 @@ const styles = StyleSheet.create({
   },
   sessionButton: {
     paddingHorizontal: spacing.md2,
-    paddingVertical: spacing.sm + spacing.xs,
+    paddingVertical: HEADER_LAYOUT.buttonPaddingV,
     backgroundColor: colors.brandSoft,
     borderRadius: radius.base,
   },
@@ -102,7 +116,7 @@ const styles = StyleSheet.create({
   },
   profileButton: {
     paddingHorizontal: spacing.md2,
-    paddingVertical: spacing.sm + spacing.xs,
+    paddingVertical: HEADER_LAYOUT.buttonPaddingV,
     backgroundColor: colors.severityBg.L1,
     borderRadius: radius.base,
     marginRight: spacing.sm,
@@ -119,7 +133,7 @@ const styles = StyleSheet.create({
   },
   subphaseSwitch: {
     paddingHorizontal: spacing.md2,
-    paddingVertical: spacing.sm + spacing.xs,
+    paddingVertical: HEADER_LAYOUT.buttonPaddingV,
     backgroundColor: colors.bgSubtle,
     borderRadius: radius.base,
   },

@@ -1,42 +1,39 @@
 import { View, Text, TouchableOpacity, StyleSheet } from 'react-native';
 import { colors, spacing, radius, typography } from '@/config/theme';
+import { PHASE_LABELS } from '@/config/phase-constants';
+import { getAvatarColor, TIME_CONSTANTS } from '@/config/shared-constants';
 import type { SessionWithPhase } from '@/db/dao/basic-dao';
 
-const PHASE_LABELS: Record<string, string> = {
-  P0_ENGAGE: '建立投入',
-  P1_WORLD: '暴露问题',
-  P2_PRACTICE_LOOP: '训练循环',
-  P3_TRAINING: '深度训练',
-  P4_REVIEW: '复盘阶段',
-};
+/** ── 卡片级 fallback 文案（可通过 props 覆盖，避免组件间不一致）── */
+const CARD_DEFAULTS = {
+  noTitle: '新对话',
+  noPreview: '开始新的写作诊断对话',
+  defaultAvatarChar: '对',
+} as const;
 
 interface ChatSessionCardProps {
   session: SessionWithPhase;
   onPress: (session: SessionWithPhase) => void;
+  manuscriptTitle?: string;
 }
 
-/** 会话头像色板 */
-const AVATAR_COLORS = ['#D2CCFF', '#CCE6FF', '#E5EAFF', '#FFECCC', '#E0E1E6'];
-
-export function getAvatarColor(index: number): string {
-  return AVATAR_COLORS[index % AVATAR_COLORS.length];
-}
+export { getAvatarColor };
 
 export function formatSessionTime(timestamp: number): string {
   const now = Date.now();
   const diff = now - timestamp;
-  const mins = Math.floor(diff / 60000);
+  const mins = Math.floor(diff / TIME_CONSTANTS.MS_PER_MINUTE);
   if (mins < 1) return '刚刚';
-  if (mins < 60) return `${mins}分钟前`;
-  const hours = Math.floor(mins / 60);
-  if (hours < 24) return `${hours}小时前`;
-  const days = Math.floor(hours / 24);
-  if (days < 7) return `${days}天前`;
+  if (mins < TIME_CONSTANTS.MINUTES_PER_HOUR) return `${mins}分钟前`;
+  const hours = Math.floor(mins / TIME_CONSTANTS.MINUTES_PER_HOUR);
+  if (hours < TIME_CONSTANTS.HOURS_PER_DAY) return `${hours}小时前`;
+  const days = Math.floor(hours / TIME_CONSTANTS.HOURS_PER_DAY);
+  if (days < TIME_CONSTANTS.DAYS_PER_WEEK) return `${days}天前`;
   const date = new Date(timestamp);
   return `${date.getMonth() + 1}月${date.getDate()}日`;
 }
 
-export function ChatSessionCard({ session, onPress }: ChatSessionCardProps) {
+export function ChatSessionCard({ session, onPress, manuscriptTitle }: ChatSessionCardProps) {
   const phaseLabel = session.current_phase ? PHASE_LABELS[session.current_phase] : null;
   const hasUnread = session.diagnosis_summary
     ? (() => {
@@ -49,7 +46,7 @@ export function ChatSessionCard({ session, onPress }: ChatSessionCardProps) {
       })()
     : false;
 
-  const firstChar = session.title ? session.title.charAt(0) : '对';
+  const firstChar = session.title ? session.title.charAt(0) : CARD_DEFAULTS.defaultAvatarChar;
   const avatarColor = getAvatarColor(session.id.charCodeAt(0) || 0);
 
   return (
@@ -67,7 +64,7 @@ export function ChatSessionCard({ session, onPress }: ChatSessionCardProps) {
       <View style={styles.content}>
         <View style={styles.titleRow}>
           <Text style={styles.title} numberOfLines={1}>
-            {session.title || '新对话'}
+            {session.title || CARD_DEFAULTS.noTitle}
           </Text>
           {hasUnread && (
             <View style={styles.unreadBadge}>
@@ -75,8 +72,13 @@ export function ChatSessionCard({ session, onPress }: ChatSessionCardProps) {
             </View>
           )}
         </View>
+        {manuscriptTitle ? (
+          <Text style={styles.manuscriptTag} numberOfLines={1}>
+            《{manuscriptTitle}》
+          </Text>
+        ) : null}
         <Text style={styles.preview} numberOfLines={1}>
-          {session.preview || '开始新的写作诊断对话'}
+          {session.preview || CARD_DEFAULTS.noPreview}
         </Text>
         <View style={styles.metaRow}>
           {phaseLabel && <Text style={styles.phase}>{phaseLabel}</Text>}
@@ -87,6 +89,11 @@ export function ChatSessionCard({ session, onPress }: ChatSessionCardProps) {
     </TouchableOpacity>
   );
 }
+
+const CARD = {
+  /** 头像尺寸 (spacing.xxl + spacing.sm = 32 + 4) */
+  avatarSize: 36,
+} as const;
 
 const styles = StyleSheet.create({
   card: {
@@ -101,13 +108,13 @@ const styles = StyleSheet.create({
     gap: spacing.base,
   },
   avatar: {
-    width: spacing.xxl + spacing.sm,
-    height: spacing.xxl + spacing.sm,
+    width: CARD.avatarSize,
+    height: CARD.avatarSize,
     borderRadius: radius.full,
     alignItems: 'center',
     justifyContent: 'center',
     flexShrink: 0,
-    marginTop: 2,
+    marginTop: spacing.xs,
   },
   avatarText: {
     fontSize: typography.lg.fontSize,
@@ -143,6 +150,11 @@ const styles = StyleSheet.create({
   preview: {
     fontSize: typography.md.fontSize,
     color: colors.textTertiary,
+    marginTop: spacing.xs,
+  },
+  manuscriptTag: {
+    fontSize: typography.sm.fontSize,
+    color: colors.brand,
     marginTop: spacing.xs,
   },
   metaRow: {

@@ -34,6 +34,7 @@ export default function CreateProjectPage() {
         title: title.trim(),
         genre,
         description: description.trim() || undefined,
+        language,
       });
       // 乐观推入 book-store 缓存，bookshelf 页使用 focus 刷新时会加载全量
       addManuscript({
@@ -41,6 +42,7 @@ export default function CreateProjectPage() {
         title: title.trim(),
         description: description.trim() || '',
         genre,
+        language,
         status: 'active',
         sort_order: 0,
         created_at: Date.now() / 1000,

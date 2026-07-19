@@ -67,6 +67,7 @@ import { meta as readerAwarenessMeta, content as readerAwarenessContent } from '
 import { meta as writingStyleMeta, content as writingStyleContent } from './writing-style';
 import { meta as genreGuideMeta, content as genreGuideContent } from './genre-guide';
 import { meta as writerPsychologyMeta, content as writerPsychologyContent } from './writer-psychology';
+import { meta as outlineDiagnosisMeta, content as outlineDiagnosisContent } from './outline-diagnosis';
 
 export const SKILL_REGISTRY: Record<string, Skill> = {
   'core-iron-triangle': { meta: coreIronTriangleMeta, content: coreIronTriangleContent },
@@ -103,4 +104,5 @@ export const SKILL_REGISTRY: Record<string, Skill> = {
   'writing-style': { meta: writingStyleMeta, content: writingStyleContent },
   'genre-guide': { meta: genreGuideMeta, content: genreGuideContent },
   'writer-psychology': { meta: writerPsychologyMeta, content: writerPsychologyContent },
+  'outline-diagnosis': { meta: outlineDiagnosisMeta, content: outlineDiagnosisContent },
 };

@@ -16,27 +16,10 @@ import type { SyndromeTracked } from '@/services/syndrome-tracker.service';
 import { SyndromeTrendList } from '@/components/profile/SyndromeTrendList';
 import { SyndromeDetailModal } from '@/components/diagnosis/SyndromeDetailModal';
 import { ProgressReport } from '@/components/profile/ProgressReport';
-import type { TeachingPhase, Severity } from '@/types/db';
-
-const PHASE_LABELS: Record<TeachingPhase, string> = {
-  P0_ENGAGE: '建立投入',
-  P1_WORLD: '暴露问题',
-  P2_PRACTICE_LOOP: '训练循环',
-  P3_TRAINING: '深度训练',
-  P4_REVIEW: '复盘阶段',
-};
-
-const SEVERITY_COLORS: Record<Severity, string> = {
-  L1: '#22c55e',
-  L2: '#f59e0b',
-  L3: '#ef4444',
-};
-
-const SEVERITY_LABELS: Record<Severity, string> = {
-  L1: '轻微',
-  L2: '中等',
-  L3: '严重',
-};
+import { ProgressSummaryCard } from '@/components/profile/ProgressSummaryCard';
+import { DiagnosisHistory } from '@/components/profile/DiagnosisHistory';
+import { ProblemStats } from '@/components/profile/ProblemStats';
+import { spacing, radius, colors, typography } from '@/config/theme';
 
 export default function ProgressDetailPage() {
   const { sessionId } = useLocalSearchParams<{ sessionId: string }>();
@@ -50,7 +33,6 @@ export default function ProgressDetailPage() {
   const [report, setReport] = useState<string>('');
   const [showReport, setShowReport] = useState(false);
   const [loading, setLoading] = useState(true);
-  const [severityFilter, setSeverityFilter] = useState<string>('全部');
 
   useEffect(() => {
     if (sessionId) {
@@ -58,7 +40,6 @@ export default function ProgressDetailPage() {
     }
   }, [sessionId]);
 
-  // 每次获得焦点时刷新（因为聊天页可能更新了诊断/症候状态）
   useFocusRefresh(() => {
     if (sessionId) {
       loadData();
@@ -98,15 +79,6 @@ export default function ProgressDetailPage() {
     setShowReport(true);
   };
 
-  const formatDate = (timestamp: number): string => {
-    return new Date(timestamp * 1000).toLocaleString('zh-CN', {
-      month: 'short',
-      day: 'numeric',
-      hour: '2-digit',
-      minute: '2-digit',
-    });
-  };
-
   if (!sessionId) {
     return (
       <View style={styles.container}>
@@ -118,7 +90,7 @@ export default function ProgressDetailPage() {
   if (loading) {
     return (
       <View style={styles.loadingContainer}>
-        <ActivityIndicator size="large" color="#6366f1" />
+        <ActivityIndicator size="large" color={colors.brand} />
       </View>
     );
   }
@@ -135,141 +107,36 @@ export default function ProgressDetailPage() {
 
   return (
     <>
-    <ScrollView contentContainerStyle={styles.container}>
-      <View style={styles.header}>
-        <Text style={styles.title}>学习进度</Text>
-        <Text style={styles.subtitle}>诊断历史与问题统计</Text>
-      </View>
-
-      {summary && (
-        <View style={styles.summaryCard}>
-          <View style={styles.summaryRow}>
-            <View style={styles.summaryItem}>
-              <Text style={styles.summaryValue}>{PHASE_LABELS[summary.currentPhase]}</Text>
-              <Text style={styles.summaryLabel}>当前阶段</Text>
-            </View>
-            <View style={styles.summaryItem}>
-              <Text style={styles.summaryValue}>{summary.totalDiagnoses}</Text>
-              <Text style={styles.summaryLabel}>诊断次数</Text>
-            </View>
-          </View>
-          <View style={styles.summaryRowNoMargin}>
-            <View style={styles.summaryItem}>
-              <Text style={styles.summaryValue}>{summary.totalProblems}</Text>
-              <Text style={styles.summaryLabel}>总问题数</Text>
-            </View>
-            <View style={styles.summaryItem}>
-              <Text style={styles.summaryValue}>{summary.resolvedProblems}</Text>
-              <Text style={styles.summaryLabel}>已解决</Text>
-            </View>
-            <View style={styles.summaryItem}>
-              <Text style={styles.summaryValue}>{summary.activeProblems}</Text>
-              <Text style={styles.summaryLabel}>待改进</Text>
-            </View>
-          </View>
+      <ScrollView contentContainerStyle={styles.container}>
+        <View style={styles.header}>
+          <Text style={styles.title}>学习进度</Text>
+          <Text style={styles.subtitle}>诊断历史与问题统计</Text>
         </View>
-      )}
 
-      {history.length > 0 && (
+        {summary && <ProgressSummaryCard summary={summary} />}
+
+        {history.length > 0 && <DiagnosisHistory records={history} />}
+
         <View style={styles.section}>
-          <Text style={styles.sectionTitle}>诊断历史</Text>
-          {history.map((record, index) => (
-            <View key={record.id} style={index === history.length - 1 ? styles.historyItemLast : styles.historyItem}>
-              <View style={styles.historyLeft}>
-                <Text style={styles.historyDate}>{formatDate(record.timestamp)}</Text>
-                <Text style={styles.historyConfidence}>置信度 {Math.round(record.confidence * 100)}%</Text>
-              </View>
-              <View style={styles.historyRight}>
-                <Text style={styles.historyCount}>{record.syndromeCount}</Text>
-                <Text style={styles.historyCountLabel}>症候</Text>
-              </View>
-            </View>
-          ))}
+          <Text style={styles.sectionTitle}>症候趋势追踪</Text>
+          <SyndromeTrendList
+            syndromes={syndromeTrends}
+            onSelect={handleSelectSyndrome}
+          />
         </View>
-      )}
 
-      <View style={styles.section}>
-        <Text style={styles.sectionTitle}>症候趋势追踪</Text>
-        <SyndromeTrendList
-          syndromes={syndromeTrends}
-          onSelect={handleSelectSyndrome}
-        />
-      </View>
+        {problems.length > 0 && <ProblemStats problems={problems} />}
 
-      {problems.length > 0 && (
-        <View style={styles.section}>
-          <Text style={styles.sectionTitle}>问题统计</Text>
+        <TouchableOpacity style={styles.reportButton} onPress={handleGenerateReport}>
+          <Text style={styles.reportButtonText}>生成学习报告</Text>
+        </TouchableOpacity>
+      </ScrollView>
 
-          {/* Severity filter chips */}
-          <ScrollView
-            horizontal
-            showsHorizontalScrollIndicator={false}
-            style={styles.filterRow}
-            contentContainerStyle={styles.filterContent}
-          >
-            {['全部', 'L3严重', 'L2注意', 'L1建议'].map((label) => (
-              <TouchableOpacity
-                key={label}
-                style={[styles.filterChip, severityFilter === label && styles.filterChipActive]}
-                onPress={() => setSeverityFilter(label)}
-                activeOpacity={0.7}
-              >
-                <Text style={[styles.filterChipText, severityFilter === label && styles.filterChipTextActive]}>
-                  {label}
-                </Text>
-              </TouchableOpacity>
-            ))}
-          </ScrollView>
-
-          {problems.filter((p) => {
-            if (severityFilter === '全部') return true;
-            if (severityFilter === 'L3严重') return p.severity === 'L3';
-            if (severityFilter === 'L2注意') return p.severity === 'L2';
-            if (severityFilter === 'L1建议') return p.severity === 'L1';
-            return true;
-          }).map((problem, index) => (
-            <View key={problem.syndromeId} style={index === problems.length - 1 ? styles.problemItemLast : styles.problemItem}>
-              <View style={[styles.problemStatus, { backgroundColor: problem.status === 'resolved' ? '#dcfce7' : '#fee2e2' }]}>
-                <Text style={problem.status === 'resolved' ? styles.statusResolved : styles.statusActive}>
-                  {problem.status === 'resolved' ? '已解决' : '待改进'}
-                </Text>
-              </View>
-              <View style={styles.problemContent}>
-                <Text style={styles.problemName}>{problem.syndromeName}</Text>
-                <Text style={[styles.problemSeverity, { color: SEVERITY_COLORS[problem.severity] }]}>
-                  {SEVERITY_LABELS[problem.severity]}
-                </Text>
-              </View>
-              <View style={styles.problemDate}>
-                <Text style={styles.dateText}>{formatDate(problem.firstDetectedAt)}</Text>
-                {problem.resolvedAt && (
-                  <Text style={styles.dateText}>→ {formatDate(problem.resolvedAt)}</Text>
-                )}
-              </View>
-            </View>
-          ))}
-        </View>
-      )}
-
-      {/* Summary footer */}
-      {problems.length > 0 && (
-        <View style={styles.summaryFooter}>
-          <Text style={styles.summaryFooterText}>
-            共 {problems.length} 条诊断 · {problems.filter(p => p.status === 'resolved').length} 已处理 · {problems.filter(p => p.status === 'active').length} 待处理
-          </Text>
-        </View>
-      )}
-
-      <TouchableOpacity style={styles.reportButton} onPress={handleGenerateReport}>
-        <Text style={styles.reportButtonText}>生成学习报告</Text>
-      </TouchableOpacity>
-    </ScrollView>
-
-    <SyndromeDetailModal
-      visible={showSyndromeDetail}
-      syndrome={selectedSyndrome}
-      onClose={() => setShowSyndromeDetail(false)}
-    />
+      <SyndromeDetailModal
+        visible={showSyndromeDetail}
+        syndrome={selectedSyndrome}
+        onClose={() => setShowSyndromeDetail(false)}
+      />
     </>
   );
 }
@@ -277,213 +144,56 @@ export default function ProgressDetailPage() {
 const styles = StyleSheet.create({
   container: {
     flex: 1,
-    padding: 16,
-    backgroundColor: '#f9f8fb',
-    paddingBottom: 32,
+    padding: spacing.lg,
+    backgroundColor: colors.bgPageTint,
+    paddingBottom: spacing.xxl,
   },
   loadingContainer: {
     flex: 1,
     justifyContent: 'center',
     alignItems: 'center',
-    backgroundColor: '#f9f8fb',
+    backgroundColor: colors.bgPageTint,
   },
   header: {
-    marginBottom: 20,
+    marginBottom: spacing.xl,
   },
   title: {
-    fontSize: 28,
-    fontWeight: '700',
-    color: '#1f2937',
-    marginBottom: 4,
+    fontSize: typography.title.fontSize,
+    fontWeight: typography.title.fontWeight,
+    color: colors.textGrayStrong,
+    marginBottom: spacing.xs,
   },
   subtitle: {
-    fontSize: 16,
-    color: '#6b7280',
+    fontSize: typography.base.fontSize,
+    color: colors.textTertiary,
   },
   error: {
-    fontSize: 16,
-    color: '#dc2626',
+    fontSize: typography.base.fontSize,
+    color: colors.danger,
     textAlign: 'center',
-    marginTop: 20,
-  },
-  summaryCard: {
-    backgroundColor: '#ffffff',
-    borderRadius: 16,
-    padding: 16,
-    marginBottom: 20,
-  },
-  summaryRow: {
-    flexDirection: 'row',
-    justifyContent: 'space-around',
-    marginBottom: 12,
-  },
-  summaryRowNoMargin: {
-    flexDirection: 'row',
-    justifyContent: 'space-around',
-  },
-  summaryItem: {
-    alignItems: 'center',
-  },
-  summaryValue: {
-    fontSize: 18,
-    fontWeight: '600',
-    color: '#1f2937',
-    marginBottom: 2,
-  },
-  summaryLabel: {
-    fontSize: 12,
-    color: '#6b7280',
+    marginTop: spacing.xl,
   },
   section: {
-    backgroundColor: '#ffffff',
-    borderRadius: 16,
-    padding: 16,
-    marginBottom: 16,
+    backgroundColor: colors.bgCard,
+    borderRadius: radius.xl,
+    padding: spacing.lg,
+    marginBottom: spacing.lg,
   },
   sectionTitle: {
-    fontSize: 16,
+    fontSize: typography.bodyBase.fontSize,
     fontWeight: '600',
-    color: '#1f2937',
-    marginBottom: 12,
-  },
-  historyItem: {
-    flexDirection: 'row',
-    justifyContent: 'space-between',
-    alignItems: 'center',
-    paddingVertical: 10,
-    borderBottomWidth: 1,
-    borderBottomColor: '#f3f4f6',
-  },
-  historyItemLast: {
-    flexDirection: 'row',
-    justifyContent: 'space-between',
-    alignItems: 'center',
-    paddingVertical: 10,
-  },
-  historyLeft: {
-    flex: 1,
-  },
-  historyDate: {
-    fontSize: 14,
-    color: '#1f2937',
-    fontWeight: '500',
-    marginBottom: 2,
-  },
-  historyConfidence: {
-    fontSize: 12,
-    color: '#6b7280',
-  },
-  historyRight: {
-    alignItems: 'center',
-  },
-  historyCount: {
-    fontSize: 20,
-    fontWeight: '700',
-    color: '#6366f1',
-  },
-  historyCountLabel: {
-    fontSize: 11,
-    color: '#9ca3af',
-  },
-  problemItem: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: 12,
-    paddingVertical: 10,
-    borderBottomWidth: 1,
-    borderBottomColor: '#f3f4f6',
-  },
-  problemItemLast: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: 12,
-    paddingVertical: 10,
-  },
-  problemStatus: {
-    paddingHorizontal: 8,
-    paddingVertical: 4,
-    borderRadius: 6,
-  },
-  statusResolved: {
-    fontSize: 11,
-    color: '#166534',
-    fontWeight: '500',
-  },
-  statusActive: {
-    fontSize: 11,
-    color: '#991b1b',
-    fontWeight: '500',
-  },
-  problemContent: {
-    flex: 1,
-  },
-  problemName: {
-    fontSize: 14,
-    color: '#1f2937',
-    fontWeight: '500',
-    marginBottom: 2,
-  },
-  problemSeverity: {
-    fontSize: 12,
-    fontWeight: '500',
-  },
-  problemDate: {
-    alignItems: 'flex-end',
-  },
-  dateText: {
-    fontSize: 12,
-    color: '#9ca3af',
-  },
-  filterRow: {
+    color: colors.textPrimary,
     marginBottom: spacing.base,
   },
-  filterContent: {
-    flexDirection: 'row',
-    gap: spacing.md,
-    paddingVertical: spacing.sm,
-  },
-  filterChip: {
-    paddingHorizontal: spacing.lg,
-    paddingVertical: spacing.md,
-    borderRadius: radius.xl,
-    backgroundColor: '#f3f4f6',
-    borderWidth: 1,
-    borderColor: '#e5e7eb',
-  },
-  filterChipActive: {
-    backgroundColor: '#eef2ff',
-    borderColor: '#6366f1',
-  },
-  filterChipText: {
-    fontSize: 12,
-    color: '#6b7280',
-    fontWeight: '500',
-  },
-  filterChipTextActive: {
-    color: '#6366f1',
-  },
-  summaryFooter: {
-    backgroundColor: '#ffffff',
-    borderRadius: 12,
-    padding: 14,
-    marginBottom: 16,
-    alignItems: 'center',
-    borderWidth: 1,
-    borderColor: '#e5e7eb',
-  },
-  summaryFooterText: {
-    fontSize: 13,
-    color: '#6b7280',
-  },
   reportButton: {
-    backgroundColor: '#6366f1',
-    paddingVertical: 14,
-    borderRadius: 12,
+    backgroundColor: colors.indigo,
+    paddingVertical: spacing.md3,
+    borderRadius: radius.lg,
     alignItems: 'center',
   },
   reportButtonText: {
-    fontSize: 16,
+    fontSize: typography.base.fontSize,
     fontWeight: '600',
-    color: '#ffffff',
+    color: colors.textOnBrand,
   },
 });

@@ -19,6 +19,7 @@ import { validateDiagnosisOutput, formatValidationErrors } from './diagnosis-val
 import { commitDiagnosisWithHistory } from './diagnosis-service';
 import { validateResponseRhythm, formatViolationsLog } from './attitude-rhythm-validator';
 import type { AttitudeLevel, Message, Severity, TeachingPhase, TeachingSubphase } from '../types/db';
+import { CONTEXT_BUDGET } from '@/config/shared-constants';
 
 export interface SendMessageCallbacks {
   onStream: (delta: string) => void;
@@ -165,6 +166,42 @@ export async function sendMessage(
       if (__DEV__) console.warn('[References] 引用注入失败', e);
     }
 
+    // 4.2.5 获取主引用（供后续文件注入 + 诊断关联使用）
+    let primaryRef: { ref_type: 'manuscript' | 'chapter'; ref_id: string } | null = null;
+    try {
+      const { getPrimaryReference } = await import('../db/dao/reference-dao');
+      primaryRef = await getPrimaryReference(sessionId);
+    } catch (e) {
+      if (__DEV__) console.warn('[References] 获取主引用失败', e);
+    }
+
+    // 4.2.6 附属文件上下文注入（V3：AI 可读取书籍下所有文件）
+    try {
+      let manuscriptId: string | null = null;
+      if (primaryRef?.ref_type === 'manuscript') {
+        manuscriptId = primaryRef.ref_id;
+      } else if (primaryRef?.ref_type === 'chapter') {
+        const { getChapter } = await import('../db/dao/basic-dao');
+        const chapter = await getChapter(primaryRef.ref_id);
+        manuscriptId = chapter?.manuscript_id ?? null;
+      }
+      if (manuscriptId) {
+        const { listAttachedFiles } = await import('../db/dao/file-dao');
+        const files = await listAttachedFiles(manuscriptId);
+        if (files.length > 0) {
+          const fileContext = formatAttachedFilesContext(files);
+          if (fileContext) {
+            messages.push({ role: 'system', content: fileContext });
+            if (__DEV__) {
+              console.log('[Files] 文件上下文已注入', files.length, '个文件，共', fileContext.length, '字符');
+            }
+          }
+        }
+      }
+    } catch (e) {
+      if (__DEV__) console.warn('[Files] 文件上下文注入失败', e);
+    }
+
     // 4.3 跨轮次诊断锁定注入（若有活跃症候）
     if (activeProblems.length > 0) {
       messages.push({
@@ -290,7 +327,31 @@ export async function sendMessage(
       );
 
       if (diagnosis) {
+        // 注入主引用信息，确保诊断结果可追溯到具体章节/作品
+        if (primaryRef) {
+          diagnosis.target_ref_type = primaryRef.ref_type;
+          diagnosis.target_ref_id = primaryRef.ref_id;
+        }
         await commitDiagnosisWithHistory(diagnosis, sessionId, messageId);
+
+        // AUDIT-REF-5: 诊断完成后确定性插入诊断结果卡片
+        try {
+          const { insertDiagnosisResultCard } = await import('./message-card-service');
+          await insertDiagnosisResultCard(sessionId, {
+            syndromeCount: diagnosis.syndromes.length,
+            syndromes: diagnosis.syndromes.map(s => ({
+              syndrome_id: s.syndrome_id,
+              name: s.name,
+              severity: s.severity,
+              evidence_count: s.evidence?.length ?? 0,
+            })),
+            suggestedActions: diagnosis.suggested_actions ?? [],
+            confidence: diagnosis.confidence ?? 0.8,
+            diagnosisId: messageId,
+          });
+        } catch (cardErr) {
+          if (__DEV__) console.warn('[MessageCard] 插入诊断卡片失败', cardErr);
+        }
       }
 
       const trainingResult = parseTrainingResult(displayContent);
@@ -371,14 +432,14 @@ export function parseTrainingResult(content: string): 'passed' | 'partial' | 'fa
 
 function smartTruncate(text: string, maxChars: number): string {
   if (text.length <= maxChars) return text;
-  if (maxChars <= 60) return text.slice(0, maxChars);
+  if (maxChars <= CONTEXT_BUDGET.SMART_TRUNCATE_MIN_THRESHOLD) return text.slice(0, maxChars);
 
   const omittedEstimate = text.length - maxChars;
   const ellipsis = `\n...（省略 ${omittedEstimate} 字）\n`;
   const ellipsisLen = ellipsis.length;
   const available = maxChars - ellipsisLen;
 
-  const frontLen = Math.floor(available * 0.6);
+  const frontLen = Math.floor(available * CONTEXT_BUDGET.TRUNCATE_FRONT_RATIO);
   const backLen = available - frontLen;
   const actualOmitted = text.length - frontLen - backLen;
   const finalEllipsis = `\n...（省略 ${actualOmitted} 字）\n`;
@@ -386,9 +447,32 @@ function smartTruncate(text: string, maxChars: number): string {
   return text.slice(0, frontLen) + finalEllipsis + text.slice(text.length - backLen);
 }
 
-const TOTAL_BUDGET = 15000;
-const PRIMARY_RATIO = 0.75;
-const SECONDARY_RATIO = 0.25;
+const TOTAL_BUDGET = CONTEXT_BUDGET.TOTAL_BUDGET;
+const PRIMARY_RATIO = CONTEXT_BUDGET.PRIMARY_RATIO;
+const SECONDARY_RATIO = CONTEXT_BUDGET.SECONDARY_RATIO;
+
+/**
+ * 附属文件上下文格式化（V3）。
+ * 在 15K 字符预算内，将书籍下所有文件的完整内容注入 system prompt。
+ * 超过预算时按文件数均分截断。
+ */
+function formatAttachedFilesContext(files: Array<{ file_name: string; file_role: string; content: string }>): string | null {
+  const BUDGET = CONTEXT_BUDGET.TOTAL_BUDGET;
+  const header = `\n## 当前书籍文件\n\n以下是你所关联书籍下的参考文件。你可以直接参考这些内容来更好地帮助用户。\n\n`;
+  const perFile = Math.max(CONTEXT_BUDGET.MIN_PER_FILE_BUDGET, Math.floor((BUDGET - header.length) / files.length));
+
+  let body = '';
+  for (const f of files) {
+    const roleLabel = f.file_role === 'outline' ? '大纲' : f.file_role === 'material' ? '素材' : '常规';
+    const truncated = f.content.length > perFile
+      ? f.content.slice(0, perFile) + '\n...(内容已截断)'
+      : f.content;
+    body += `### ${f.file_name}（${roleLabel}）\n\`\`\`\n${truncated}\n\`\`\`\n\n`;
+    if (header.length + body.length > BUDGET) break;
+  }
+
+  return body ? header + body : null;
+}
 
 async function buildReferencesContext(
   refs: Array<{ ref_type: 'manuscript' | 'chapter'; ref_id: string; title: string; is_primary?: number; manuscript_id?: string | null }>
@@ -422,7 +506,11 @@ async function buildReferencesContext(
   parts.push('请先判断以下引用内容在原文中的位置（开头/中段/结尾/全局），然后仅对 position_sensitivity 匹配的症候进行诊断。');
   parts.push('');
   parts.push('## 引用内容');
-  parts.push('以下是用户当前引用的作品和章节内容。标注【主引用】的是用户主要希望分析的目标，标注【次要引用】的供参考。');
+  parts.push('以下是用户当前引用的作品和章节内容。');
+  parts.push('');
+  parts.push('**优先级规则**：标注【主引用】的是用户主要希望分析的目标，请以主引用为核心分析对象；');
+  parts.push('标注【次要引用】的仅作为辅助参考，用于理解上下文和写作风格，不应作为诊断的主要依据。');
+  parts.push('如果预算不足以完整呈现内容，主引用的完整性优先于次要引用。');
   parts.push('');
 
   for (const ref of refs) {
@@ -465,8 +553,8 @@ async function buildReferencesContext(
 
       const metaLength = metaLines.join('\n').length;
       const previewBudget = budget - metaLength;
-      const previewCount = Math.min(chapters.length, 2);
-      if (previewCount > 0 && previewBudget > 200) {
+      const previewCount = Math.min(chapters.length, CONTEXT_BUDGET.MANUSCRIPT_PREVIEW_CHAPTER_COUNT);
+      if (previewCount > 0 && previewBudget > CONTEXT_BUDGET.MIN_PREVIEW_BUDGET) {
         const chBudget = Math.floor(previewBudget / previewCount);
         for (let i = 0; i < previewCount; i++) {
           const ch = chapters[i];

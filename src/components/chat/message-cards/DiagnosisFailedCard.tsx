@@ -1,5 +1,13 @@
 import { View, Text, StyleSheet, TouchableOpacity, ScrollView } from 'react-native';
-import { colors } from '@/config/theme';
+import { colors, spacing, radius, typography, shadows } from '@/config/theme';
+import { UI_LIMITS } from '@/config/shared-constants';
+
+/** 默认诊断失败建议列表（未通过 props 传入时使用） */
+export const DEFAULT_DIAGNOSIS_SUGGESTIONS = [
+  '上传一段你最近写的文章',
+  '描述你写作时卡住的场景',
+  '具体说说遇到的问题',
+] as const;
 
 interface DiagnosisFailedCardProps {
   failureCount: number;
@@ -14,13 +22,7 @@ export function DiagnosisFailedCard({
   onAddContent,
   onContinueChat,
 }: DiagnosisFailedCardProps) {
-  const defaultSuggestions = [
-    '上传一段你最近写的文章',
-    '描述你写作时卡住的场景',
-    '具体说说遇到的问题',
-  ];
-
-  const displaySuggestions = suggestions.length > 0 ? suggestions : defaultSuggestions;
+  const displaySuggestions: string[] = suggestions.length > 0 ? suggestions : [...DEFAULT_DIAGNOSIS_SUGGESTIONS];
 
   return (
     <View style={styles.card}>
@@ -65,7 +67,7 @@ export function DiagnosisFailedCard({
         </TouchableOpacity>
       </View>
 
-      {failureCount >= 2 && (
+      {failureCount >= UI_LIMITS.FAILURE_WARNING_THRESHOLD && (
         <Text style={styles.hint}>
           提示：多次诊断失败后建议主动描述问题
         </Text>
@@ -74,113 +76,117 @@ export function DiagnosisFailedCard({
   );
 }
 
+/** 卡片布局常量 */
+const CARD = {
+  iconSize: 56,
+  iconFontSize: 28,
+  suggestionsListMaxHeight: 100,
+  buttonTextSize: 15,
+  buttonPaddingVertical: 14,
+} as const;
+
 const styles = StyleSheet.create({
   card: {
-    backgroundColor: '#ffffff',
-    borderRadius: 16,
-    padding: 24,
-    marginHorizontal: 16,
-    marginVertical: 8,
+    backgroundColor: colors.bgApp,
+    borderRadius: radius.xl2,
+    padding: spacing.xl,
+    marginHorizontal: spacing.lg,
+    marginVertical: spacing.md,
     alignItems: 'center',
-    gap: 12,
+    gap: spacing.base,
     borderWidth: 1,
-    borderColor: '#e5e7eb',
-    shadowColor: '#000',
-    shadowOffset: { width: 0, height: 2 },
-    shadowOpacity: 0.05,
-    shadowRadius: 8,
-    elevation: 2,
+    borderColor: colors.borderSolid,
+    ...shadows.cardElevated,
   },
   iconContainer: {
-    width: 56,
-    height: 56,
-    borderRadius: 28,
-    backgroundColor: '#f3f4f6',
+    width: CARD.iconSize,
+    height: CARD.iconSize,
+    borderRadius: CARD.iconSize / 2,
+    backgroundColor: colors.bgTint,
     alignItems: 'center',
     justifyContent: 'center',
   },
   icon: {
-    fontSize: 28,
+    fontSize: CARD.iconFontSize,
   },
   title: {
-    fontSize: 18,
+    fontSize: typography.xl.fontSize,
     fontWeight: '700',
-    color: '#1f2937',
+    color: colors.textPrimary,
     textAlign: 'center',
   },
   message: {
-    fontSize: 14,
-    color: '#6b7280',
+    fontSize: typography.base.fontSize,
+    color: colors.textTertiary,
     textAlign: 'center',
-    lineHeight: 20,
+    lineHeight: typography.base.lineHeight,
   },
   suggestionsSection: {
     width: '100%',
-    backgroundColor: '#fefce8',
-    borderRadius: 10,
-    padding: 12,
-    gap: 8,
+    backgroundColor: colors.suggestBg,
+    borderRadius: radius.xl,
+    padding: spacing.base,
+    gap: spacing.md,
   },
   suggestionsTitle: {
-    fontSize: 12,
+    fontSize: typography.md.fontSize,
     fontWeight: '600',
-    color: '#854d0e',
+    color: colors.suggestTitle,
   },
   suggestionsList: {
-    maxHeight: 100,
+    maxHeight: CARD.suggestionsListMaxHeight,
   },
   suggestionItem: {
     flexDirection: 'row',
     alignItems: 'flex-start',
-    gap: 6,
-    marginTop: 4,
+    gap: spacing.sm2,
+    marginTop: spacing.sm,
   },
   suggestionBullet: {
-    fontSize: 13,
-    color: '#ca8a04',
-    marginTop: 0,
+    fontSize: typography.headingXs.fontSize,
+    color: colors.suggestBullet,
   },
   suggestionText: {
     flex: 1,
-    fontSize: 13,
-    color: '#713f12',
-    lineHeight: 18,
+    fontSize: typography.headingXs.fontSize,
+    color: colors.suggestText,
+    lineHeight: typography.headingXs.lineHeight,
   },
   buttonRow: {
     flexDirection: 'row',
-    gap: 12,
+    gap: spacing.base,
     width: '100%',
   },
   addContentButton: {
     flex: 1,
     backgroundColor: colors.brand,
-    borderRadius: 10,
-    paddingVertical: 14,
+    borderRadius: radius.xl,
+    paddingVertical: CARD.buttonPaddingVertical,
     alignItems: 'center',
   },
   addContentButtonText: {
-    fontSize: 15,
+    fontSize: CARD.buttonTextSize,
     fontWeight: '600',
-    color: '#ffffff',
+    color: colors.textOnBrand,
   },
   continueButton: {
     flex: 1,
-    backgroundColor: '#ffffff',
+    backgroundColor: colors.bgApp,
     borderWidth: 1,
-    borderColor: '#d1d5db',
-    borderRadius: 10,
-    paddingVertical: 14,
+    borderColor: colors.borderSolid,
+    borderRadius: radius.xl,
+    paddingVertical: CARD.buttonPaddingVertical,
     alignItems: 'center',
   },
   continueButtonText: {
-    fontSize: 15,
+    fontSize: CARD.buttonTextSize,
     fontWeight: '600',
-    color: '#6b7280',
+    color: colors.textTertiary,
   },
   hint: {
-    fontSize: 11,
-    color: '#9ca3af',
+    fontSize: typography.sm.fontSize,
+    color: colors.textDisabled,
     textAlign: 'center',
-    marginTop: 4,
+    marginTop: spacing.sm,
   },
 });

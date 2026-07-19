@@ -1,5 +1,7 @@
 import * as SecureStore from 'expo-secure-store';
 import NetInfo from '@react-native-community/netinfo';
+import { LLM_CONFIG } from '@/config/shared-constants';
+import { perf } from './performance';
 
 const STORAGE_KEY_API_KEY = 'yuesheng_api_key';
 const STORAGE_KEY_API_BASE_URL = 'yuesheng_api_base_url';
@@ -79,14 +81,14 @@ export async function testLlmConnection(config?: LlmConfig): Promise<TestConnect
     model: cfg.model,
     messages: [{ role: 'user', content: 'hi' }],
     stream: false,
-    max_tokens: 5,
+    max_tokens: LLM_CONFIG.TEST_MAX_TOKENS,
   });
 
   const startTime = Date.now();
 
   return new Promise<TestConnectionResult>((resolve) => {
     const xhr = new XMLHttpRequest();
-    xhr.timeout = 15000;
+    xhr.timeout = LLM_CONFIG.TEST_TIMEOUT_MS;
 
     xhr.open('POST', url, true);
     xhr.setRequestHeader('Content-Type', 'application/json');
@@ -109,7 +111,7 @@ export async function testLlmConnection(config?: LlmConfig): Promise<TestConnect
           }
         } catch {
           if (xhr.responseText) {
-            errorMsg += `: ${xhr.responseText.slice(0, 100)}`;
+            errorMsg += `: ${xhr.responseText.slice(0, LLM_CONFIG.ERROR_PREVIEW_LENGTH)}`;
           }
         }
         resolve({ success: false, message: errorMsg, latencyMs });
@@ -148,13 +150,13 @@ export async function chatCompletion(
     model: config.model,
     messages,
     stream: false,
-    temperature: 0.3,
-    max_tokens: 4096,
+    temperature: LLM_CONFIG.CHAT_TEMPERATURE,
+    max_tokens: LLM_CONFIG.CHAT_MAX_TOKENS,
   });
 
   return new Promise<string>((resolve, reject) => {
     const xhr = new XMLHttpRequest();
-    xhr.timeout = 60000;
+    xhr.timeout = LLM_CONFIG.CHAT_TIMEOUT_MS;
 
     xhr.open('POST', url, true);
     xhr.setRequestHeader('Content-Type', 'application/json');
@@ -178,7 +180,7 @@ export async function chatCompletion(
           }
         } catch {
           if (xhr.responseText) {
-            errorMsg += `: ${xhr.responseText.slice(0, 100)}`;
+            errorMsg += `: ${xhr.responseText.slice(0, LLM_CONFIG.ERROR_PREVIEW_LENGTH)}`;
           }
         }
         reject(new Error(errorMsg));
@@ -217,8 +219,12 @@ export async function streamChat(
     model: config.model,
     messages,
     stream: true,
-    temperature: 0.7,
+    temperature: LLM_CONFIG.STREAM_TEMPERATURE,
   });
+
+  const perfMark = `streamChat:${Date.now()}`;
+  perf.mark(perfMark);
+  let firstTokenReceived = false;
 
   // RN fetch polyfill 不支持 response.body streaming，改用 XHR onprogress
   return new Promise<void>((resolve, reject) => {
@@ -252,6 +258,10 @@ export async function streamChat(
           const json = JSON.parse(data);
           const delta = json.choices?.[0]?.delta;
           if (delta?.content) {
+            if (!firstTokenReceived) {
+              perf.measure('llm:firstToken', perfMark);
+              firstTokenReceived = true;
+            }
             callback({ content: delta.content, isDone: false });
           }
         } catch {
@@ -262,13 +272,16 @@ export async function streamChat(
 
     xhr.onload = () => {
       if (xhr.status >= 200 && xhr.status < 300) {
+        perf.measure('llm:streamComplete', perfMark);
         resolve();
       } else {
-        reject(new Error(`HTTP ${xhr.status}: ${xhr.responseText.slice(0, 200)}`));
+        perf.measure('llm:streamError', perfMark);
+        reject(new Error(`HTTP ${xhr.status}: ${xhr.responseText.slice(0, LLM_CONFIG.ERROR_PREVIEW_LENGTH_LONG)}`));
       }
     };
 
     xhr.onerror = () => {
+      perf.measure('llm:streamError', perfMark);
       reject(new Error('网络请求失败'));
     };
 

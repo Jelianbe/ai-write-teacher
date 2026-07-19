@@ -1,4 +1,4 @@
-import { View, Text, TouchableOpacity, Modal, StyleSheet } from 'react-native';
+import { View, Text, TouchableOpacity, Modal, Alert, StyleSheet } from 'react-native';
 import { useRouter } from 'expo-router';
 import { colors, spacing, radius, typography } from '@/config/theme';
 
@@ -9,6 +9,13 @@ interface MoreMenuSheetProps {
   manuscriptTitle: string;
   onDelete: () => void;
 }
+
+/** 更多菜单未开发功能文案 */
+const MENU_TEXT = {
+  exportWip: '导出功能开发中，敬请期待',
+  shareWip: '分享功能开发中，敬请期待',
+  wipTag: '开发中',
+} as const;
 
 export function MoreMenuSheet({
   visible,
@@ -32,6 +39,10 @@ export function MoreMenuSheet({
     onDelete();
   };
 
+  const handleWip = (msg: string) => {
+    Alert.alert('提示', msg);
+  };
+
   return (
     <Modal
       visible={visible}
@@ -49,14 +60,28 @@ export function MoreMenuSheet({
           <View style={styles.handleBar} />
 
           {/* Menu items */}
-          <TouchableOpacity style={styles.menuItem} onPress={() => { onClose(); }}>
-            <Text style={styles.menuIcon}>📤</Text>
-            <Text style={styles.menuText}>导出项目</Text>
+          <TouchableOpacity
+            style={styles.menuItem}
+            onPress={() => handleWip(MENU_TEXT.exportWip)}
+            activeOpacity={0.5}
+          >
+            <Text style={[styles.menuIcon, styles.wipIcon]}>📤</Text>
+            <Text style={[styles.menuText, styles.wipText]}>导出项目</Text>
+            <View style={styles.wipTag}>
+              <Text style={styles.wipTagText}>{MENU_TEXT.wipTag}</Text>
+            </View>
           </TouchableOpacity>
 
-          <TouchableOpacity style={styles.menuItem} onPress={() => { onClose(); }}>
-            <Text style={styles.menuIcon}>🔗</Text>
-            <Text style={styles.menuText}>分享</Text>
+          <TouchableOpacity
+            style={styles.menuItem}
+            onPress={() => handleWip(MENU_TEXT.shareWip)}
+            activeOpacity={0.5}
+          >
+            <Text style={[styles.menuIcon, styles.wipIcon]}>🔗</Text>
+            <Text style={[styles.menuText, styles.wipText]}>分享</Text>
+            <View style={styles.wipTag}>
+              <Text style={styles.wipTagText}>{MENU_TEXT.wipTag}</Text>
+            </View>
           </TouchableOpacity>
 
           <TouchableOpacity style={styles.menuItem} onPress={handleSettings}>
@@ -83,7 +108,7 @@ export function MoreMenuSheet({
 const styles = StyleSheet.create({
   overlay: {
     flex: 1,
-    backgroundColor: 'rgba(0, 0, 0, 0.4)',
+    backgroundColor: colors.overlayMedium,
     justifyContent: 'flex-end',
   },
   sheet: {
@@ -130,6 +155,24 @@ const styles = StyleSheet.create({
     height: 1,
     backgroundColor: colors.divider,
     marginVertical: spacing.sm,
+  },
+  wipIcon: {
+    opacity: 0.45,
+  },
+  wipText: {
+    color: colors.textDisabled,
+  },
+  wipTag: {
+    marginLeft: 'auto',
+    paddingHorizontal: spacing.md,
+    paddingVertical: spacing.xs,
+    borderRadius: radius.sm,
+    backgroundColor: colors.bgMuted,
+  },
+  wipTagText: {
+    fontSize: typography.sm.fontSize,
+    color: colors.textTertiary,
+    fontWeight: '500',
   },
   cancelBtn: {
     backgroundColor: colors.bgSubtle,

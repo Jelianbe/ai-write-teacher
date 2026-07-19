@@ -13,40 +13,68 @@ import {
 } from 'react-native';
 import { useLocalSearchParams, useRouter } from 'expo-router';
 import { useNetInfo } from '@react-native-community/netinfo';
-import { getChapter, saveChapterContent, updateChapterTitle, getOrCreateSessionForManuscript, updateChapterDiagnosedAt } from '@/db/dao/basic-dao';
+import {
+  getChapter,
+  saveChapterContent,
+  updateChapterTitle,
+  getOrCreateSessionForManuscript,
+  updateChapterDiagnosedAt,
+} from '@/db/dao/basic-dao';
+import { saveChapterDraft, getChapterDraft, clearChapterDraft } from '@/db/dao/chapter-draft-dao';
 import { useBookStore } from '@/store/book-store';
+import { useUndoRedo } from '@/hooks/useUndoRedo';
 import { DiagnosisFloatingPanel } from '@/components/diagnosis/DiagnosisFloatingPanel';
 import type { DiagnosisItem } from '@/components/diagnosis/DiagnosisFloatingPanel';
 import { colors, spacing, radius, typography } from '@/config/theme';
+import { CHAPTER_LIMITS, DEBOUNCE } from '@/config/shared-constants';
 
-/** 长文本上限（字符数） */
-const MAX_CONTENT_LENGTH = 10000;
-
-/** 自动保存防抖时间（毫秒） */
-const SAVE_DEBOUNCE_MS = 2000;
+const MAX_CONTENT_LENGTH = CHAPTER_LIMITS.MAX_CONTENT_LENGTH;
+const SAVE_DEBOUNCE_MS = DEBOUNCE.SAVE_MS;
+const DRAFT_DEBOUNCE_MS = DEBOUNCE.DRAFT_MS;
 
 export default function ChapterEditorPage() {
-  const { chapterId, title: initialTitle, manuscriptId } = useLocalSearchParams<{
+  const { chapterId, title: initialTitle, manuscriptId, manuscriptTitle } = useLocalSearchParams<{
     chapterId: string;
     title?: string;
     manuscriptId?: string;
+    manuscriptTitle?: string;
   }>();
   const router = useRouter();
   const netInfo = useNetInfo();
-  const { updateChapterInfo, refreshChapterDiagnosis, chapterDiagnoses } = useBookStore();
+  const { updateChapterInfo, chapterDiagnoses } = useBookStore();
 
   const [title, setTitle] = useState(initialTitle || '');
-  const [content, setContent] = useState('');
   const [saving, setSaving] = useState(false);
   const [lastSaved, setLastSaved] = useState<Date | null>(null);
+  const [hasDraft, setHasDraft] = useState(false);
   const [showDiagnoseModal, setShowDiagnoseModal] = useState(false);
-  const [selectedDiagnosis, setSelectedDiagnosis] = useState<DiagnosisItem | null>(null);
+  const [selectedDiagnosis] = useState<DiagnosisItem | null>(null);
   const [showDiagnosisPanel, setShowDiagnosisPanel] = useState(false);
-  const [diagnosisCounts, setDiagnosisCounts] = useState<{ L1: number; L2: number; L3: number }>({ L1: 0, L2: 0, L3: 0 });
-  const saveTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
-  const undoStackRef = useRef<string[]>([]);
+  const [diagnosisCounts, setDiagnosisCounts] = useState<{ L1: number; L2: number; L3: number }>({
+    L1: 0,
+    L2: 0,
+    L3: 0,
+  });
+  const [isLoaded, setIsLoaded] = useState(false);
 
+  const saveTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
+  const draftTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
   const isOffline = netInfo.isConnected === false;
+
+  const {
+    value: content,
+    setValue: setContent,
+    undo,
+    redo,
+    canUndo,
+    canRedo,
+    commit: commitHistory,
+    reset: resetContent,
+  } = useUndoRedo({
+    initialValue: '',
+    debounceMs: 500,
+    maxHistory: 10,
+  });
 
   useEffect(() => {
     if (chapterId) {
@@ -54,7 +82,6 @@ export default function ChapterEditorPage() {
     }
   }, [chapterId]);
 
-  // 从 book-store 同步诊断计数
   useEffect(() => {
     if (!chapterId) return;
     const snapshot = chapterDiagnoses[chapterId];
@@ -67,37 +94,89 @@ export default function ChapterEditorPage() {
     }
   }, [chapterId, chapterDiagnoses]);
 
-  // 组件卸载时清理定时器
   useEffect(() => {
     return () => {
-      if (saveTimerRef.current) {
-        clearTimeout(saveTimerRef.current);
-      }
+      if (saveTimerRef.current) clearTimeout(saveTimerRef.current);
+      if (draftTimerRef.current) clearTimeout(draftTimerRef.current);
     };
   }, []);
 
+  useEffect(() => {
+    if (!isOffline && hasDraft && isLoaded && chapterId) {
+      syncDraftToChapter();
+    }
+  }, [isOffline]);
+
   const loadChapter = async () => {
     if (!chapterId) return;
-    const ch = await getChapter(chapterId);
+    const [ch, draft] = await Promise.all([
+      getChapter(chapterId),
+      getChapterDraft(chapterId),
+    ]);
     if (ch) {
       setTitle(ch.title);
-      setContent(ch.content);
+      resetContent(ch.content);
+    }
+    if (draft && ch && draft.savedAt > ch.updated_at) {
+      setHasDraft(true);
+      Alert.alert('发现未保存草稿', '检测到上次未保存的草稿，是否恢复？', [
+        { text: '放弃草稿', style: 'cancel', onPress: () => clearDraft() },
+        { text: '恢复草稿', style: 'default', onPress: () => restoreDraft(draft) },
+      ]);
+    } else if (draft) {
+      clearDraft();
+    }
+    setIsLoaded(true);
+  };
+
+  const clearDraft = async () => {
+    if (!chapterId) return;
+    await clearChapterDraft(chapterId);
+    setHasDraft(false);
+  };
+
+  const restoreDraft = (draft: { title: string; content: string }) => {
+    setTitle(draft.title);
+    resetContent(draft.content);
+    setHasDraft(true);
+  };
+
+  const syncDraftToChapter = async () => {
+    if (!chapterId || !hasDraft) return;
+    try {
+      await saveContent(content);
+      await clearChapterDraft(chapterId);
+      setHasDraft(false);
+    } catch (e) {
+      console.warn('草稿同步失败', e);
     }
   };
 
-  const scheduleSave = useCallback((newContent: string) => {
-    setContent(newContent);
+  const scheduleSave = useCallback(
+    (text: string) => {
+      setContent(text);
 
-    // 离线时不自动保存
-    if (isOffline) return;
+      if (isOffline) {
+        scheduleDraftSave(text);
+        return;
+      }
 
-    if (saveTimerRef.current) {
-      clearTimeout(saveTimerRef.current);
-    }
-    saveTimerRef.current = setTimeout(() => {
-      saveContent(newContent);
-    }, SAVE_DEBOUNCE_MS);
-  }, [chapterId, isOffline]);
+      if (saveTimerRef.current) clearTimeout(saveTimerRef.current);
+      saveTimerRef.current = setTimeout(() => {
+        saveContent(text);
+      }, SAVE_DEBOUNCE_MS);
+    },
+    [chapterId, isOffline, setContent],
+  );
+
+  const scheduleDraftSave = (text: string) => {
+    if (draftTimerRef.current) clearTimeout(draftTimerRef.current);
+    draftTimerRef.current = setTimeout(() => {
+      if (!chapterId) return;
+      saveChapterDraft(chapterId, title, text);
+      setHasDraft(true);
+    }, DRAFT_DEBOUNCE_MS);
+  };
 
   const saveContent = async (text: string) => {
     if (!chapterId) return;
@@ -105,7 +184,7 @@ export default function ChapterEditorPage() {
     try {
       await saveChapterContent(chapterId, text);
       setLastSaved(new Date());
-      // 通知 book-store 章节内容/字数已更新
+      commitHistory();
       if (manuscriptId) {
         updateChapterInfo(manuscriptId, chapterId, {
           word_count: text.length,
@@ -121,10 +200,15 @@ export default function ChapterEditorPage() {
 
   const handleTitleChange = async (newTitle: string) => {
     setTitle(newTitle);
-    if (!chapterId || isOffline) return;
+    if (!chapterId || isOffline) {
+      if (isOffline && chapterId) {
+        saveChapterDraft(chapterId, newTitle, content);
+        setHasDraft(true);
+      }
+      return;
+    }
     try {
       await updateChapterTitle(chapterId, newTitle);
-      // 通知 book-store 标题变更
       if (manuscriptId) {
         updateChapterInfo(manuscriptId, chapterId, { title: newTitle });
       }
@@ -133,14 +217,26 @@ export default function ChapterEditorPage() {
     }
   };
 
+  const handleBlur = async () => {
+    if (!isOffline && content) {
+      if (saveTimerRef.current) {
+        clearTimeout(saveTimerRef.current);
+        saveTimerRef.current = null;
+      }
+      await saveContent(content);
+    }
+  };
+
   const handleDiagnosePress = () => {
-    // 检查内容长度
-    if (content.trim().length < 100) {
+    if (content.trim().length < CHAPTER_LIMITS.MIN_DIAGNOSIS_LENGTH) {
       Alert.alert('内容太短', '请至少输入 100 字后再提交诊断');
       return;
     }
     if (content.length > MAX_CONTENT_LENGTH) {
-      Alert.alert('内容超长', `当前 ${content.length} 字，超过 ${MAX_CONTENT_LENGTH} 字上限，请缩减后重试`);
+      Alert.alert(
+        '内容超长',
+        `当前 ${content.length} 字，超过 ${MAX_CONTENT_LENGTH} 字上限，请缩减后重试`,
+      );
       return;
     }
     setShowDiagnoseModal(true);
@@ -152,26 +248,23 @@ export default function ChapterEditorPage() {
       Alert.alert('错误', '缺少作品或章节信息');
       return;
     }
-
     try {
-      // 先保存当前内容
       await saveContent(content);
-
-      // 标记章节已诊断
       await updateChapterDiagnosedAt(chapterId);
-
-      // 通知 book-store 章节诊断状态变更
       updateChapterInfo(manuscriptId, chapterId, {
         last_diagnosed_at: Date.now() / 1000,
       });
-
-      // 创建或获取会话
       const sessionId = await getOrCreateSessionForManuscript(manuscriptId, chapterId);
-
-      // 跳转到对话页
       router.push({
         pathname: '/',
-        params: { sessionId, startDiagnosis: 'true', chapterId },
+        params: {
+          sessionId,
+          startDiagnosis: 'true',
+          chapterId,
+          entryPoint: 'manuscript',
+          manuscriptId,
+          manuscriptTitle,
+        },
       });
     } catch (e) {
       Alert.alert('失败', e instanceof Error ? e.message : '创建诊断对话失败');
@@ -180,43 +273,26 @@ export default function ChapterEditorPage() {
 
   const handleSaveNow = async () => {
     if (isOffline) {
-      Alert.alert('离线', '请恢复网络连接后再保存');
+      Alert.alert('离线模式', '当前处于离线状态，内容已自动保存为草稿，恢复网络后将自动同步。');
       return;
     }
-    // 存入撤销栈
-    undoStackRef.current = [...undoStackRef.current, content];
+    commitHistory();
     await saveContent(content);
-  };
-
-  const handleUndo = () => {
-    const prev = undoStackRef.current.pop();
-    if (prev !== undefined) {
-      setContent(prev);
-      scheduleSave(prev);
-    }
-  };
-
-  const handleDiagnosisMarkTap = (diagnosis: DiagnosisItem) => {
-    setSelectedDiagnosis(diagnosis);
-    setShowDiagnosisPanel(true);
   };
 
   const handleApplyRewrite = (item: DiagnosisItem) => {
     setShowDiagnosisPanel(false);
-
     if (item.originalText && item.rewrittenText) {
-      // 在正文中查找原文并替换为改写文
       const idx = content.indexOf(item.originalText);
       if (idx !== -1) {
-        const newContent = content.slice(0, idx) + item.rewrittenText + content.slice(idx + item.originalText.length);
+        const newContent =
+          content.slice(0, idx) + item.rewrittenText + content.slice(idx + item.originalText.length);
         setContent(newContent);
         scheduleSave(newContent);
         return;
       }
     }
-
     if (item.rewrittenText) {
-      // 未找到原文匹配，则追加改写建议到内容末尾作为参考
       const appendix = `\n\n【改写参考】${item.rewrittenText}`;
       const newContent = content + appendix;
       setContent(newContent);
@@ -226,11 +302,9 @@ export default function ChapterEditorPage() {
 
   const handleIgnoreDiagnosis = (_item: DiagnosisItem) => {
     setShowDiagnosisPanel(false);
-    // 忽略操作只关闭面板，不在正文中做任何修改
   };
 
   const hasDiagnosisResult = diagnosisCounts.L1 + diagnosisCounts.L2 + diagnosisCounts.L3 > 0;
-
   const wordCount = content.length;
   const isOverLimit = wordCount > MAX_CONTENT_LENGTH;
 
@@ -244,7 +318,6 @@ export default function ChapterEditorPage() {
       behavior={Platform.OS === 'ios' ? 'padding' : undefined}
       keyboardVerticalOffset={0}
     >
-      {/* 顶部导航栏 */}
       <View style={styles.navBar}>
         <TouchableOpacity style={styles.backBtn} onPress={() => router.back()}>
           <Text style={styles.backBtnText}>← 返回</Text>
@@ -258,14 +331,20 @@ export default function ChapterEditorPage() {
         </TouchableOpacity>
       </View>
 
-      {/* 离线提示 */}
       {isOffline && (
         <View style={styles.offlineBar}>
-          <Text style={styles.offlineText}>当前离线，内容将在恢复网络后自动保存</Text>
+          <Text style={styles.offlineText}>
+            当前离线，内容自动保存为本地草稿，恢复网络后将同步
+          </Text>
         </View>
       )}
 
-      {/* 标题和元信息 */}
+      {hasDraft && !isOffline && (
+        <View style={styles.draftBar}>
+          <Text style={styles.draftBarText}>有未同步草稿，正在恢复网络后自动同步...</Text>
+        </View>
+      )}
+
       <View style={styles.header}>
         <TextInput
           style={styles.titleInput}
@@ -274,20 +353,24 @@ export default function ChapterEditorPage() {
           placeholder="章节标题"
           placeholderTextColor={colors.textDisabled}
           editable={!isOffline}
+          onBlur={handleBlur}
         />
         <View style={styles.metaRow}>
           <View style={styles.metaLeft}>
             <Text style={[styles.wordCount, isOverLimit && styles.wordCountOverLimit]}>
               {wordCount.toLocaleString()} 字
-              {isOverLimit && ` (超限 ${(wordCount - MAX_CONTENT_LENGTH).toLocaleString()} 字)`}
+              {isOverLimit &&
+                ` (超限 ${(wordCount - MAX_CONTENT_LENGTH).toLocaleString()} 字)`}
             </Text>
             {saving && <Text style={styles.savingText}>保存中...</Text>}
-            {!saving && lastSaved && <Text style={styles.savedText}>已保存 {formatTime(lastSaved)}</Text>}
+            {!saving && lastSaved && (
+              <Text style={styles.savedText}>已保存 {formatTime(lastSaved)}</Text>
+            )}
+            {hasDraft && <Text style={styles.draftText}>本地草稿</Text>}
           </View>
         </View>
       </View>
 
-      {/* 诊断结果概要条 */}
       {hasDiagnosisResult && (
         <View style={styles.diagnosisSummary}>
           <Text style={styles.diagnosisSummaryTitle}>当前诊断: </Text>
@@ -316,7 +399,6 @@ export default function ChapterEditorPage() {
         </View>
       )}
 
-      {/* 编辑器 */}
       <ScrollView
         style={styles.editorContainer}
         contentContainerStyle={styles.editorContent}
@@ -333,15 +415,15 @@ export default function ChapterEditorPage() {
           autoCapitalize="none"
           autoCorrect={false}
           spellCheck={false}
+          onBlur={handleBlur}
         />
       </ScrollView>
 
-      {/* 底部工具栏 */}
       <View style={styles.toolbar}>
         <TouchableOpacity
           style={styles.toolbarBtn}
           onPress={handleSaveNow}
-          disabled={isOffline || saving}
+          disabled={saving}
           activeOpacity={0.6}
         >
           <Text style={[styles.toolbarBtnIcon, saving && styles.toolbarBtnDisabled]}>💾</Text>
@@ -350,22 +432,36 @@ export default function ChapterEditorPage() {
 
         <TouchableOpacity
           style={styles.toolbarBtn}
+          onPress={undo}
+          disabled={!canUndo}
+          activeOpacity={0.6}
+        >
+          <Text style={[styles.toolbarBtnIcon, !canUndo && styles.toolbarBtnDisabledText]}>↩</Text>
+          <Text style={[styles.toolbarBtnLabel, !canUndo && styles.toolbarBtnDisabledText]}>
+            撤销
+          </Text>
+        </TouchableOpacity>
+
+        <TouchableOpacity
+          style={styles.toolbarBtn}
+          onPress={redo}
+          disabled={!canRedo}
+          activeOpacity={0.6}
+        >
+          <Text style={[styles.toolbarBtnIcon, !canRedo && styles.toolbarBtnDisabledText]}>↪</Text>
+          <Text style={[styles.toolbarBtnLabel, !canRedo && styles.toolbarBtnDisabledText]}>
+            重做
+          </Text>
+        </TouchableOpacity>
+
+        <TouchableOpacity
+          style={styles.toolbarBtn}
           onPress={handleDiagnosePress}
           disabled={isOffline}
           activeOpacity={0.6}
         >
-          <Text style={styles.toolbarBtnIcon}>🔍</Text>
-          <Text style={styles.toolbarBtnLabel}>诊断</Text>
-        </TouchableOpacity>
-
-        <TouchableOpacity
-          style={[styles.toolbarBtn, undoStackRef.current.length === 0 && styles.toolbarBtnDisabled]}
-          onPress={handleUndo}
-          disabled={undoStackRef.current.length === 0}
-          activeOpacity={0.6}
-        >
-          <Text style={[styles.toolbarBtnIcon, undoStackRef.current.length === 0 && styles.toolbarBtnDisabledText]}>↩</Text>
-          <Text style={[styles.toolbarBtnLabel, undoStackRef.current.length === 0 && styles.toolbarBtnDisabledText]}>撤销</Text>
+          <Text style={[styles.toolbarBtnIcon, isOffline && styles.toolbarBtnDisabled]}>🔍</Text>
+          <Text style={[styles.toolbarBtnLabel, isOffline && styles.toolbarBtnDisabled]}>诊断</Text>
         </TouchableOpacity>
 
         <View style={styles.toolbarBtn}>
@@ -376,7 +472,6 @@ export default function ChapterEditorPage() {
         </View>
       </View>
 
-      {/* 确认诊断弹窗 */}
       <Modal
         visible={showDiagnoseModal}
         transparent
@@ -408,7 +503,6 @@ export default function ChapterEditorPage() {
         </View>
       </Modal>
 
-      {/* 诊断详情浮动面板 */}
       <DiagnosisFloatingPanel
         visible={showDiagnosisPanel}
         item={selectedDiagnosis}
@@ -469,6 +563,16 @@ const styles = StyleSheet.create({
     color: colors.warning,
     textAlign: 'center',
   },
+  draftBar: {
+    backgroundColor: colors.brandSoft,
+    paddingHorizontal: spacing.lg,
+    paddingVertical: spacing.sm,
+  },
+  draftBarText: {
+    fontSize: typography.sm.fontSize,
+    color: colors.brand,
+    textAlign: 'center',
+  },
   header: {
     paddingHorizontal: spacing.lg,
     paddingTop: spacing.base,
@@ -508,7 +612,10 @@ const styles = StyleSheet.create({
     fontSize: typography.sm.fontSize,
     color: colors.success,
   },
-  // Diagnosis summary bar
+  draftText: {
+    fontSize: typography.sm.fontSize,
+    color: colors.warning,
+  },
   diagnosisSummary: {
     flexDirection: 'row',
     alignItems: 'center',
@@ -552,7 +659,6 @@ const styles = StyleSheet.create({
     color: colors.textPrimary,
     minHeight: 500,
   },
-  // Bottom toolbar
   toolbar: {
     flexDirection: 'row',
     justifyContent: 'space-around',
@@ -585,7 +691,7 @@ const styles = StyleSheet.create({
   },
   modalOverlay: {
     flex: 1,
-    backgroundColor: 'rgba(0, 0, 0, 0.5)',
+    backgroundColor: colors.overlayStrong,
     justifyContent: 'center',
     padding: spacing.lg2,
   },

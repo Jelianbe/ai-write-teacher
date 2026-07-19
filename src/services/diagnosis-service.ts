@@ -7,8 +7,10 @@ import {
 import { appendTeachingHistory } from '../db/dao/student-model-dao';
 import { buildStudentContext } from './student-profile';
 import { processNewDiagnosis } from './syndrome-scheduler';
+import { autoCheckAndUnlock } from './diagnosis-lock';
 import type { DiagnosisResult, Severity } from '../types/db';
 import type { TeachingState } from '../types/profile';
+import { DIAGNOSIS_LIMITS } from '@/config/shared-constants';
 
 export async function confirmDiagnosis(
   sessionId: string,
@@ -63,7 +65,7 @@ async function calculateEffectiveness(diagnosis: Omit<DiagnosisResult, 'session_
     const sameSyndrome = pastEntries
       .filter(e => e.syndromeId === sid)
       .sort((a, b) => b.timestamp - a.timestamp);
-    if (sameSyndrome.length >= 2) {
+    if (sameSyndrome.length >= DIAGNOSIS_LIMITS.REPEAT_SYNDROME_THRESHOLD) {
       const prev = sameSyndrome[1].severity;
       const curr = sameSyndrome[0].severity;
       if (order[curr] < order[prev]) { effectiveness = 'improved'; break; }
@@ -136,6 +138,16 @@ export async function commitDiagnosisWithHistory(
       }
     } catch (e) {
       if (__DEV__) console.warn('[FSRS] 卡片更新失败', e);
+    }
+
+    // CAL-5: 诊断提交后自动检测应解锁的症候
+    try {
+      const unlocked = await autoCheckAndUnlock(sessionId);
+      if (unlocked.length > 0 && __DEV__) {
+        console.log('[DiagnosisLock] 自动解锁症候', unlocked.length, '个:', unlocked.join(', '));
+      }
+    } catch (e) {
+      if (__DEV__) console.warn('[DiagnosisLock] 自动解锁检测失败', e);
     }
   } catch (e) {
     if (__DEV__) console.warn('[commitDiagnosis] 诊断写入失败', e);

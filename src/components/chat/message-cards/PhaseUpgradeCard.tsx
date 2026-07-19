@@ -1,5 +1,11 @@
 import { View, Text, StyleSheet, TouchableOpacity } from 'react-native';
-import { colors } from '@/config/theme';
+import { colors, spacing, radius, typography, shadows } from '@/config/theme';
+import {
+  PHASE_UPGRADE_LABELS,
+  PHASE_DEFAULT_LABEL,
+  getPhaseUnlockDescription,
+  getPhaseEncourageText,
+} from '@/config/phase-constants';
 import type { TeachingPhase } from '@/types/db';
 
 interface PhaseUpgradeCardProps {
@@ -14,53 +20,6 @@ export function PhaseUpgradeCard({
   onContinue,
   onViewProfile,
 }: PhaseUpgradeCardProps) {
-  const getPhaseLabel = (phase: TeachingPhase) => {
-    switch (phase) {
-      case 'P0_ENGAGE':
-        return '启程阶段';
-      case 'P1_WORLD':
-        return '世界观阶段';
-      case 'P2_PRACTICE_LOOP':
-        return '练习循环阶段';
-      case 'P3_TRAINING':
-        return '训练阶段';
-      case 'P4_REVIEW':
-        return '复盘阶段';
-      default:
-        return '新阶段';
-    }
-  };
-
-  const getUnlockDescription = (phase: TeachingPhase) => {
-    switch (phase) {
-      case 'P1_WORLD':
-        return '解锁：世界观构建与场景描写训练';
-      case 'P2_PRACTICE_LOOP':
-        return '解锁：系统化写作练习循环';
-      case 'P3_TRAINING':
-        return '解锁：针对性强化训练模块';
-      case 'P4_REVIEW':
-        return '解锁：写作能力复盘与总结';
-      default:
-        return '解锁：更多学习功能';
-    }
-  };
-
-  const getEncourageText = (phase: TeachingPhase) => {
-    switch (phase) {
-      case 'P1_WORLD':
-        return '你的写作之旅迈出了第一步！';
-      case 'P2_PRACTICE_LOOP':
-        return '持续练习是进步的阶梯！';
-      case 'P3_TRAINING':
-        return '专注训练，突破瓶颈！';
-      case 'P4_REVIEW':
-        return '复盘总结，巩固成果！';
-      default:
-        return '继续加油！';
-    }
-  };
-
   return (
     <View style={styles.card}>
       <View style={styles.iconContainer}>
@@ -70,15 +29,17 @@ export function PhaseUpgradeCard({
       <Text style={styles.title}>进入新阶段！</Text>
 
       <View style={styles.phaseContainer}>
-        <Text style={styles.phaseLabel}>{getPhaseLabel(toPhase)}</Text>
+        <Text style={styles.phaseLabel}>
+          {PHASE_UPGRADE_LABELS[toPhase] || PHASE_DEFAULT_LABEL}
+        </Text>
       </View>
 
       <Text style={styles.unlockText}>
-        {getUnlockDescription(toPhase)}
+        {getPhaseUnlockDescription(toPhase)}
       </Text>
 
       <Text style={styles.encourageText}>
-        {getEncourageText(toPhase)}
+        {getPhaseEncourageText(toPhase)}
       </Text>
 
       <View style={styles.buttonRow}>
@@ -104,92 +65,97 @@ export function PhaseUpgradeCard({
   );
 }
 
+const CARD = {
+  iconSize: 64,
+  iconFontSize: 32,
+  buttonTextSize: 15,
+  buttonPaddingVertical: 14,
+  /** 卡片内子元素间距 */
+  gap: 14,
+} as const;
+
 const styles = StyleSheet.create({
   card: {
-    backgroundColor: '#ffffff',
-    borderRadius: 16,
-    padding: 24,
-    marginHorizontal: 16,
-    marginVertical: 8,
+    backgroundColor: colors.bgApp,
+    borderRadius: radius.xl2,
+    padding: spacing.xl,
+    marginHorizontal: spacing.lg,
+    marginVertical: spacing.md,
     alignItems: 'center',
-    gap: 14,
+    gap: CARD.gap,
     borderWidth: 1,
-    borderColor: '#e5e7eb',
-    shadowColor: '#000',
-    shadowOffset: { width: 0, height: 2 },
-    shadowOpacity: 0.05,
-    shadowRadius: 8,
-    elevation: 2,
+    borderColor: colors.borderSolid,
+    ...shadows.cardElevated,
   },
   iconContainer: {
-    width: 64,
-    height: 64,
-    borderRadius: 32,
-    backgroundColor: '#fef3c7',
+    width: CARD.iconSize,
+    height: CARD.iconSize,
+    borderRadius: CARD.iconSize / 2,
+    backgroundColor: colors.resultBg.partial,
     alignItems: 'center',
     justifyContent: 'center',
   },
   icon: {
-    fontSize: 32,
+    fontSize: CARD.iconFontSize,
   },
   title: {
-    fontSize: 20,
+    fontSize: typography.xxl.fontSize,
     fontWeight: '700',
-    color: '#1f2937',
+    color: colors.textPrimary,
     textAlign: 'center',
   },
   phaseContainer: {
     backgroundColor: colors.brandSoft,
-    paddingHorizontal: 16,
-    paddingVertical: 10,
-    borderRadius: 10,
+    paddingHorizontal: spacing.lg,
+    paddingVertical: spacing.md2,
+    borderRadius: radius.xl,
   },
   phaseLabel: {
-    fontSize: 16,
+    fontSize: typography.lg.fontSize,
     fontWeight: '600',
     color: colors.brand,
   },
   unlockText: {
-    fontSize: 14,
-    color: '#4b5563',
+    fontSize: typography.base.fontSize,
+    color: colors.textSecondary,
     textAlign: 'center',
-    lineHeight: 20,
+    lineHeight: typography.base.lineHeight,
   },
   encourageText: {
-    fontSize: 13,
-    color: '#6b7280',
+    fontSize: typography.headingXs.fontSize,
+    color: colors.textTertiary,
     textAlign: 'center',
     fontStyle: 'italic',
   },
   buttonRow: {
     flexDirection: 'row',
-    gap: 12,
+    gap: spacing.base,
     width: '100%',
-    marginTop: 4,
+    marginTop: spacing.sm,
   },
   continueButton: {
     flex: 1,
     backgroundColor: colors.brand,
-    borderRadius: 10,
-    paddingVertical: 14,
+    borderRadius: radius.xl,
+    paddingVertical: CARD.buttonPaddingVertical,
     alignItems: 'center',
   },
   continueButtonText: {
-    fontSize: 15,
+    fontSize: CARD.buttonTextSize,
     fontWeight: '600',
-    color: '#ffffff',
+    color: colors.textOnBrand,
   },
   viewProfileButton: {
     flex: 1,
-    backgroundColor: '#ffffff',
+    backgroundColor: colors.bgApp,
     borderWidth: 1,
     borderColor: colors.brand,
-    borderRadius: 10,
-    paddingVertical: 14,
+    borderRadius: radius.xl,
+    paddingVertical: CARD.buttonPaddingVertical,
     alignItems: 'center',
   },
   viewProfileButtonText: {
-    fontSize: 15,
+    fontSize: CARD.buttonTextSize,
     fontWeight: '600',
     color: colors.brand,
   },

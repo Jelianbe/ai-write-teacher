@@ -1,20 +1,25 @@
 import { View, Text, StyleSheet, TouchableOpacity } from 'react-native';
 import type { ProgressSummary } from '@/services/progress-service';
-import type { TeachingPhase } from '@/types/db';
 import { colors, spacing, radius, typography, shadows } from '@/config/theme';
+import { PHASE_LABELS } from '@/config/phase-constants';
 
 interface ProgressCardProps {
   summary: ProgressSummary;
   onPress: () => void;
 }
 
-const PHASE_LABELS: Record<TeachingPhase, string> = {
-  P0_ENGAGE: '建立投入',
-  P1_WORLD: '暴露问题',
-  P2_PRACTICE_LOOP: '训练循环',
-  P3_TRAINING: '深度训练',
-  P4_REVIEW: '复盘阶段',
-};
+/** 进度卡片文案 */
+const PROGRESS_LABELS = {
+  title: '学习进度',
+  progress: '完成度',
+  totalProblems: '总问题',
+  resolved: '已解决',
+  active: '待改进',
+} as const;
+
+function formatDiagnosisCount(n: number): string {
+  return `诊断 ${n} 次`;
+}
 
 export function ProgressCard({ summary, onPress }: ProgressCardProps) {
   const progress = summary.totalProblems > 0
@@ -24,7 +29,7 @@ export function ProgressCard({ summary, onPress }: ProgressCardProps) {
   return (
     <TouchableOpacity style={styles.card} onPress={onPress}>
       <View style={styles.header}>
-        <Text style={styles.title}>学习进度</Text>
+        <Text style={styles.title}>{PROGRESS_LABELS.title}</Text>
         <View style={[styles.phaseBadge, { backgroundColor: colors.brandSoft }]}>
           <Text style={[styles.phaseText, { color: colors.phase[summary.currentPhase] }]}>
             {PHASE_LABELS[summary.currentPhase]}
@@ -35,7 +40,7 @@ export function ProgressCard({ summary, onPress }: ProgressCardProps) {
       <View style={styles.progressSection}>
         <View style={styles.progressInfo}>
           <Text style={styles.progressValue}>{Math.round(progress)}%</Text>
-          <Text style={styles.progressLabel}>完成度</Text>
+          <Text style={styles.progressLabel}>{PROGRESS_LABELS.progress}</Text>
         </View>
         <View style={styles.progressBarContainer}>
           <View
@@ -47,27 +52,33 @@ export function ProgressCard({ summary, onPress }: ProgressCardProps) {
       <View style={styles.statsRow}>
         <View style={styles.statItem}>
           <Text style={styles.statValue}>{summary.totalProblems}</Text>
-          <Text style={styles.statLabel}>总问题</Text>
+          <Text style={styles.statLabel}>{PROGRESS_LABELS.totalProblems}</Text>
         </View>
         <View style={styles.statDivider} />
         <View style={styles.statItem}>
           <Text style={styles.statValue}>{summary.resolvedProblems}</Text>
-          <Text style={styles.statLabel}>已解决</Text>
+          <Text style={styles.statLabel}>{PROGRESS_LABELS.resolved}</Text>
         </View>
         <View style={styles.statDivider} />
         <View style={styles.statItem}>
           <Text style={styles.statValue}>{summary.activeProblems}</Text>
-          <Text style={styles.statLabel}>待改进</Text>
+          <Text style={styles.statLabel}>{PROGRESS_LABELS.active}</Text>
         </View>
       </View>
 
       <View style={styles.footer}>
-        <Text style={styles.diagnosisCount}>诊断 {summary.totalDiagnoses} 次</Text>
+        <Text style={styles.diagnosisCount}>{formatDiagnosisCount(summary.totalDiagnoses)}</Text>
         <Text style={styles.arrow}>→</Text>
       </View>
     </TouchableOpacity>
   );
 }
+
+/** 进度卡片布局常量 */
+const CARD = {
+  /** 32 - 8 = 24 (spacing.xxl - spacing.md) */
+  progressValueFontSize: 24,
+} as const;
 
 const styles = StyleSheet.create({
   card: {
@@ -108,7 +119,7 @@ const styles = StyleSheet.create({
     marginBottom: spacing.md,
   },
   progressValue: {
-    fontSize: spacing.xxl - spacing.md,
+    fontSize: CARD.progressValueFontSize,
     fontWeight: '700',
     color: colors.textPrimary,
   },

@@ -1,5 +1,6 @@
 import type { AttitudeLevel, DiagnosisResult, TeachingPhase } from '../types/db';
 import type { AttitudeSuggestion } from '../store/modal-store';
+import { ATTITUDE_THRESHOLDS } from '@/config/shared-constants';
 
 const ATTITUDE_ORDER: AttitudeLevel[] = ['doubao', 'yuesheng', 'sensei'];
 
@@ -14,7 +15,7 @@ interface AdvisorInput {
   now?: number;
 }
 
-const COOLDOWN_MS = 10 * 60 * 1000;
+const COOLDOWN_MS = ATTITUDE_THRESHOLDS.SUGGESTION_COOLDOWN_MS;
 
 export function suggestAttitudeAdjustment(input: AdvisorInput): AttitudeSuggestion | null {
   const {
@@ -28,7 +29,7 @@ export function suggestAttitudeAdjustment(input: AdvisorInput): AttitudeSuggesti
     now = Date.now(),
   } = input;
 
-  if (messageCount < 5) return null;
+  if (messageCount < ATTITUDE_THRESHOLDS.MIN_MESSAGE_COUNT) return null;
 
   if (lastSuggestionTime && now - lastSuggestionTime < COOLDOWN_MS) {
     return null;
@@ -47,9 +48,9 @@ export function suggestAttitudeAdjustment(input: AdvisorInput): AttitudeSuggesti
 
   if (currentIndex < ATTITUDE_ORDER.length - 1) {
     const canUpgrade =
-      (isHighPhase && avgSeverity >= 2.2 && diagnosis && diagnosis.syndromes.length >= 2) ||
-      consecutiveNegativeFeedback >= 3 ||
-      (messageCount >= 15 && isHighPhase && avgSeverity >= 1.8);
+      (isHighPhase && avgSeverity >= ATTITUDE_THRESHOLDS.UPGRADE_SEVERITY_THRESHOLD && diagnosis && diagnosis.syndromes.length >= ATTITUDE_THRESHOLDS.UPGRADE_SYNDROME_COUNT) ||
+      consecutiveNegativeFeedback >= ATTITUDE_THRESHOLDS.UPGRADE_NEGATIVE_FEEDBACK_COUNT ||
+      (messageCount >= ATTITUDE_THRESHOLDS.UPGRADE_MESSAGE_COUNT_HIGH && isHighPhase && avgSeverity >= ATTITUDE_THRESHOLDS.UPGRADE_SEVERITY_THRESHOLD_HIGH);
 
     if (canUpgrade) {
       const target = ATTITUDE_ORDER[currentIndex + 1];
@@ -63,8 +64,8 @@ export function suggestAttitudeAdjustment(input: AdvisorInput): AttitudeSuggesti
 
   if (currentIndex > 0) {
     const canDowngrade =
-      consecutivePositiveFeedback >= 4 ||
-      (avgSeverity <= 1.2 && diagnosis && diagnosis.syndromes.length <= 1 && messageCount >= 10);
+      consecutivePositiveFeedback >= ATTITUDE_THRESHOLDS.DOWNGRADE_POSITIVE_FEEDBACK_COUNT ||
+      (avgSeverity <= ATTITUDE_THRESHOLDS.DOWNGRADE_SEVERITY_THRESHOLD && diagnosis && diagnosis.syndromes.length <= ATTITUDE_THRESHOLDS.DOWNGRADE_SYNDROME_COUNT && messageCount >= ATTITUDE_THRESHOLDS.DOWNGRADE_MESSAGE_COUNT);
 
     if (canDowngrade) {
       const target = ATTITUDE_ORDER[currentIndex - 1];

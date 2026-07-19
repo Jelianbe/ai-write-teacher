@@ -1,6 +1,7 @@
 import { View, StyleSheet } from 'react-native';
 import type { SyndromeTrendPoint } from '@/services/syndrome-tracker.service';
 import type { Severity } from '@/types/db';
+import { colors, radius } from '@/config/theme';
 
 interface MiniTrendChartProps {
   points: SyndromeTrendPoint[];
@@ -15,15 +16,26 @@ const SEVERITY_HEIGHT: Record<Severity, number> = {
 };
 
 const SEVERITY_COLOR: Record<Severity, string> = {
-  L1: '#22c55e',
-  L2: '#f59e0b',
-  L3: '#ef4444',
+  L1: colors.severity.L1,
+  L2: colors.severity.L2,
+  L3: colors.severity.L3,
 };
 
-export function MiniTrendChart({ points, width = 80, height = 28 }: MiniTrendChartProps) {
+/** 迷你趋势图布局常量 */
+const TREND_LAYOUT = {
+  defaultWidth: 80,
+  defaultHeight: 28,
+  barGap: 4,
+  barMarginH: 2,
+  barMinWidth: 6,
+  emptyBarWidth: 60,
+  emptyBarHeight: 4,
+} as const;
+
+export function MiniTrendChart({ points, width = TREND_LAYOUT.defaultWidth, height = TREND_LAYOUT.defaultHeight }: MiniTrendChartProps) {
   const displayPoints = points.length > 0 ? points : [];
   const barCount = Math.max(displayPoints.length, 1);
-  const barWidth = width / barCount - 4;
+  const barWidth = width / barCount - TREND_LAYOUT.barGap;
 
   return (
     <View style={[styles.container, { width, height }]}>
@@ -38,8 +50,8 @@ export function MiniTrendChart({ points, width = 80, height = 28 }: MiniTrendCha
               {
                 height: SEVERITY_HEIGHT[point.severity],
                 backgroundColor: SEVERITY_COLOR[point.severity],
-                width: Math.max(barWidth, 6),
-                marginHorizontal: 2,
+                width: Math.max(barWidth, TREND_LAYOUT.barMinWidth),
+                marginHorizontal: TREND_LAYOUT.barMarginH,
               },
             ]}
           />
@@ -57,13 +69,13 @@ const styles = StyleSheet.create({
     gap: 0,
   },
   bar: {
-    borderRadius: 2,
-    minWidth: 6,
+    borderRadius: radius.xs,
+    minWidth: TREND_LAYOUT.barMinWidth,
   },
   emptyBar: {
-    width: 60,
-    height: 4,
-    backgroundColor: '#e5e7eb',
-    borderRadius: 2,
+    width: TREND_LAYOUT.emptyBarWidth,
+    height: TREND_LAYOUT.emptyBarHeight,
+    backgroundColor: colors.borderSolid,
+    borderRadius: radius.xs,
   },
 });

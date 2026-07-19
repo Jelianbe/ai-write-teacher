@@ -30,7 +30,14 @@ export function ImportSuccessSheet({
         const sessionId = await getOrCreateSessionForManuscript(manuscriptId, chapterId);
         router.push({
           pathname: '/',
-          params: { sessionId, startDiagnosis: 'true', chapterId },
+          params: {
+            sessionId,
+            startDiagnosis: 'true',
+            chapterId,
+            entryPoint: 'manuscript',
+            manuscriptId,
+            manuscriptTitle,
+          },
         });
       } catch {
         // 如果创建会话失败，降级到稿件详情页
@@ -112,7 +119,7 @@ export function ImportSuccessSheet({
 const styles = StyleSheet.create({
   overlay: {
     flex: 1,
-    backgroundColor: 'rgba(0, 0, 0, 0.4)',
+    backgroundColor: colors.overlayMedium,
     justifyContent: 'flex-end',
   },
   sheet: {

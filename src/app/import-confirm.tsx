@@ -19,6 +19,7 @@ interface ChapterItem {
   disabled?: boolean;
 }
 
+// DEV-ONLY: Mock 章节数据，后续接入真实稿件解析结果
 const MOCK_CHAPTERS: ChapterItem[] = [
   { id: '1', title: '第1章 · 序幕', wordCount: 2340, isNew: true },
   { id: '2', title: '第2章 · 启程', wordCount: 3210, isNew: true },
@@ -30,6 +31,8 @@ const MOCK_CHAPTERS: ChapterItem[] = [
 
 const ENCODINGS = ['自动检测', 'UTF-8', 'GBK'] as const;
 const SPLIT_OPTIONS = ['按标题分割', '按空行分割', '自定义正则'] as const;
+/** 尚未实现的分割方式 */
+const SPLIT_WIP = new Set<string>(['按空行分割', '自定义正则']);
 
 export default function ImportConfirmPage() {
   const router = useRouter();
@@ -162,18 +165,42 @@ export default function ImportConfirmPage() {
           {/* 分割方式 */}
           <Text style={styles.settingLabel}>章节分割</Text>
           <View style={styles.chipGroup}>
-            {SPLIT_OPTIONS.map((s) => (
-              <TouchableOpacity
-                key={s}
-                style={[styles.chip, splitMode === s && styles.chipActive]}
-                onPress={() => setSplitMode(s)}
-                activeOpacity={0.7}
-              >
-                <Text style={[styles.chipText, splitMode === s && styles.chipTextActive]}>
-                  {s}
-                </Text>
-              </TouchableOpacity>
-            ))}
+            {SPLIT_OPTIONS.map((s) => {
+              const isWip = SPLIT_WIP.has(s);
+              return (
+                <TouchableOpacity
+                  key={s}
+                  style={[
+                    styles.chip,
+                    splitMode === s && styles.chipActive,
+                    isWip && styles.chipWip,
+                  ]}
+                  onPress={() => {
+                    if (isWip) {
+                      Alert.alert('提示', `「${s}」功能开发中`);
+                      return;
+                    }
+                    setSplitMode(s);
+                  }}
+                  activeOpacity={isWip ? 0.5 : 0.7}
+                >
+                  <Text
+                    style={[
+                      styles.chipText,
+                      splitMode === s && styles.chipTextActive,
+                      isWip && styles.chipTextWip,
+                    ]}
+                  >
+                    {s}
+                  </Text>
+                  {isWip && (
+                    <View style={styles.chipWipTag}>
+                      <Text style={styles.chipWipTagText}>开发中</Text>
+                    </View>
+                  )}
+                </TouchableOpacity>
+              );
+            })}
           </View>
         </View>
       </ScrollView>
@@ -319,6 +346,10 @@ const styles = StyleSheet.create({
     paddingVertical: spacing.sm,
     borderRadius: radius.md,
   },
+  chapterTagText: {
+    fontSize: typography.sm.fontSize,
+    fontWeight: '500',
+  },
   tagNew: {
     backgroundColor: 'rgba(64, 176, 139, 0.12)',
   },
@@ -388,6 +419,26 @@ const styles = StyleSheet.create({
   },
   chipTextActive: {
     color: colors.brand,
+  },
+  chipWip: {
+    opacity: 0.55,
+    borderColor: colors.border,
+    backgroundColor: colors.bgMuted,
+  },
+  chipTextWip: {
+    color: colors.textDisabled,
+  },
+  chipWipTag: {
+    marginTop: spacing.sm,
+    paddingHorizontal: spacing.sm,
+    paddingVertical: 2,
+    borderRadius: radius.sm,
+    backgroundColor: '#FFF3CD',
+  },
+  chipWipTagText: {
+    fontSize: typography.xs.fontSize,
+    color: '#856404',
+    fontWeight: '500',
   },
   bottomBar: {
     position: 'absolute',

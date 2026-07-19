@@ -2,6 +2,7 @@ import { getAllDiagnoses, type SyndromeFlatEntry } from '../db/dao/diagnosis-dao
 import { getDb } from '../db/index';
 import { getTeachingHistory, getOnboardingData } from '../db/dao/student-model-dao';
 import type { Severity, Trend, ProficiencyLevel, CognitiveStyle, SyndromeAggregation, StudentProfile, ProfileTextResult, TeachingState, OnboardingData } from '../types/profile';
+import { PROFICIENCY_THRESHOLDS, SYNDROME_PRIORITY_WEIGHTS, COGNITIVE_STYLE_THRESHOLDS } from '@/config/shared-constants';
 
 function severityToNumber(s: Severity): number {
   switch (s) {
@@ -103,18 +104,18 @@ function inferProficiency(history: Severity[]): { level: ProficiencyLevel; confi
   const l3Count = history.filter(s => s === 'L3').length;
   const l2Count = history.filter(s => s === 'L2').length;
 
-  if (l3Count >= 3) return { level: 'beginner', confidence: Math.min(0.9, 0.4 + l3Count / total) };
-  if (l2Count >= 5) return { level: 'beginner', confidence: Math.min(0.8, 0.3 + l2Count / total) };
+  if (l3Count >= PROFICIENCY_THRESHOLDS.BEGINNER_L3_COUNT_THRESHOLD) return { level: 'beginner', confidence: Math.min(PROFICIENCY_THRESHOLDS.MAX_BEGINNER_L3_CONFIDENCE, PROFICIENCY_THRESHOLDS.BASE_BEGINNER_L3_CONFIDENCE + l3Count / total) };
+  if (l2Count >= PROFICIENCY_THRESHOLDS.BEGINNER_L2_COUNT_THRESHOLD) return { level: 'beginner', confidence: Math.min(PROFICIENCY_THRESHOLDS.MAX_BEGINNER_L2_CONFIDENCE, PROFICIENCY_THRESHOLDS.BASE_BEGINNER_L2_CONFIDENCE + l2Count / total) };
 
-  const recent5 = history.slice(-5);
-  if (recent5.length >= 3 && recent5.every(s => s === 'L1')) {
-    return { level: 'advanced', confidence: 0.8 };
+  const recent5 = history.slice(-PROFICIENCY_THRESHOLDS.ADVANCED_RECENT_WINDOW);
+  if (recent5.length >= PROFICIENCY_THRESHOLDS.ADVANCED_RECENT_MIN && recent5.every(s => s === 'L1')) {
+    return { level: 'advanced', confidence: PROFICIENCY_THRESHOLDS.ADVANCED_CONFIDENCE };
   }
 
   let confidence = 0;
-  if (total < 3) confidence = 0.4;
-  else if (total < 10) confidence = 0.7;
-  else confidence = 0.9;
+  if (total < PROFICIENCY_THRESHOLDS.INTERMEDIATE_LOW_SAMPLE_THRESHOLD) confidence = PROFICIENCY_THRESHOLDS.LOW_SAMPLE_CONFIDENCE;
+  else if (total < PROFICIENCY_THRESHOLDS.INTERMEDIATE_MID_SAMPLE_THRESHOLD) confidence = PROFICIENCY_THRESHOLDS.MID_SAMPLE_CONFIDENCE;
+  else confidence = PROFICIENCY_THRESHOLDS.HIGH_SAMPLE_CONFIDENCE;
 
   return { level: 'intermediate', confidence };
 }
@@ -122,17 +123,17 @@ function inferProficiency(history: Severity[]): { level: ProficiencyLevel; confi
 function prioritizeSyndromes(profile: Record<string, SyndromeAggregation>): Array<{ id: string; name: string; score: number }> {
   const entries = Object.values(profile).map(agg => {
     const severityWeight = severityToNumber(agg.latestSeverity);
-    const frequencyWeight = agg.occurrenceCount * 1.5;
+    const frequencyWeight = agg.occurrenceCount * SYNDROME_PRIORITY_WEIGHTS.FREQUENCY_FACTOR;
     let trendWeight = 0;
-    if (agg.trend === 'worsening') trendWeight = 2;
-    else if (agg.trend === 'improving') trendWeight = -1;
+    if (agg.trend === 'worsening') trendWeight = SYNDROME_PRIORITY_WEIGHTS.TREND_WORSENING;
+    else if (agg.trend === 'improving') trendWeight = SYNDROME_PRIORITY_WEIGHTS.TREND_IMPROVING;
 
     let teachingStateWeight = 0;
-    if (agg.teachingState === 'in_progress') teachingStateWeight = 3;
-    else if (agg.teachingState === 'identified') teachingStateWeight = 1;
-    else if (agg.teachingState === 'mastered') teachingStateWeight = -5;
+    if (agg.teachingState === 'in_progress') teachingStateWeight = SYNDROME_PRIORITY_WEIGHTS.STATE_IN_PROGRESS;
+    else if (agg.teachingState === 'identified') teachingStateWeight = SYNDROME_PRIORITY_WEIGHTS.STATE_IDENTIFIED;
+    else if (agg.teachingState === 'mastered') teachingStateWeight = SYNDROME_PRIORITY_WEIGHTS.STATE_MASTERED;
 
-    const score = severityWeight * 3 + frequencyWeight + trendWeight + teachingStateWeight;
+    const score = severityWeight * SYNDROME_PRIORITY_WEIGHTS.SEVERITY_FACTOR + frequencyWeight + trendWeight + teachingStateWeight;
     return { id: agg.syndromeId, name: agg.syndromeName, score };
   });
 
@@ -197,15 +198,15 @@ async function inferCognitiveStyle(): Promise<{ style: CognitiveStyle; confidenc
   let style: CognitiveStyle;
   let confidence: number;
 
-  if (ratio >= 2) {
+  if (ratio >= COGNITIVE_STYLE_THRESHOLDS.ANALYTICAL_RATIO) {
     style = 'analytical';
-    confidence = Math.min(0.9, 0.4 + total * 0.05);
-  } else if (ratio <= 0.5) {
+    confidence = Math.min(COGNITIVE_STYLE_THRESHOLDS.ANALYTICAL_MAX_CONFIDENCE, COGNITIVE_STYLE_THRESHOLDS.ANALYTICAL_BASE_CONFIDENCE + total * COGNITIVE_STYLE_THRESHOLDS.ANALYTICAL_STEP_FACTOR);
+  } else if (ratio <= COGNITIVE_STYLE_THRESHOLDS.INTUITIVE_RATIO) {
     style = 'intuitive';
-    confidence = Math.min(0.9, 0.4 + total * 0.05);
+    confidence = Math.min(COGNITIVE_STYLE_THRESHOLDS.ANALYTICAL_MAX_CONFIDENCE, COGNITIVE_STYLE_THRESHOLDS.ANALYTICAL_BASE_CONFIDENCE + total * COGNITIVE_STYLE_THRESHOLDS.ANALYTICAL_STEP_FACTOR);
   } else {
     style = 'mixed';
-    confidence = Math.min(0.6, 0.3 + total * 0.03);
+    confidence = Math.min(COGNITIVE_STYLE_THRESHOLDS.MIXED_MAX_CONFIDENCE, COGNITIVE_STYLE_THRESHOLDS.MIXED_BASE_CONFIDENCE + total * COGNITIVE_STYLE_THRESHOLDS.MIXED_STEP_FACTOR);
   }
 
   return { style, confidence };
@@ -215,12 +216,12 @@ function detectStagnation(
   profile: Record<string, SyndromeAggregation>,
   totalSessions: number,
 ): { stagnated: boolean; reason?: string } {
-  if (totalSessions < 3) return { stagnated: false };
+  if (totalSessions < PROFICIENCY_THRESHOLDS.STAGNATION_MIN_SESSIONS) return { stagnated: false };
 
   const totalDiagnoses = Object.values(profile).reduce(
     (sum, agg) => sum + agg.occurrenceCount, 0,
   );
-  if (totalDiagnoses < 5) return { stagnated: false };
+  if (totalDiagnoses < PROFICIENCY_THRESHOLDS.STAGNATION_MIN_DIAGNOSES) return { stagnated: false };
 
   const hasImproving = Object.values(profile).some(agg => agg.trend === 'improving');
   if (hasImproving) return { stagnated: false };
@@ -228,7 +229,7 @@ function detectStagnation(
   const allSeverities = Object.values(profile)
     .flatMap(agg => agg.severityHistory)
     .map(s => severityToNumber(s));
-  if (allSeverities.length < 4) return { stagnated: false };
+  if (allSeverities.length < PROFICIENCY_THRESHOLDS.STAGNATION_MIN_SEVERITY_HISTORY) return { stagnated: false };
 
   const recent2 = allSeverities.slice(-2);
   const earlier2 = allSeverities.slice(-4, -2);

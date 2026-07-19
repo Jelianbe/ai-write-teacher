@@ -24,7 +24,9 @@ export type MessageType =
   | 'partial_agreement' // 部分认同卡片
   | 'phase_summary'     // 阶段总结卡片
   | 'diagnosis_failed'  // 诊断失败卡片
-  | 'practice_task';    // 练习任务卡片
+  | 'diagnosis_result'  // 诊断结果卡片（确定性触发，不依赖 AI 标记）
+  | 'practice_task'     // 练习任务卡片
+  | 'reference_change'; // 引用变更卡片
 
 // ---------- 1. manuscripts ----------
 export interface Manuscript {
@@ -32,6 +34,7 @@ export interface Manuscript {
   title: string;
   description: string;
   genre: string;
+  language: string;
   status: ManuscriptStatus;
   sort_order: number;
   created_at: number;
@@ -217,5 +220,22 @@ export interface ReferencingSession {
   title: string;
   preview: string;
   is_primary: 0 | 1;
+  updated_at: number;
+}
+
+// ---------- 10. attached_files ----------
+/** 附属文件角色标签 */
+export type FileRole = 'outline' | 'material' | 'general';
+
+export interface AttachedFile {
+  id: string;
+  book_id: string;
+  file_name: string;
+  file_role: FileRole;
+  mime_type: string;
+  content: string;
+  byte_size: number;
+  sort_order: number;
+  created_at: number;
   updated_at: number;
 }

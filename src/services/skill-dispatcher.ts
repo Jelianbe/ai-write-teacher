@@ -53,6 +53,7 @@ import {
   runInjectionPipeline,
   type PipelineInput,
 } from './context-injector';
+import { TOKEN_ESTIMATE } from '@/config/shared-constants';
 
 // ─── 常量 ─────────────────────────────────────────────────────
 
@@ -89,7 +90,7 @@ const POSITION_GUIDANCE = `## 内容位置判断（必读）
 4. 不要对不适用于当前位置的症候进行诊断（如不要在中段诊断"开篇钩子"）`;
 
 /** 可配置的 token 预算上限 */
-const MAX_TOKEN_BUDGET = 50000;
+const MAX_TOKEN_BUDGET = TOKEN_ESTIMATE.MAX_BUDGET;
 
 /** 虚拟 skill 内容初始化 */
 setVirtualContent('syndrome-diagnosis-index', SYNDROME_INDEX_CONTENT);
@@ -209,7 +210,7 @@ export function buildSystemPromptV3(
   const budgetValidation = validateTokenBudget(session, MAX_TOKEN_BUDGET);
 
   if (__DEV__) {
-    const estimatedTokens = Math.round(systemPrompt.length * 0.4);
+    const estimatedTokens = Math.round(systemPrompt.length * TOKEN_ESTIMATE.CHAR_TO_TOKEN_RATIO);
     console.log(`[skill:V3] session=${sessionId}, mode=${l2Mode}, tokens=~${estimatedTokens}`);
     console.log(`[skill:V3] budget: ${report.budget.used}/${report.budget.max} (${report.budget.percentUsed}%)`);
 
@@ -340,7 +341,7 @@ export function buildSystemPromptV2(ctx: SkillLoadContext): SystemPromptResult {
   const systemPrompt = chunks.join(SKILL_SEPARATOR);
 
   if (__DEV__) {
-    const estimatedTokens = Math.round(systemPrompt.length * 0.4); // 中文约 0.4 token/char
+    const estimatedTokens = Math.round(systemPrompt.length * TOKEN_ESTIMATE.CHAR_TO_TOKEN_RATIO); // 中文约 0.4 token/char
     console.log(`[skill] total estimated tokens: ~${estimatedTokens}`);
   }
 
@@ -523,10 +524,10 @@ export function validatePrompt(prompt: string): ValidationResult {
     return { valid: false, errors, warnings };
   }
 
-  const tokenEstimate = Math.round(prompt.length * 0.4);
+  const tokenEstimate = Math.round(prompt.length * TOKEN_ESTIMATE.CHAR_TO_TOKEN_RATIO);
   if (tokenEstimate > MAX_TOKEN_BUDGET) {
     errors.push(`Token 估算超限: ~${tokenEstimate}/${MAX_TOKEN_BUDGET}`);
-  } else if (tokenEstimate > MAX_TOKEN_BUDGET * 0.8) {
+  } else if (tokenEstimate > MAX_TOKEN_BUDGET * TOKEN_ESTIMATE.WARNING_RATIO) {
     warnings.push(`Token 预算紧张: ~${tokenEstimate}/${MAX_TOKEN_BUDGET}`);
   }
 

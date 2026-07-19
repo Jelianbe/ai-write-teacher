@@ -7,7 +7,7 @@ import {
   TextInput,
   ScrollView,
 } from 'react-native';
-import { colors } from '@/config/theme';
+import { colors, radius, spacing, typography, shadows } from '@/config/theme';
 import type { Severity } from '@/types/db';
 
 interface PartialAgreementCardProps {
@@ -16,21 +16,25 @@ interface PartialAgreementCardProps {
   severity: Severity;
   onSubmit: (feedback: string, quickOption?: string) => void;
   onSkip: () => void;
+  /** 快速选项列表，不传则使用默认选项 */
+  quickOptions?: ReadonlyArray<{ label: string; value: string }>;
 }
+
+/** 部分认同快速选项（导出供外部引用/配置） */
+export const DEFAULT_QUICK_OPTIONS: ReadonlyArray<{ label: string; value: string }> = [
+  { label: '症状描述不准', value: 'symptom_inaccurate' },
+  { label: '缺少某个问题', value: 'missing_problem' },
+  { label: '严重度不对', value: 'severity_wrong' },
+];
 
 export function PartialAgreementCard({
   syndromeName,
   severity,
   onSubmit,
   onSkip,
+  quickOptions = DEFAULT_QUICK_OPTIONS,
 }: PartialAgreementCardProps) {
   const [feedback, setFeedback] = useState('');
-
-  const quickOptions = [
-    { label: '症状描述不准', value: 'symptom_inaccurate' },
-    { label: '缺少某个问题', value: 'missing_problem' },
-    { label: '严重度不对', value: 'severity_wrong' },
-  ];
 
   const handleQuickOption = (option: string) => {
     onSubmit(option, option);
@@ -66,7 +70,7 @@ export function PartialAgreementCard({
         value={feedback}
         onChangeText={setFeedback}
         placeholder="例如：我觉得问题不严重"
-        placeholderTextColor="#9ca3af"
+        placeholderTextColor={colors.textDisabled}
         multiline
         numberOfLines={3}
         textAlignVertical="top"
@@ -127,11 +131,7 @@ const styles = StyleSheet.create({
     gap: spacing.lg,
     borderWidth: 1,
     borderColor: colors.divider,
-    shadowColor: '#000',
-    shadowOffset: { width: 0, height: 2 },
-    shadowOpacity: 0.05,
-    shadowRadius: 8,
-    elevation: 2,
+    ...shadows.cardElevated,
   },
   header: {
     flexDirection: 'row',

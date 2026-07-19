@@ -1,12 +1,23 @@
 import { View, Text, TouchableOpacity, StyleSheet } from 'react-native';
 import type { AttitudeSuggestion } from '@/store/modal-store';
 import { getAttitudeLabel } from '@/services/attitude-advisor.service';
+import { colors, spacing, radius, typography } from '@/config/theme';
 
 interface AttitudeSuggestionBannerProps {
   suggestion: AttitudeSuggestion;
   onAccept: () => void;
   onDismiss: () => void;
 }
+
+const BANNER_TEXT = {
+  upgradeTitle: '建议提升指导强度',
+  downgradeTitle: '建议调整为轻松模式',
+  switchTo: (label: string) => `切换到${label}`,
+  dismiss: '暂不',
+  upgradeIcon: '⬆️',
+  downgradeIcon: '⬇️',
+  activeOpacity: { accept: 0.8, dismiss: 0.7 },
+} as const;
 
 export function AttitudeSuggestionBanner({
   suggestion,
@@ -19,11 +30,11 @@ export function AttitudeSuggestionBanner({
   return (
     <View style={[styles.banner, isUpgrade ? styles.upgradeBanner : styles.downgradeBanner]}>
       <View style={styles.iconCol}>
-        <Text style={styles.icon}>{isUpgrade ? '⬆️' : '⬇️'}</Text>
+        <Text style={styles.icon}>{isUpgrade ? BANNER_TEXT.upgradeIcon : BANNER_TEXT.downgradeIcon}</Text>
       </View>
       <View style={styles.content}>
         <Text style={styles.title}>
-          {isUpgrade ? '建议提升指导强度' : '建议调整为轻松模式'}
+          {isUpgrade ? BANNER_TEXT.upgradeTitle : BANNER_TEXT.downgradeTitle}
         </Text>
         <Text style={styles.reason} numberOfLines={2}>
           {suggestion.reason}
@@ -32,16 +43,16 @@ export function AttitudeSuggestionBanner({
           <TouchableOpacity
             style={styles.acceptButton}
             onPress={onAccept}
-            activeOpacity={0.8}
+            activeOpacity={BANNER_TEXT.activeOpacity.accept}
           >
-            <Text style={styles.acceptText}>切换到{targetLabel}</Text>
+            <Text style={styles.acceptText}>{BANNER_TEXT.switchTo(targetLabel)}</Text>
           </TouchableOpacity>
           <TouchableOpacity
             style={styles.dismissButton}
             onPress={onDismiss}
-            activeOpacity={0.7}
+            activeOpacity={BANNER_TEXT.activeOpacity.dismiss}
           >
-            <Text style={styles.dismissText}>暂不</Text>
+            <Text style={styles.dismissText}>{BANNER_TEXT.dismiss}</Text>
           </TouchableOpacity>
         </View>
       </View>
@@ -49,70 +60,81 @@ export function AttitudeSuggestionBanner({
   );
 }
 
+/** 态度建议横幅布局常量 */
+const BANNER_LAYOUT = {
+  buttonPaddingH: 14,
+  buttonPaddingV: spacing.sm2,
+  upgradeBg: '#fef3c7',
+  upgradeBorder: '#fcd34d',
+  downgradeBg: '#dbeafe',
+  downgradeBorder: '#93c5fd',
+  dismissButtonBg: 'rgba(255,255,255,0.5)',
+} as const;
+
 const styles = StyleSheet.create({
   banner: {
     flexDirection: 'row',
-    padding: 12,
-    marginHorizontal: 12,
-    marginTop: 8,
-    borderRadius: 12,
+    padding: spacing.base,
+    marginHorizontal: spacing.base,
+    marginTop: spacing.md,
+    borderRadius: radius.lg,
     borderWidth: 1,
-    gap: 10,
+    gap: spacing.md2,
   },
   upgradeBanner: {
-    backgroundColor: '#fef3c7',
-    borderColor: '#fcd34d',
+    backgroundColor: BANNER_LAYOUT.upgradeBg,
+    borderColor: BANNER_LAYOUT.upgradeBorder,
   },
   downgradeBanner: {
-    backgroundColor: '#dbeafe',
-    borderColor: '#93c5fd',
+    backgroundColor: BANNER_LAYOUT.downgradeBg,
+    borderColor: BANNER_LAYOUT.downgradeBorder,
   },
   iconCol: {
     justifyContent: 'flex-start',
-    paddingTop: 2,
+    paddingTop: spacing.xs,
   },
   icon: {
-    fontSize: 22,
+    fontSize: typography.xxl.fontSize + 2, /* 22 */
   },
   content: {
     flex: 1,
-    gap: 6,
+    gap: spacing.sm2,
   },
   title: {
-    fontSize: 14,
+    fontSize: typography.base.fontSize,
     fontWeight: '600',
-    color: '#1f2937',
+    color: colors.textPrimary,
   },
   reason: {
-    fontSize: 13,
-    color: '#4b5563',
-    lineHeight: 18,
+    fontSize: typography.headingXs.fontSize,
+    color: colors.textSecondary,
+    lineHeight: typography.headingXs.lineHeight,
   },
   actions: {
     flexDirection: 'row',
-    gap: 10,
-    marginTop: 2,
+    gap: spacing.md2,
+    marginTop: spacing.xs,
   },
   acceptButton: {
-    paddingHorizontal: 14,
-    paddingVertical: 6,
-    backgroundColor: '#1f2937',
-    borderRadius: 6,
+    paddingHorizontal: BANNER_LAYOUT.buttonPaddingH,
+    paddingVertical: BANNER_LAYOUT.buttonPaddingV,
+    backgroundColor: colors.textPrimary,
+    borderRadius: radius.md,
   },
   acceptText: {
-    fontSize: 13,
+    fontSize: typography.headingXs.fontSize,
     fontWeight: '600',
-    color: '#ffffff',
+    color: colors.textOnBrand,
   },
   dismissButton: {
-    paddingHorizontal: 14,
-    paddingVertical: 6,
-    backgroundColor: 'rgba(255,255,255,0.5)',
-    borderRadius: 6,
+    paddingHorizontal: BANNER_LAYOUT.buttonPaddingH,
+    paddingVertical: BANNER_LAYOUT.buttonPaddingV,
+    backgroundColor: BANNER_LAYOUT.dismissButtonBg,
+    borderRadius: radius.md,
   },
   dismissText: {
-    fontSize: 13,
+    fontSize: typography.headingXs.fontSize,
     fontWeight: '500',
-    color: '#4b5563',
+    color: colors.textSecondary,
   },
 });

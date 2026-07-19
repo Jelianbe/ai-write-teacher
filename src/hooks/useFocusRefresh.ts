@@ -18,6 +18,8 @@ export function useFocusRefresh(
   skipFirst = false,
 ) {
   const hasMounted = useRef(false);
+  const callbackRef = useRef(callback);
+  callbackRef.current = callback;
 
   useFocusEffect(
     useCallback(() => {
@@ -26,8 +28,7 @@ export function useFocusRefresh(
         return;
       }
       hasMounted.current = true;
-      callback();
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-    }, [callback, skipFirst, ...deps]),
+      callbackRef.current();
+    }, [skipFirst, ...deps]),
   );
 }

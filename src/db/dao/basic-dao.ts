@@ -10,15 +10,15 @@ import type { Manuscript, Chapter, SessionRow, Message, MessageRole, TeachingPha
 
 // ---------- manuscripts ----------
 export async function createManuscript(
-  input: Partial<Pick<Manuscript, 'title' | 'description' | 'genre'>> = {},
+  input: Partial<Pick<Manuscript, 'title' | 'description' | 'genre' | 'language'>> = {},
 ): Promise<string> {
   const db = await getDb();
   const id = uuid();
   const now = nowSec();
   await db.runAsync(
-    `INSERT INTO manuscripts (id, title, description, genre, status, sort_order, created_at, updated_at)
-     VALUES (?, ?, ?, ?, 'active', 0, ?, ?)`,
-    [id, input.title ?? '', input.description ?? '', input.genre ?? '', now, now],
+    `INSERT INTO manuscripts (id, title, description, genre, language, status, sort_order, created_at, updated_at)
+     VALUES (?, ?, ?, ?, ?, 'active', 0, ?, ?)`,
+    [id, input.title ?? '', input.description ?? '', input.genre ?? '', input.language ?? '中文', now, now],
   );
   return id;
 }
@@ -203,10 +203,19 @@ export async function addMessage(
       `INSERT INTO messages (id, session_id, role, content, timestamp, message_type) VALUES (?, ?, ?, ?, ?, ?)`,
       [id, sessionId, role, content, now, messageType],
     );
-    await db.runAsync(
-      `UPDATE sessions SET preview = ?, updated_at = ? WHERE id = ?`,
-      [content.slice(0, 50), now, sessionId],
-    );
+    // 仅普通对话消息更新 preview；卡片类（diagnosis_result / phase_upgrade 等）的 content 是 JSON，
+    // 不应污染会话列表的预览文案。
+    if (messageType === 'chat') {
+      await db.runAsync(
+        `UPDATE sessions SET preview = ?, updated_at = ? WHERE id = ?`,
+        [content.slice(0, 50), now, sessionId],
+      );
+    } else {
+      await db.runAsync(
+        `UPDATE sessions SET updated_at = ? WHERE id = ?`,
+        [now, sessionId],
+      );
+    }
   });
   return id;
 }

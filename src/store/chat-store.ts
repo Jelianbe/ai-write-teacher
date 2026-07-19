@@ -17,6 +17,7 @@ import {
   deleteMessage as daoDeleteMessage,
 } from '../db/dao/basic-dao';
 import { perf } from '../services/performance';
+import { logWarn, logError } from '../services/error-logger';
 
 const LAST_SESSION_KEY = 'yuesheng_last_session_id';
 
@@ -127,13 +128,13 @@ export const useChatStore = create<ChatState & ChatActions>((set, get) => ({
               const subphase = await serviceLoadSubphase(sessionId);
               set({ currentPhase: phase, currentSubphase: subphase });
             } catch (e) {
-              if (__DEV__) console.warn('[onComplete] 加载状态失败', e);
+              logWarn('[onComplete] 加载状态失败', { context: { error: e instanceof Error ? e.message : String(e) } });
             }
           }
           try {
             await get().loadSessions();
           } catch (e) {
-            if (__DEV__) console.warn('[onComplete] 加载会话列表失败', e);
+            logWarn('[onComplete] 加载会话列表失败', { context: { error: e instanceof Error ? e.message : String(e) } });
           }
           perf.measure('chat:sendMessage', perfMark);
           set({ isStreaming: false, streamingContent: '' });
@@ -216,9 +217,11 @@ export const useChatStore = create<ChatState & ChatActions>((set, get) => ({
   loadSessions: async () => {
     try {
       const sessions = await listSessionsWithPhase();
-      set({ sessions });
+      set({ sessions, error: null });
     } catch (e) {
-      console.warn('加载会话列表失败', e);
+      const message = e instanceof Error ? e.message : '加载会话列表失败';
+      set({ error: message });
+      logError('加载会话列表失败', { category: 'database', context: { operation: 'listSessionsWithPhase', error: message } });
     }
   },
 

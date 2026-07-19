@@ -1,4 +1,4 @@
-import { useEffect, useState, useMemo } from 'react';
+import { useEffect, useState, useMemo, useCallback } from 'react';
 import {
   View,
   Text,
@@ -13,6 +13,7 @@ import { listManuscripts, listChapters } from '@/db/dao/basic-dao';
 import type { Manuscript, Chapter, RefType } from '@/types/db';
 import { EmptyState } from '@/components/shared/EmptyState';
 import { colors, spacing, radius, typography } from '@/config/theme';
+import { UI_LIMITS } from '@/config/shared-constants';
 
 interface ReferencePickerProps {
   visible: boolean;
@@ -26,6 +27,7 @@ export function ReferencePicker({ visible, onClose, onSelect }: ReferencePickerP
   const [chaptersMap, setChaptersMap] = useState<Record<string, Chapter[]>>({});
   const [loadingChapters, setLoadingChapters] = useState(false);
   const [searchQuery, setSearchQuery] = useState('');
+  const [visibleCountMap, setVisibleCountMap] = useState<Record<string, number>>({});
 
   useEffect(() => {
     if (visible) {
@@ -48,9 +50,19 @@ export function ReferencePicker({ visible, onClose, onSelect }: ReferencePickerP
       setLoadingChapters(true);
       const chapters = await listChapters(manuscriptId);
       setChaptersMap((prev) => ({ ...prev, [manuscriptId]: chapters }));
+      setVisibleCountMap((prev) => ({ ...prev, [manuscriptId]: UI_LIMITS.CHAPTER_LIST_INITIAL }));
       setLoadingChapters(false);
+    } else if (!visibleCountMap[manuscriptId]) {
+      setVisibleCountMap((prev) => ({ ...prev, [manuscriptId]: UI_LIMITS.CHAPTER_LIST_INITIAL }));
     }
   };
+
+  const handleLoadMore = useCallback((manuscriptId: string) => {
+    setVisibleCountMap((prev) => ({
+      ...prev,
+      [manuscriptId]: (prev[manuscriptId] || UI_LIMITS.CHAPTER_LIST_INITIAL) + UI_LIMITS.CHAPTER_LIST_LOAD_MORE,
+    }));
+  }, []);
 
   const filteredChapters = useMemo(() => {
     if (!searchQuery.trim()) return chaptersMap;
@@ -155,26 +167,49 @@ export function ReferencePicker({ visible, onClose, onSelect }: ReferencePickerP
                           {loadingChapters ? (
                             <ActivityIndicator style={styles.loader} color={colors.brand} />
                           ) : (() => {
-                            const chapters = searchQuery.trim()
+                            const allChapters = searchQuery.trim()
                               ? filteredChapters[m.id]
                               : chaptersMap[m.id];
-                            if (!chapters || chapters.length === 0) {
+                            if (!allChapters || allChapters.length === 0) {
                               return (
                                 <Text style={styles.noChapters}>
                                   {searchQuery.trim() ? '未找到匹配章节' : '暂无章节'}
                                 </Text>
                               );
                             }
-                            return chapters.map((ch) => (
-                              <TouchableOpacity
-                                key={ch.id}
-                                style={styles.chapterRow}
-                                onPress={() => handleSelectChapter(m, ch)}
-                              >
-                                <Text style={styles.chapterTitle} numberOfLines={1}>{ch.title}</Text>
-                                <Text style={styles.chapterWords}>{ch.word_count} 字</Text>
-                              </TouchableOpacity>
-                            ));
+                            const isSearching = searchQuery.trim().length > 0;
+                            const visibleCount = isSearching
+                              ? allChapters.length
+                              : Math.min(
+                                  allChapters.length,
+                                  visibleCountMap[m.id] || UI_LIMITS.CHAPTER_LIST_INITIAL
+                                );
+                            const visibleChapters = allChapters.slice(0, visibleCount);
+                            const hasMore = !isSearching && visibleCount < allChapters.length;
+                            return (
+                              <>
+                                {visibleChapters.map((ch) => (
+                                  <TouchableOpacity
+                                    key={ch.id}
+                                    style={styles.chapterRow}
+                                    onPress={() => handleSelectChapter(m, ch)}
+                                  >
+                                    <Text style={styles.chapterTitle} numberOfLines={1}>{ch.title}</Text>
+                                    <Text style={styles.chapterWords}>{ch.word_count} 字</Text>
+                                  </TouchableOpacity>
+                                ))}
+                                {hasMore && (
+                                  <TouchableOpacity
+                                    style={styles.loadMoreBtn}
+                                    onPress={() => handleLoadMore(m.id)}
+                                  >
+                                    <Text style={styles.loadMoreText}>
+                                      加载更多（{allChapters.length - visibleCount} 章未显示）
+                                    </Text>
+                                  </TouchableOpacity>
+                                )}
+                              </>
+                            );
                           })()}
                         </View>
                       )}
@@ -195,7 +230,7 @@ export function ReferencePicker({ visible, onClose, onSelect }: ReferencePickerP
 const styles = StyleSheet.create({
   overlay: {
     flex: 1,
-    backgroundColor: 'rgba(0, 0, 0, 0.5)',
+    backgroundColor: colors.overlayStrong,
     justifyContent: 'flex-end',
   },
   bottomSheet: {
@@ -326,6 +361,16 @@ const styles = StyleSheet.create({
   chapterWords: {
     fontSize: typography.md.fontSize,
     color: colors.textDisabled,
+  },
+  loadMoreBtn: {
+    paddingVertical: spacing.base,
+    alignItems: 'center',
+    backgroundColor: colors.bgSubtle,
+  },
+  loadMoreText: {
+    fontSize: typography.md.fontSize,
+    color: colors.brand,
+    fontWeight: '500',
   },
   emptyState: {
     padding: spacing.xxxl - spacing.md,

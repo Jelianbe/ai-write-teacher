@@ -51,7 +51,7 @@ describe('basic-dao', () => {
       expect(id).toBe('mock-basic-uuid');
       expect(mockDb.runAsync).toHaveBeenCalledWith(
         expect.stringContaining('INSERT INTO manuscripts'),
-        ['mock-basic-uuid', '我的小说', '', 'fiction', 1700000000, 1700000000],
+        ['mock-basic-uuid', '我的小说', '', 'fiction', '中文', 1700000000, 1700000000],
       );
     });
 
@@ -60,7 +60,7 @@ describe('basic-dao', () => {
 
       expect(mockDb.runAsync).toHaveBeenCalledWith(
         expect.stringContaining('INSERT INTO manuscripts'),
-        ['mock-basic-uuid', '', '', '', 1700000000, 1700000000],
+        ['mock-basic-uuid', '', '', '', '中文', 1700000000, 1700000000],
       );
     });
 

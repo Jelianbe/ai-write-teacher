@@ -8,6 +8,7 @@ import type { TeachingState } from '../types/profile';
 import { listDiagnosisHistory, listActiveProblems } from '../db/dao/diagnosis-dao';
 import { getTeachingHistory } from '../db/dao/student-model-dao';
 import type { DiagnosisRecord, ConfirmationRecord } from '../db/dao/student-model-dao';
+import { EVALUATION_THRESHOLDS } from '@/config/shared-constants';
 
 /**
  * 计算某轮评估数据
@@ -87,9 +88,9 @@ export async function computeRoundEvaluation(
         teachingState: 'identified' as TeachingState,
         passCount: syndromePassCount,
         totalCount: syndromeTotalCount,
-        trend: syndromePassCount / syndromeTotalCount >= 0.7
+        trend: syndromePassCount / syndromeTotalCount >= EVALUATION_THRESHOLDS.PASS_RATE_IMPROVING
           ? 'improving'
-          : syndromePassCount / syndromeTotalCount >= 0.4
+          : syndromePassCount / syndromeTotalCount >= EVALUATION_THRESHOLDS.PASS_RATE_WORSENING
             ? 'stable'
             : 'worsening',
       };
@@ -131,9 +132,9 @@ export async function buildPhaseSummary(
     if (!evaluation) return null;
 
     let result: 'passed' | 'partial' | 'failed' = 'partial';
-    if (evaluation.passRate >= 0.7 && evaluation.trend === 'improving') {
+    if (evaluation.passRate >= EVALUATION_THRESHOLDS.PHASE_PASS_RATE && evaluation.trend === 'improving') {
       result = 'passed';
-    } else if (evaluation.passRate < 0.4 || evaluation.trend === 'worsening') {
+    } else if (evaluation.passRate < EVALUATION_THRESHOLDS.PHASE_FAIL_RATE || evaluation.trend === 'worsening') {
       result = 'failed';
     }
 
@@ -160,8 +161,8 @@ export function classifyTrend(
   passRate: number,
   diagnoses: DiagnosisRow[],
 ): EvaluationTrend {
-  if (passRate >= 0.7) return 'improving';
-  if (passRate < 0.4) return 'worsening';
+  if (passRate >= EVALUATION_THRESHOLDS.PASS_RATE_IMPROVING) return 'improving';
+  if (passRate < EVALUATION_THRESHOLDS.PASS_RATE_WORSENING) return 'worsening';
 
   // 中等达标率：检查严重度变化趋势
   if (diagnoses.length >= 2) {
@@ -214,7 +215,7 @@ function generateSummaryText(trend: EvaluationTrend, passRate: number): string {
     case 'worsening':
       return '需要关注，建议调整训练策略';
     case 'stable':
-      return passRate >= 0.5 ? '表现稳定，持续练习' : '仍有提升空间，继续加油';
+      return passRate >= EVALUATION_THRESHOLDS.STABLE_SUBDIVIDE ? '表现稳定，持续练习' : '仍有提升空间，继续加油';
     default:
       return '训练进行中';
   }

@@ -1,5 +1,6 @@
 import { openDatabaseAsync, type SQLiteDatabase } from 'expo-sqlite';
 import { runMigrations } from './migrations';
+import { perf } from '../services/performance';
 
 /**
  * DB 初始化入口。
@@ -66,4 +67,45 @@ export function uuid(): string {
 /** 当前 unix 秒 */
 export function nowSec(): number {
   return Math.floor(Date.now() / 1000);
+}
+
+// ---------- DB 性能监控 ----------
+
+function getQueryType(sql: string): string {
+  const upper = sql.trim().toUpperCase();
+  if (upper.startsWith('SELECT')) return 'select';
+  if (upper.startsWith('INSERT')) return 'insert';
+  if (upper.startsWith('UPDATE')) return 'update';
+  if (upper.startsWith('DELETE')) return 'delete';
+  if (upper.startsWith('PRAGMA')) return 'pragma';
+  if (upper.startsWith('BEGIN')) return 'begin';
+  if (upper.startsWith('COMMIT')) return 'commit';
+  return 'other';
+}
+
+function getTableName(sql: string): string {
+  const match = sql.trim().match(/^(SELECT|INSERT|UPDATE|DELETE)\s+(?:\*\s+FROM|INTO|FROM|)\s+(\w+)/i);
+  return match ? match[2] : 'unknown';
+}
+
+export async function queryWithPerf<T>(
+  fn: () => Promise<T>,
+  sql: string,
+): Promise<T> {
+  const startTime = performance.now();
+  const type = getQueryType(sql);
+  const table = getTableName(sql);
+  try {
+    const result = await fn();
+    const duration = performance.now() - startTime;
+    perf.record(`db:${type}:${table}`, duration);
+    if (__DEV__ && duration > 50) {
+      console.warn(`[perf] DB 查询耗时超过 50ms: ${duration.toFixed(1)}ms - ${sql.slice(0, 80)}`);
+    }
+    return result;
+  } catch (error) {
+    const duration = performance.now() - startTime;
+    perf.record(`db:${type}:${table}:error`, duration);
+    throw error;
+  }
 }

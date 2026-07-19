@@ -21,6 +21,7 @@
     "paths": {
       "@/*": ["src/*"]
     },
+    "ignoreDeprecations": "6.0",
     "types": ["react-native"]
   },
   "include": ["src/**/*", "App.tsx"],

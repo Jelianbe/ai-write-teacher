@@ -1,6 +1,8 @@
 // isMock removed — not exported by expo-document-picker SDK 57
 const isDocumentPickerMock = false;
 
+import { FILE_PARSER_LIMITS } from '@/config/shared-constants';
+
 export interface ParsedFile {
   title: string;
   genre: string;
@@ -74,7 +76,7 @@ export function parseTxtFile(content: string, fileName: string): ParsedFile {
   for (const line of lines) {
     const trimmed = line.trim();
 
-    if (chapterPattern.test(trimmed) && trimmed.length < 50) {
+    if (chapterPattern.test(trimmed) && trimmed.length < FILE_PARSER_LIMITS.CHAPTER_TITLE_MAX_LENGTH) {
       if (currentChapterContent.trim()) {
         chapters.push({
           title: currentChapterTitle,
@@ -119,7 +121,7 @@ export function parseMdFile(content: string, fileName: string): ParsedFile {
   let currentChapterContent = '';
 
   for (const line of lines) {
-    if (line.startsWith('# ') && line.length < 80) {
+    if (line.startsWith('# ') && line.length < FILE_PARSER_LIMITS.HEADING1_MAX_LENGTH) {
       if (currentChapterContent.trim()) {
         chapters.push({
           title: currentChapterTitle,

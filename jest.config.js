@@ -1,3 +1,6 @@
+const os = require('os');
+const path = require('path');
+
 module.exports = {
   preset: 'jest-expo',
   setupFiles: ['./jest.setup.ts'],
@@ -10,4 +13,6 @@ module.exports = {
   transformIgnorePatterns: [
     'node_modules/(?!(expo|expo-router|expo-modules-core|@react-native|react-native|@react-navigation|@expo|@testing-library|zustand)/)',
   ],
+  // Windows 文件锁规避：将 jest 缓存写入系统临时目录
+  cacheDirectory: path.join(os.tmpdir(), 'jest-yuesheng'),
 };

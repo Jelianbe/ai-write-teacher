@@ -20,41 +20,50 @@ interface QuickChipsProps {
 
 export function QuickChips({ chips = DEFAULT_CHIPS, onSelect }: QuickChipsProps) {
   return (
-    <ScrollView
-      horizontal
-      showsHorizontalScrollIndicator={false}
-      contentContainerStyle={styles.container}
-    >
-      {chips.map((chip) => (
-        <TouchableOpacity
-          key={chip.id}
-          style={styles.chip}
-          onPress={() => onSelect(chip)}
-          activeOpacity={0.7}
-        >
-          <Text style={styles.chipLabel}>{chip.label}</Text>
-        </TouchableOpacity>
-      ))}
-    </ScrollView>
+    <View style={styles.wrapper}>
+      <ScrollView
+        horizontal
+        showsHorizontalScrollIndicator={false}
+        contentContainerStyle={styles.container}
+      >
+        {chips.map((chip) => (
+          <TouchableOpacity
+            key={chip.id}
+            style={styles.chip}
+            onPress={() => onSelect(chip)}
+            activeOpacity={0.7}
+          >
+            <Text style={styles.chipLabel}>{chip.label}</Text>
+          </TouchableOpacity>
+        ))}
+      </ScrollView>
+    </View>
   );
 }
 
 const styles = StyleSheet.create({
+  wrapper: {
+    height: 56,
+    justifyContent: 'center',
+  },
   container: {
     flexDirection: 'row',
+    alignItems: 'center',
     paddingHorizontal: spacing.lg,
-    paddingVertical: spacing.md,
     gap: spacing.md,
   },
   chip: {
     flexDirection: 'row',
     alignItems: 'center',
+    justifyContent: 'center',
     backgroundColor: colors.brandSoft,
     borderRadius: radius.xl,
     paddingHorizontal: spacing.lg,
     paddingVertical: spacing.md,
     borderWidth: 1,
     borderColor: colors.brand,
+    height: 40,
+    flexShrink: 0,
   },
   chipLabel: {
     fontSize: typography.md.fontSize,
@@ -62,3 +71,4 @@ const styles = StyleSheet.create({
     fontWeight: '500',
   },
 });
+

@@ -10,6 +10,7 @@
  */
 
 import type { AttitudeLevel } from '../types/db';
+import { DIAGNOSIS_LIMITS } from '@/config/shared-constants';
 
 export interface RhythmConfig {
   teachingPace: 'slow' | 'medium' | 'fast';
@@ -104,7 +105,7 @@ export function validateResponseRhythm(
   }
 
   // 规则 2: discoveryGuideLevel=low 时不应使用苏格拉底式多轮追问
-  if (config.discoveryGuideLevel === 'low' && questionCount >= 2) {
+  if (config.discoveryGuideLevel === 'low' && questionCount >= DIAGNOSIS_LIMITS.DISCOVERY_QUESTION_THRESHOLD) {
     violations.push({
       rule: 'discoveryGuideLevel',
       actual: `回复包含 ${questionCount} 个追问，但 discoveryGuideLevel=low 应避免引导式追问`,

@@ -16,6 +16,8 @@
       { "type": "diagnosis", "pattern": "src/components/diagnosis/**", "partialMatch": false, "capture": ["components", "diagnosis"] },
       { "type": "profile", "pattern": "src/components/profile/**", "partialMatch": false, "capture": ["components", "profile"] },
       { "type": "reference", "pattern": "src/components/reference/**", "partialMatch": false, "capture": ["components", "reference"] },
+      { "type": "manuscript", "pattern": "src/components/manuscript/**", "partialMatch": false, "capture": ["components", "manuscript"] },
+      { "type": "materials", "pattern": "src/components/materials/**", "partialMatch": false, "capture": ["components", "materials"] },
       { "type": "modals", "pattern": "src/components/modals/**", "partialMatch": false, "capture": ["components", "modals"] },
       { "type": "shared", "pattern": "src/components/shared/**", "partialMatch": false, "capture": ["components", "shared"] },
       { "type": "common", "pattern": "src/components/common/**", "partialMatch": false, "capture": ["components", "common"] },
@@ -73,11 +75,13 @@
       {
         "default": "disallow",
         "policies": [
-          { "from": "pages", "allow": ["chat", "diagnosis", "profile", "reference", "modals", "shared", "common", "dev", "services", "store", "hooks", "db", "types", "utils", "config", "assets"] },
+          { "from": "pages", "allow": ["chat", "diagnosis", "profile", "reference", "manuscript", "materials", "modals", "shared", "common", "dev", "services", "store", "hooks", "db", "types", "utils", "config", "assets"] },
           { "from": "chat", "allow": ["shared", "common", "store", "hooks", "types", "utils", "config", "services", "assets"] },
           { "from": "diagnosis", "allow": ["shared", "common", "store", "hooks", "types", "utils", "config", "services", "assets"] },
           { "from": "profile", "allow": ["shared", "common", "store", "hooks", "types", "utils", "config", "services", "assets"] },
           { "from": "reference", "allow": ["shared", "common", "store", "hooks", "types", "utils", "config", "services", "assets"] },
+          { "from": "manuscript", "allow": ["shared", "common", "modals", "chat", "store", "hooks", "types", "utils", "config", "services", "db", "assets"] },
+          { "from": "materials", "allow": ["shared", "common", "store", "hooks", "types", "utils", "config", "services", "assets"] },
           { "from": "modals", "allow": ["shared", "common", "store", "hooks", "types", "utils", "config", "services", "assets"] },
           { "from": "shared", "allow": ["types", "utils"] },
           { "from": "common", "allow": ["types", "utils"] },
@@ -90,7 +94,7 @@
           { "from": "utils", "allow": ["types", "utils"] },
           { "from": "config", "allow": ["types", "utils", "assets"] },
           { "from": "assets", "allow": ["types", "assets"] },
-          { "from": "tests", "allow": ["pages", "chat", "diagnosis", "profile", "reference", "modals", "shared", "common", "dev", "services", "store", "hooks", "db", "types", "utils", "config", "assets"] }
+          { "from": "tests", "allow": ["pages", "chat", "diagnosis", "profile", "reference", "manuscript", "materials", "modals", "shared", "common", "dev", "services", "store", "hooks", "db", "types", "utils", "config", "assets"] }
         ]
       }
     ],

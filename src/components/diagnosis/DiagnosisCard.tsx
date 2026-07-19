@@ -9,7 +9,7 @@ import {
 } from 'react-native';
 import { SyndromeTag } from './SyndromeTag';
 import { DiagnosisConfirmationBar } from './DiagnosisConfirmationBar';
-import { colors, spacing, radius, typography } from '@/config/theme';
+import { colors, spacing, radius, typography, animations } from '@/config/theme';
 import type { Syndrome, Severity } from '@/types/db';
 import type { TeachingState } from '@/types/profile';
 
@@ -38,6 +38,26 @@ interface DiagnosisCardProps {
   appliedStatus?: 'pending' | 'applied' | 'ignored' | 'manually_modified';
 }
 
+/** 诊断卡片默认文案 */
+export const DIAGNOSIS_CARD_TEXT = {
+  headerTitle: '本次诊断',
+  problemSuffix: '个问题',
+  confidenceSuffix: '% 信心',
+  evidenceLabel: '证据：',
+  rewriteTitle: '改写建议',
+  buttons: {
+    viewOriginal: '跳转到章节',
+    applyRewrite: '应用此改写',
+    applied: '✓ 已应用',
+    startPractice: '开始练习',
+  },
+  statusLabels: {
+    applied: '已应用',
+    ignored: '已忽略',
+    manuallyModified: '已手动修改',
+  },
+} as const;
+
 export function DiagnosisCard({
   syndromes,
   suggestedActions,
@@ -61,7 +81,7 @@ export function DiagnosisCard({
   useEffect(() => {
     Animated.timing(expandAnim, {
       toValue: expanded ? 1 : 0,
-      duration: 250,
+      duration: animations.duration.base,
       useNativeDriver: true,
     }).start();
   }, [expanded, expandAnim]);
@@ -77,15 +97,15 @@ export function DiagnosisCard({
       >
         <View style={styles.headerLeft}>
           <Text style={styles.headerIcon}>📊</Text>
-          <Text style={styles.headerTitle}>本次诊断</Text>
+          <Text style={styles.headerTitle}>{DIAGNOSIS_CARD_TEXT.headerTitle}</Text>
         </View>
         <View style={styles.headerRight}>
           <Text style={styles.headerMeta}>
-            {syndromes.length} 个问题
+            {syndromes.length} {DIAGNOSIS_CARD_TEXT.problemSuffix}
           </Text>
           <Text style={styles.headerMetaDot}>·</Text>
           <Text style={styles.headerMeta}>
-            {confidencePercent}% 信心
+            {confidencePercent}{DIAGNOSIS_CARD_TEXT.confidenceSuffix}
           </Text>
           <Animated.Text
             style={[
@@ -131,7 +151,7 @@ export function DiagnosisCard({
                 <SyndromeTag name={s.name} severity={s.severity} teachingState={syndromeTeachingStates[s.syndrome_id]} />
               </View>
               <View style={styles.evidenceSection}>
-                <Text style={styles.sectionLabel}>证据：</Text>
+                <Text style={styles.sectionLabel}>{DIAGNOSIS_CARD_TEXT.evidenceLabel}</Text>
                 {s.evidence.map((e, i) => (
                   <View key={i} style={styles.evidenceItem}>
                     <Text style={styles.evidenceBullet}>·</Text>
@@ -162,7 +182,7 @@ export function DiagnosisCard({
           {/* 改写建议块：左侧品牌紫色边条 */}
           {suggestedActions.length > 0 && (
             <View style={styles.rewriteBlock}>
-              <Text style={styles.rewriteTitle}>改写建议</Text>
+              <Text style={styles.rewriteTitle}>{DIAGNOSIS_CARD_TEXT.rewriteTitle}</Text>
               {suggestedActions.map((action, i) => (
                 <View key={i} style={styles.rewriteItem}>
                   <Text style={styles.rewriteNum}>{i + 1}.</Text>
@@ -180,7 +200,7 @@ export function DiagnosisCard({
                   onPress={onJumpToChapter}
                   activeOpacity={0.8}
                 >
-                  <Text style={styles.secondaryButtonText}>查看原文</Text>
+                  <Text style={styles.secondaryButtonText}>{DIAGNOSIS_CARD_TEXT.buttons.viewOriginal}</Text>
                 </TouchableOpacity>
               )}
               {showApplyRewrite && onApplyRewrite && (
@@ -197,7 +217,7 @@ export function DiagnosisCard({
                     styles.primaryButtonText,
                     appliedStatus === 'applied' && styles.primaryButtonTextApplied,
                   ]}>
-                    {appliedStatus === 'applied' ? '✓ 已应用' : '应用此改写'}
+                    {appliedStatus === 'applied' ? DIAGNOSIS_CARD_TEXT.buttons.applied : DIAGNOSIS_CARD_TEXT.buttons.applyRewrite}
                   </Text>
                 </TouchableOpacity>
               )}
@@ -207,7 +227,7 @@ export function DiagnosisCard({
                   onPress={onStartPractice}
                   activeOpacity={0.8}
                 >
-                  <Text style={styles.primaryButtonText}>开始练习</Text>
+                  <Text style={styles.primaryButtonText}>{DIAGNOSIS_CARD_TEXT.buttons.startPractice}</Text>
                 </TouchableOpacity>
               )}
             </View>
@@ -223,9 +243,9 @@ export function DiagnosisCard({
                 appliedStatus === 'manually_modified' && styles.statusDotModified,
               ]} />
               <Text style={styles.statusText}>
-                {appliedStatus === 'applied' && '已应用'}
-                {appliedStatus === 'ignored' && '已忽略'}
-                {appliedStatus === 'manually_modified' && '已手动修改'}
+                {appliedStatus === 'applied' && DIAGNOSIS_CARD_TEXT.statusLabels.applied}
+                {appliedStatus === 'ignored' && DIAGNOSIS_CARD_TEXT.statusLabels.ignored}
+                {appliedStatus === 'manually_modified' && DIAGNOSIS_CARD_TEXT.statusLabels.manuallyModified}
               </Text>
             </View>
           )}
@@ -234,6 +254,14 @@ export function DiagnosisCard({
     </View>
   );
 }
+
+/** 卡片布局常量（必须定义在 StyleSheet.create 之前） */
+const CARD = {
+  accentBorderWidth: 4,
+  evidenceBulletOffset: -1,
+  explanationLineHeight: typography.md.lineHeight + 1,
+  statusDotSize: 8,
+} as const;
 
 const styles = StyleSheet.create({
   card: {
@@ -302,7 +330,7 @@ const styles = StyleSheet.create({
   },
   syndromeBlock: {
     gap: spacing.md,
-    borderLeftWidth: 4,
+    borderLeftWidth: CARD.accentBorderWidth,
     paddingLeft: spacing.md,
   },
   syndromeHeader: {
@@ -331,7 +359,7 @@ const styles = StyleSheet.create({
   evidenceBullet: {
     fontSize: typography.base.fontSize,
     color: colors.textDisabled,
-    marginTop: -1,
+    marginTop: CARD.evidenceBulletOffset,
   },
   evidenceText: {
     flex: 1,
@@ -343,7 +371,7 @@ const styles = StyleSheet.create({
   explanation: {
     fontSize: typography.md.fontSize,
     color: colors.textSecondary,
-    lineHeight: typography.md.lineHeight + 1,
+    lineHeight: CARD.explanationLineHeight,
     paddingLeft: spacing.sm,
   },
   divider: {
@@ -353,7 +381,7 @@ const styles = StyleSheet.create({
   },
   // ── 改写建议块（左侧品牌紫色边条）──
   rewriteBlock: {
-    borderLeftWidth: 4,
+    borderLeftWidth: CARD.accentBorderWidth,
     borderLeftColor: colors.brand,
     backgroundColor: colors.brandSoft,
     borderRadius: radius.base,
@@ -437,8 +465,8 @@ const styles = StyleSheet.create({
     borderTopColor: colors.divider,
   },
   statusDot: {
-    width: 8,
-    height: 8,
+    width: CARD.statusDotSize,
+    height: CARD.statusDotSize,
     borderRadius: radius.full,
   },
   statusDotApplied: {

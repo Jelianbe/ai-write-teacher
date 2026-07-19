@@ -3,6 +3,10 @@ const { FileStore } = require('metro-cache');
 
 const config = getDefaultConfig(__dirname);
 
+// Critical: inlineRequires must be true for Fabric/New Architecture in RN 0.82+
+// Without this, JS bundle accesses nativeFabricUIManager before native init
+config.transformer.inlineRequires = true;
+
 const fs = require('fs');
 const path = require('path');
 

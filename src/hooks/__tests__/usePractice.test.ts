@@ -136,16 +136,21 @@ describe('usePractice', () => {
   });
 
   describe('handleJumpToChapter', () => {
-    test('跳转到章节详情页', () => {
+    test('跳转到章节编辑器', () => {
       const { result } = renderHook(() => usePractice(defaultParams));
 
       act(() => {
         result.current.handleJumpToChapter();
       });
 
-      expect(mockRouter.push).toHaveBeenCalledWith(
-        '/manuscript-detail?id=m1&chapterId=c1',
-      );
+      expect(mockRouter.push).toHaveBeenCalledWith({
+        pathname: '/chapter-editor',
+        params: {
+          chapterId: 'c1',
+          title: '第一章',
+          manuscriptId: 'm1',
+        },
+      });
     });
 
     test('非章节引用时不跳转', () => {
@@ -175,7 +180,7 @@ describe('usePractice', () => {
       expect(mockRouter.push).not.toHaveBeenCalled();
     });
 
-    test('无 manuscript_id 时不跳转', () => {
+    test('无 manuscript_id 时仍可跳转（仅传 chapterId 和 title）', () => {
       const { result } = renderHook(() =>
         usePractice({
           ...defaultParams,
@@ -187,7 +192,14 @@ describe('usePractice', () => {
         result.current.handleJumpToChapter();
       });
 
-      expect(mockRouter.push).not.toHaveBeenCalled();
+      expect(mockRouter.push).toHaveBeenCalledWith({
+        pathname: '/chapter-editor',
+        params: {
+          chapterId: 'c1',
+          title: '第一章',
+          manuscriptId: undefined,
+        },
+      });
     });
   });
 

@@ -15,12 +15,18 @@
     "test:watch": "jest --watch",
     "health": "npx tsx scripts/health-check/index.ts",
     "deps:audit": "npx tsx scripts/audit/component-deps.ts",
+    "code-audit": "npx tsx scripts/audit/code-audit.ts",
+    "code-audit:json": "npx tsx scripts/audit/code-audit.ts --json",
+    "test:promptfoo": "npx promptfoo eval",
+    "test:promptfoo:view": "npx promptfoo view",
     "test:ui": "cross-env NODE_OPTIONS=--experimental-vm-modules jest --testPathPattern='__tests__/chat-page' --verbose",
     "test:e2e:p1": "powershell -ExecutionPolicy Bypass -File scripts/e2e-p1-baseline.ps1",
     "test:e2e:p2": "powershell -ExecutionPolicy Bypass -File scripts/e2e-p2-practice.ps1",
     "test:e2e": "npm run test:e2e:p1 && npm run test:e2e:p2",
     "maestro:setup": "powershell -ExecutionPolicy Bypass -File scripts/install-maestro.ps1",
-    "maestro:test": "maestro test maestro/"
+    "maestro:test": "maestro test maestro/",
+    "test:promptfoo": "promptfoo eval -c promptfooconfig.yaml",
+    "test:promptfoo:view": "promptfoo view"
   },
   "dependencies": {
     "@expo/vector-icons": "^15.0.3",
@@ -47,7 +53,9 @@
   },
   "devDependencies": {
     "@babel/core": "^7.25.0",
+    "@react-native-community/cli": "^20.2.0",
     "@react-native/jest-preset": "^0.86.0",
+    "@react-native/metro-config": "^0.86.0",
     "@testing-library/jest-native": "^5.4.3",
     "@testing-library/react-native": "^12.9.0",
     "@types/jest": "^29.5.14",

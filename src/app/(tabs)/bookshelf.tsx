@@ -20,7 +20,53 @@ import type { ProgressSummary } from '@/services/progress-service';
 import { createManuscript } from '@/db/dao/basic-dao';
 import { EmptyState } from '@/components/shared/EmptyState';
 import { perf } from '@/services/performance';
+import { logWarn } from '@/services/error-logger';
 import { colors, spacing, radius, typography } from '@/config/theme';
+import { formatWordCount } from '@/config/shared-constants';
+
+/** 书架页文案 */
+const SHELF_TEXT = {
+  navbarTitle: '书架',
+  searchHint: '搜索功能即将上线',
+  emptyTitle: '还没有作品',
+  emptyDesc: '点击「新建」创建你的第一部作品，或导入已有文件开始写作之旅',
+  emptyCta: '新建作品',
+  uncategorized: '未分类',
+  alertTitle: '提示',
+  alertInputRequired: '请输入作品标题',
+  alertFailure: '失败',
+  alertCreateFailed: '创建失败',
+  modalTitle: '新建作品',
+  modalLabelTitle: '标题',
+  modalLabelDesc: '简介',
+  modalLabelGenre: '类型',
+  modalCancel: '取消',
+  modalCreate: '创建',
+  placeholderTitle: '输入作品标题',
+  placeholderDesc: '一句话介绍你的作品',
+  placeholderGenre: '如：奇幻、都市、言情',
+} as const;
+
+/** 书架页格式化辅助 */
+function formatChapterCount(n: number): string {
+  return `${n}章`;
+}
+function formatChapterDiagnosed(n: number): string {
+  return `${n}章已诊断`;
+}
+
+/** 作品卡片图标背景色轮换 */
+const BOOK_ICON_BG = {
+  purple: '#D2CCFF',
+  blue: '#CCE6FF',
+  green: '#E5EAFF',
+} as const;
+
+const BOOK_ICON_STYLES = [
+  { backgroundColor: BOOK_ICON_BG.purple },
+  { backgroundColor: BOOK_ICON_BG.blue },
+  { backgroundColor: BOOK_ICON_BG.green },
+] as const;
 
 export default function BookshelfPage() {
   const router = useRouter();
@@ -39,15 +85,16 @@ export default function BookshelfPage() {
   const [newGenre, setNewGenre] = useState('');
   const [loading, setLoading] = useState(true);
 
-  // 初次挂载加载
+  // 初次挂载加载（currentSessionId 从 store 实时读取，避免依赖变化导致重复加载）
   useEffect(() => {
     loadBookshelfData();
-  }, [currentSessionId]);
+  }, []);
 
   // 每次页面获得焦点时刷新（覆盖从 create-project / project-settings 返回等场景）
+  // skipFirst=true 避免挂载时与 useEffect 双重触发导致屏闪
   useFocusRefresh(() => {
     loadBookshelfData();
-  }, [currentSessionId, version]);
+  }, [version], true);
 
   const loadBookshelfData = useCallback(async () => {
     const perfMark = 'bookshelf:loadAll';
@@ -55,17 +102,20 @@ export default function BookshelfPage() {
     setLoading(true);
     try {
       await loadManuscripts();
-      if (currentSessionId) {
-        const summary = await getProgressSummary(currentSessionId);
+      const sessionId = useChatStore.getState().currentSessionId;
+      if (sessionId) {
+        const summary = await getProgressSummary(sessionId);
         setProgress(summary);
       }
     } catch (e) {
-      console.warn('书架数据加载失败', e);
+      logWarn('[bookshelf] 加载书架数据失败', {
+        context: { error: e instanceof Error ? e.message : 'unknown' },
+      });
     } finally {
       setLoading(false);
       perf.measure('bookshelf:loadAll', perfMark);
     }
-  }, [currentSessionId, loadManuscripts]);
+  }, [loadManuscripts]);
 
   const handleProgressPress = () => {
     if (!currentSessionId) return;
@@ -74,7 +124,7 @@ export default function BookshelfPage() {
 
   const handleCreateManuscript = async () => {
     if (!newTitle.trim()) {
-      Alert.alert('提示', '请输入作品标题');
+      Alert.alert(SHELF_TEXT.alertTitle, SHELF_TEXT.alertInputRequired);
       return;
     }
     try {
@@ -89,6 +139,7 @@ export default function BookshelfPage() {
         title: newTitle.trim(),
         description: newDescription.trim() || '',
         genre: newGenre.trim() || '',
+        language: '中文',
         status: 'active',
         sort_order: 0,
         created_at: Date.now() / 1000,
@@ -99,7 +150,7 @@ export default function BookshelfPage() {
       setNewDescription('');
       setNewGenre('');
     } catch (e) {
-      Alert.alert('失败', e instanceof Error ? e.message : '创建失败');
+      Alert.alert(SHELF_TEXT.alertFailure, e instanceof Error ? e.message : SHELF_TEXT.alertCreateFailed);
     }
   };
 
@@ -110,12 +161,6 @@ export default function BookshelfPage() {
     });
   };
 
-  // 图标颜色轮换
-  const BOOK_ICON_COLORS = [
-    styles.iconPurple,
-    styles.iconBlue,
-    styles.iconGreen,
-  ] as const;
 
   return (
     <ScrollView contentContainerStyle={styles.container}>
@@ -124,11 +169,11 @@ export default function BookshelfPage() {
         <TouchableOpacity
           style={styles.navbarBtn}
           activeOpacity={0.7}
-          onPress={() => Alert.alert('搜索', '搜索功能即将上线')}
+          onPress={() => Alert.alert(SHELF_TEXT.searchHint, SHELF_TEXT.searchHint)}
         >
           <Text style={styles.navbarSearchIcon}>🔍</Text>
         </TouchableOpacity>
-        <Text style={styles.navbarTitle}>书架</Text>
+        <Text style={styles.navbarTitle}>{SHELF_TEXT.navbarTitle}</Text>
         <TouchableOpacity
           style={styles.navbarAddBtn}
           onPress={() => router.push('/create-project')}
@@ -149,9 +194,9 @@ export default function BookshelfPage() {
       ) : manuscripts.length === 0 ? (
         <EmptyState
           icon="📚"
-          title="还没有作品"
-          description="点击「新建」创建你的第一部作品，或导入已有文件开始写作之旅"
-          ctaText="新建作品"
+          title={SHELF_TEXT.emptyTitle}
+          description={SHELF_TEXT.emptyDesc}
+          ctaText={SHELF_TEXT.emptyCta}
           onCtaPress={() => router.push('/create-project')}
         />
       ) : (
@@ -169,36 +214,33 @@ export default function BookshelfPage() {
               activeOpacity={0.7}
             >
               <View style={styles.cardHeader}>
-                <View style={[styles.cardIcon, BOOK_ICON_COLORS[i % BOOK_ICON_COLORS.length]]}>
+                <View style={[styles.cardIcon, BOOK_ICON_STYLES[i % BOOK_ICON_STYLES.length]]}>
                   <Text style={styles.cardIconText}>📖</Text>
                 </View>
                 <View style={styles.cardInfo}>
                   <Text style={styles.manuscriptTitle} numberOfLines={1}>{m.title}</Text>
-                  <Text style={styles.manuscriptDesc}>{m.genre || '未分类'}</Text>
+                  <Text style={styles.manuscriptDesc}>{m.genre || SHELF_TEXT.uncategorized}</Text>
                 </View>
               </View>
               <View style={styles.cardDivider} />
               <View style={styles.cardStats}>
-                <Text style={styles.cardStatsText}>{chapterCount}章</Text>
+                <Text style={styles.cardStatsText}>{formatChapterCount(chapterCount)}</Text>
                 <Text style={styles.cardStatsDot}>·</Text>
                 <Text style={styles.cardStatsText}>
-                  {totalWords >= 10000
-                    ? `${(totalWords / 10000).toFixed(1)}万字`
-                    : `${totalWords.toLocaleString()}字`}
+                  {formatWordCount(totalWords)}
                 </Text>
                 {diagnosedCount > 0 && (
                   <>
                     <Text style={styles.cardStatsDot}>·</Text>
                     <Text style={[styles.cardStatsText, styles.cardStatsHighlight]}>
-                      {diagnosedCount}章已诊断
+                      {formatChapterDiagnosed(diagnosedCount)}
                     </Text>
                   </>
                 )}
               </View>
             </TouchableOpacity>
           );
-        })}
-      )}
+        }))}
 
       <Modal
         visible={showCreateModal}
@@ -208,36 +250,36 @@ export default function BookshelfPage() {
       >
         <View style={styles.modalOverlay}>
           <View style={styles.modalContent}>
-            <Text style={styles.modalTitle}>新建作品</Text>
+            <Text style={styles.modalTitle}>{SHELF_TEXT.modalTitle}</Text>
 
-            <Text style={styles.inputLabel}>标题</Text>
+            <Text style={styles.inputLabel}>{SHELF_TEXT.modalLabelTitle}</Text>
             <TextInput
               style={styles.textInput}
               value={newTitle}
               onChangeText={setNewTitle}
-              placeholder="输入作品标题"
-              placeholderTextColor="#9ca3af"
+              placeholder={SHELF_TEXT.placeholderTitle}
+              placeholderTextColor={colors.textDisabled}
               autoFocus
             />
 
-            <Text style={styles.inputLabel}>简介</Text>
+            <Text style={styles.inputLabel}>{SHELF_TEXT.modalLabelDesc}</Text>
             <TextInput
               style={[styles.textInput, styles.textArea]}
               value={newDescription}
               onChangeText={setNewDescription}
-              placeholder="一句话介绍你的作品"
-              placeholderTextColor="#9ca3af"
+              placeholder={SHELF_TEXT.placeholderDesc}
+              placeholderTextColor={colors.textDisabled}
               multiline
               numberOfLines={3}
             />
 
-            <Text style={styles.inputLabel}>类型</Text>
+            <Text style={styles.inputLabel}>{SHELF_TEXT.modalLabelGenre}</Text>
             <TextInput
               style={styles.textInput}
               value={newGenre}
               onChangeText={setNewGenre}
-              placeholder="如：奇幻、都市、言情"
-              placeholderTextColor="#9ca3af"
+              placeholder={SHELF_TEXT.placeholderGenre}
+              placeholderTextColor={colors.textDisabled}
             />
 
             <View style={styles.modalButtons}>
@@ -245,13 +287,13 @@ export default function BookshelfPage() {
                 style={[styles.modalBtn, styles.modalBtnCancel]}
                 onPress={() => setShowCreateModal(false)}
               >
-                <Text style={styles.modalBtnCancelText}>取消</Text>
+                <Text style={styles.modalBtnCancelText}>{SHELF_TEXT.modalCancel}</Text>
               </TouchableOpacity>
               <TouchableOpacity
                 style={[styles.modalBtn, styles.modalBtnConfirm]}
                 onPress={handleCreateManuscript}
               >
-                <Text style={styles.modalBtnConfirmText}>创建</Text>
+                <Text style={styles.modalBtnConfirmText}>{SHELF_TEXT.modalCreate}</Text>
               </TouchableOpacity>
             </View>
           </View>
@@ -333,13 +375,13 @@ const styles = StyleSheet.create({
     flexShrink: 0,
   },
   iconPurple: {
-    backgroundColor: '#D2CCFF',
+    backgroundColor: BOOK_ICON_BG.purple,
   },
   iconBlue: {
-    backgroundColor: '#CCE6FF',
+    backgroundColor: BOOK_ICON_BG.blue,
   },
   iconGreen: {
-    backgroundColor: '#E5EAFF',
+    backgroundColor: BOOK_ICON_BG.green,
   },
   cardIconText: {
     fontSize: 16,
@@ -393,7 +435,7 @@ const styles = StyleSheet.create({
   // ── 新建弹窗 ──
   modalOverlay: {
     flex: 1,
-    backgroundColor: 'rgba(0, 0, 0, 0.5)',
+    backgroundColor: colors.overlayStrong,
     justifyContent: 'center',
     padding: spacing.lg2,
   },

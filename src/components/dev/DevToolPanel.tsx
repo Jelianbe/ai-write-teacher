@@ -40,7 +40,7 @@ export default function DevToolPanel() {
 
   const triggerPhaseUpgrade = async () => {
     if (!currentSessionId) return;
-    await insertPhaseUpgradeCard(currentSessionId, 'P0_ENGAGE', 'P1_WORLD');
+    await insertPhaseUpgradeCard(currentSessionId, { from: 'P0_ENGAGE', to: 'P1_WORLD' });
     router.push('/');
   };
 

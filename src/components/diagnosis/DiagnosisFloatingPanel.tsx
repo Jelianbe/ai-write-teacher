@@ -26,6 +26,27 @@ const SEVERITY_CONFIG = {
   L3: { label: '严重', color: colors.severity.L3, bg: colors.severityBg.L3 },
 };
 
+/** 诊断浮动面板文案常量 */
+const PANEL_TEXT = {
+  originalLabel: '原文',
+  suggestionLabel: '建议',
+  rewriteLabel: '改写建议',
+  applyRewrite: '应用改写',
+  ignore: '忽略',
+  close: '关闭',
+  activeOpacity: 0.7,
+} as const;
+
+/** 诊断浮动面板布局常量 */
+const PANEL_LAYOUT = {
+  handleWidth: 36,
+  handleHeight: 4,
+  handleBorderRadius: radius.xs,
+  severityDotSize: 6,
+  accentBorderWidth: 3,
+  textLineHeight: 22,
+} as const;
+
 export function DiagnosisFloatingPanel({
   visible,
   item,
@@ -62,27 +83,27 @@ export function DiagnosisFloatingPanel({
           {/* Original text */}
           {item.originalText ? (
             <View style={styles.textBlock}>
-              <Text style={styles.textBlockLabel}>原文</Text>
+              <Text style={styles.textBlockLabel}>{PANEL_TEXT.originalLabel}</Text>
               <Text style={styles.textBlockContent}>{item.originalText}</Text>
             </View>
           ) : null}
 
           {/* Suggestion */}
-          <Text style={styles.suggestionLabel}>建议</Text>
+          <Text style={styles.suggestionLabel}>{PANEL_TEXT.suggestionLabel}</Text>
           <Text style={styles.suggestion}>{item.suggestion}</Text>
 
           {/* Rewritten text */}
           {item.rewrittenText ? (
             <View style={styles.rewriteBlock}>
-              <Text style={styles.textBlockLabel}>改写建议</Text>
+              <Text style={styles.textBlockLabel}>{PANEL_TEXT.rewriteLabel}</Text>
               <Text style={styles.rewriteContent}>{item.rewrittenText}</Text>
               {onApplyRewrite ? (
                 <TouchableOpacity
                   style={styles.applyBtn}
                   onPress={() => onApplyRewrite(item)}
-                  activeOpacity={0.7}
+                  activeOpacity={PANEL_TEXT.activeOpacity}
                 >
-                  <Text style={styles.applyBtnText}>应用改写</Text>
+                  <Text style={styles.applyBtnText}>{PANEL_TEXT.applyRewrite}</Text>
                 </TouchableOpacity>
               ) : null}
             </View>
@@ -94,13 +115,13 @@ export function DiagnosisFloatingPanel({
               <TouchableOpacity
                 style={styles.ignoreBtn}
                 onPress={() => onIgnore(item)}
-                activeOpacity={0.7}
+                activeOpacity={PANEL_TEXT.activeOpacity}
               >
-                <Text style={styles.ignoreBtnText}>忽略</Text>
+                <Text style={styles.ignoreBtnText}>{PANEL_TEXT.ignore}</Text>
               </TouchableOpacity>
             ) : null}
-            <TouchableOpacity style={styles.closeBtn} onPress={onClose} activeOpacity={0.7}>
-              <Text style={styles.closeBtnText}>关闭</Text>
+            <TouchableOpacity style={styles.closeBtn} onPress={onClose} activeOpacity={PANEL_TEXT.activeOpacity}>
+              <Text style={styles.closeBtnText}>{PANEL_TEXT.close}</Text>
             </TouchableOpacity>
           </View>
         </View>
@@ -116,7 +137,7 @@ const styles = StyleSheet.create({
   },
   backdrop: {
     flex: 1,
-    backgroundColor: 'rgba(0,0,0,0.32)',
+    backgroundColor: colors.overlayLight,
   },
   panel: {
     backgroundColor: colors.bgApp,
@@ -127,9 +148,9 @@ const styles = StyleSheet.create({
     maxHeight: '65%',
   },
   handle: {
-    width: 36,
-    height: 4,
-    borderRadius: 2,
+    width: PANEL_LAYOUT.handleWidth,
+    height: PANEL_LAYOUT.handleHeight,
+    borderRadius: PANEL_LAYOUT.handleBorderRadius,
     backgroundColor: colors.bgMuted,
     alignSelf: 'center',
     marginBottom: spacing.lg,
@@ -149,9 +170,9 @@ const styles = StyleSheet.create({
     borderRadius: radius.md,
   },
   severityDot: {
-    width: 6,
-    height: 6,
-    borderRadius: 3,
+    width: PANEL_LAYOUT.severityDotSize,
+    height: PANEL_LAYOUT.severityDotSize,
+    borderRadius: PANEL_LAYOUT.severityDotSize / 2,
   },
   severityText: {
     fontSize: typography.sm.fontSize,
@@ -170,7 +191,7 @@ const styles = StyleSheet.create({
   summary: {
     fontSize: typography.base.fontSize,
     color: colors.textSecondary,
-    lineHeight: 22,
+    lineHeight: PANEL_LAYOUT.textLineHeight,
     marginBottom: spacing.lg,
   },
   textBlock: {
@@ -178,7 +199,7 @@ const styles = StyleSheet.create({
     borderRadius: radius.base,
     padding: spacing.base,
     marginBottom: spacing.lg,
-    borderLeftWidth: 3,
+    borderLeftWidth: PANEL_LAYOUT.accentBorderWidth,
     borderLeftColor: colors.divider,
   },
   textBlockLabel: {
@@ -190,7 +211,7 @@ const styles = StyleSheet.create({
   textBlockContent: {
     fontSize: typography.base.fontSize,
     color: colors.textSecondary,
-    lineHeight: 22,
+    lineHeight: PANEL_LAYOUT.textLineHeight,
     fontStyle: 'italic',
   },
   suggestionLabel: {
@@ -202,7 +223,7 @@ const styles = StyleSheet.create({
   suggestion: {
     fontSize: typography.base.fontSize,
     color: colors.textPrimary,
-    lineHeight: 22,
+    lineHeight: PANEL_LAYOUT.textLineHeight,
     marginBottom: spacing.lg,
   },
   rewriteBlock: {
@@ -214,7 +235,7 @@ const styles = StyleSheet.create({
   rewriteContent: {
     fontSize: typography.base.fontSize,
     color: colors.textBrand,
-    lineHeight: 22,
+    lineHeight: PANEL_LAYOUT.textLineHeight,
     marginBottom: spacing.md,
   },
   applyBtn: {

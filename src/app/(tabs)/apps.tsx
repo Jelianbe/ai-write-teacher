@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import {
   View,
   Text,
@@ -11,10 +11,21 @@ import { useRouter } from 'expo-router';
 import { GrowthOverviewCard } from '@/components/profile/GrowthOverviewCard';
 import { useChatStore } from '@/store/chat-store';
 import DbTestPanel from '@/components/dev/DbTestPanel';
-import ApiConfigPanel from '@/components/dev/ApiConfigPanel';
 import DevToolPanel from '@/components/dev/DevToolPanel';
-import DiagnosisPickerModal from '@/components/dev/DiagnosisPickerModal';
-import { colors, spacing, radius, typography, shadows } from '@/config/theme';
+import DiagnosisPickerModal from '@/components/diagnosis/DiagnosisPickerModal';
+import { getDb } from '@/db';
+import { listManuscripts, listChapters } from '@/db/dao/basic-dao';
+import { colors, spacing, radius, typography } from '@/config/theme';
+import { formatWordCount } from '@/config/shared-constants';
+
+/** 工具箱图标背景色 */
+const TOOL_ICON_BG = {
+  diagnosis: '#D2CCFF',
+  continue: '#CCE6FF',
+  outline: '#E5EAFF',
+  settings: '#F0F0F0',
+  locked: '#E5E5E5',
+} as const;
 
 interface ToolItem {
   id: string;
@@ -26,13 +37,33 @@ interface ToolItem {
 }
 
 const AVAILABLE_TOOLS: ToolItem[] = [
-  { id: 'diagnosis', name: '写作诊断', icon: '🔍', iconBg: '#D2CCFF' },
-  { id: 'continue', name: '智能续写', icon: '✨', iconBg: '#CCE6FF' },
-  { id: 'outline', name: '大纲规划', icon: '📋', iconBg: '#E5EAFF' },
-  { id: 'training', name: '训练营', icon: '🎓', iconBg: '#E5E5E5', locked: true, lockLabel: 'P1' },
-  { id: 'map', name: '能力图谱', icon: '📊', iconBg: '#E5E5E5', locked: true, lockLabel: 'P1' },
-  { id: 'review', name: '复盘', icon: '🔄', iconBg: '#E5E5E5', locked: true, lockLabel: 'P1' },
+  { id: 'diagnosis', name: '写作诊断', icon: '🔍', iconBg: TOOL_ICON_BG.diagnosis },
+  { id: 'continue',   name: '智能续写', icon: '✨', iconBg: TOOL_ICON_BG.locked,   locked: true, lockLabel: '开发中' },
+  { id: 'outline',    name: '大纲规划', icon: '📋', iconBg: TOOL_ICON_BG.locked,   locked: true, lockLabel: '开发中' },
+  { id: 'settings',   name: '设置',     icon: '⚙️', iconBg: TOOL_ICON_BG.settings },
+  { id: 'training',   name: '训练营',   icon: '🎓', iconBg: TOOL_ICON_BG.locked,   locked: true, lockLabel: 'P1' },
+  { id: 'map',        name: '能力图谱', icon: '📊', iconBg: TOOL_ICON_BG.outline },
+  { id: 'review',     name: '复盘',     icon: '🔄', iconBg: TOOL_ICON_BG.locked,   locked: true, lockLabel: 'P1' },
 ];
+
+/** 应用页文案 */
+const APPS_TEXT = {
+  title: '应用',
+  subtitle: '写作辅助工具箱',
+  sectionTitle: '工具箱',
+  alertLocked: '功能锁定',
+  alertTip: '提示',
+  alertComingSoon: '即将上线',
+  devOpen: '▼ 开发者工具',
+  devClosed: '▶ 开发者工具',
+} as const;
+
+function getAlertLockMessage(tool: ToolItem): string {
+  if (tool.lockLabel === '开发中') {
+    return `「${tool.name}」功能开发中，敬请期待`;
+  }
+  return `「${tool.name}」需要 ${tool.lockLabel} 等级解锁`;
+}
 
 export default function AppsPage() {
   const router = useRouter();
@@ -40,27 +71,66 @@ export default function AppsPage() {
   const [showDevPanel, setShowDevPanel] = useState(false);
   const [showDiagnosisPicker, setShowDiagnosisPicker] = useState(false);
 
-  const handleOpenDiagnosisPicker = () => {
-    setShowDiagnosisPicker(true);
-  };
-
   const handleToolPress = (tool: ToolItem) => {
     if (tool.locked) {
-      Alert.alert('功能锁定', `「${tool.name}」需要 ${tool.lockLabel} 等级解锁`);
+      Alert.alert(APPS_TEXT.alertLocked, getAlertLockMessage(tool));
       return;
     }
     if (tool.id === 'diagnosis') {
       setShowDiagnosisPicker(true);
+    } else if (tool.id === 'settings') {
+      router.push('/settings');
+    } else if (tool.id === 'map') {
+      router.push('/growth');
     } else {
-      Alert.alert('提示', `${tool.name} 即将上线`);
+      Alert.alert(APPS_TEXT.alertTip, `${tool.name} ${APPS_TEXT.alertComingSoon}`);
     }
   };
 
-  const growthStats = {
-    totalWords: '12.8万',
-    diagnosisCount: 23,
-    resolvedCount: 14,
-  };
+  const [growthStats, setGrowthStats] = useState({
+    totalWords: '加载中…',
+    diagnosisCount: 0,
+    resolvedCount: 0,
+  });
+
+  useEffect(() => {
+    let cancelled = false;
+    async function load() {
+      try {
+        // 1. 跨作品聚合总字数
+        const manuscripts = await listManuscripts();
+        let totalWords = 0;
+        for (const ms of manuscripts) {
+          const chapters = await listChapters(ms.id);
+          totalWords += chapters.reduce((sum, ch) => sum + (ch.word_count || 0), 0);
+        }
+
+        // 2. 跨会话聚合诊断次数 & 已解决问题数
+        const db = await getDb();
+        const diagRow = await db.getFirstAsync<{ count: number }>(
+          `SELECT COUNT(*) AS count FROM diagnosis_results`,
+        );
+        const resolvedRow = await db.getFirstAsync<{ count: number }>(
+          `SELECT COUNT(*) AS count FROM active_problem WHERE status = 'resolved'`,
+        );
+
+        if (!cancelled) {
+          setGrowthStats({
+            totalWords: formatWordCount(totalWords),
+            diagnosisCount: diagRow?.count ?? 0,
+            resolvedCount: resolvedRow?.count ?? 0,
+          });
+        }
+      } catch (err) {
+        if (!cancelled) {
+          console.error('[GrowthStats] load failed:', err);
+          setGrowthStats({ totalWords: '0字', diagnosisCount: 0, resolvedCount: 0 });
+        }
+      }
+    }
+    load();
+    return () => { cancelled = true; };
+  }, []);
 
   return (
     <ScrollView contentContainerStyle={styles.container} keyboardShouldPersistTaps="handled">
@@ -68,13 +138,13 @@ export default function AppsPage() {
       <GrowthOverviewCard stats={growthStats} sessionId={currentSessionId ?? undefined} />
 
       <View style={styles.header}>
-        <Text style={styles.title}>应用</Text>
-        <Text style={styles.subtitle}>写作辅助工具箱</Text>
+        <Text style={styles.title}>{APPS_TEXT.title}</Text>
+        <Text style={styles.subtitle}>{APPS_TEXT.subtitle}</Text>
       </View>
 
       {/* 工具箱网格 */}
       <View style={styles.toolboxSection}>
-        <Text style={styles.sectionTitle}>工具箱</Text>
+        <Text style={styles.sectionTitle}>{APPS_TEXT.sectionTitle}</Text>
         <View style={styles.toolGrid}>
           {AVAILABLE_TOOLS.map((tool) => (
             <TouchableOpacity
@@ -99,22 +169,25 @@ export default function AppsPage() {
         </View>
       </View>
 
-      {/* 开发者区域（可折叠） */}
-      <TouchableOpacity
-        style={styles.devToggle}
-        onPress={() => setShowDevPanel(!showDevPanel)}
-      >
-        <Text style={styles.devToggleText}>
-          {showDevPanel ? '▼ 开发者工具' : '▶ 开发者工具'}
-        </Text>
-      </TouchableOpacity>
+      {/* 开发者工具（仅开发环境可见） */}
+      {__DEV__ && (
+        <>
+          <TouchableOpacity
+            style={styles.devToggle}
+            onPress={() => setShowDevPanel(!showDevPanel)}
+          >
+            <Text style={styles.devToggleText}>
+              {showDevPanel ? APPS_TEXT.devOpen : APPS_TEXT.devClosed}
+            </Text>
+          </TouchableOpacity>
 
-      {showDevPanel && (
-        <View style={styles.devPanel}>
-          <DbTestPanel />
-          <ApiConfigPanel />
-          <DevToolPanel />
-        </View>
+          {showDevPanel && (
+            <View style={styles.devPanel}>
+              <DbTestPanel />
+              <DevToolPanel />
+            </View>
+          )}
+        </>
       )}
 
       {/* 写作诊断选择弹窗 */}

@@ -21,9 +21,9 @@ describe('message-card-service', () => {
   describe('insertPhaseUpgradeCard', () => {
     test('正确序列化并调用 addMessage', async () => {
       (addMessage as jest.Mock).mockResolvedValueOnce('msg-id-1');
-      const id = await insertPhaseUpgradeCard('s1', 'P0_ENGAGE', 'P1_WORLD');
+      const id = await insertPhaseUpgradeCard('s1', { from: 'P0_ENGAGE', to: 'P1_WORLD' });
       expect(addMessage).toHaveBeenCalledWith(
-        's1', 'assistant', JSON.stringify({ from: 'P0_ENGAGE', to: 'P1_WORLD' }), 'phase_upgrade',
+        's1', 'system', JSON.stringify({ from: 'P0_ENGAGE', to: 'P1_WORLD' }), 'phase_upgrade',
       );
       expect(id).toBe('msg-id-1');
     });
@@ -31,7 +31,7 @@ describe('message-card-service', () => {
     test('addMessage 失败时 rethrow', async () => {
       const spy = jest.spyOn(console, 'error').mockImplementation(() => {});
       (addMessage as jest.Mock).mockRejectedValueOnce(new Error('db error'));
-      await expect(insertPhaseUpgradeCard('s1', 'P1_WORLD', 'P2_PRACTICE_LOOP'))
+      await expect(insertPhaseUpgradeCard('s1', { from: 'P1_WORLD', to: 'P2_PRACTICE_LOOP' }))
         .rejects.toThrow('db error');
       spy.mockRestore();
     });

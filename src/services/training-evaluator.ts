@@ -16,6 +16,7 @@
 
 import type { Severity, DiagnosisRow } from '../types/db';
 import type { TeachingState } from '../types/profile';
+import { TRAINING_THRESHOLDS } from '@/config/shared-constants';
 
 // ─── 类型 ────────────────────────────────────────────────────
 
@@ -113,7 +114,7 @@ export function selectSyndrome(candidates: SyndromeCandidate[]): {
   // 过滤不可选
   const eligible = candidates.filter(c => {
     if (c.isRejected) return false;
-    if (c.hoursSinceLastTraining < 24) return false; // 24h内已训练
+    if (c.hoursSinceLastTraining < TRAINING_THRESHOLDS.COOLDOWN_HOURS) return false; // 24h内已训练
     return true;
   });
 
@@ -132,7 +133,7 @@ export function selectSyndrome(candidates: SyndromeCandidate[]): {
   if (newDiag) return { selected: newDiag.syndromeId, reason: '本轮新诊断' };
 
   // 优先级 4: 训练 ≥3 次但从未达标
-  const stuck = eligible.find(c => c.trainingCount >= 3 && c.neverPassed);
+  const stuck = eligible.find(c => c.trainingCount >= TRAINING_THRESHOLDS.STUCK_TRAINING_COUNT && c.neverPassed);
   if (stuck) return { selected: stuck.syndromeId, reason: '多次训练未达标' };
 
   // 优先级 5: 距上次训练最久
@@ -180,14 +181,14 @@ export function selectDifficulty(input: DifficultyInput): DifficultyResult {
 
   // 达标 → 尝试升级
   if (lastResult === 'passed') {
-    if (consecutivePasses >= 3 && current < 3) {
+    if (consecutivePasses >= TRAINING_THRESHOLDS.FORCE_UPGRADE_CONSECUTIVE_PASSES && current < TRAINING_THRESHOLDS.MAX_DIFFICULTY_LEVEL) {
       // 强制升级
       const next = (current + 1) as TrainingDifficulty;
       return { difficulty: next, shouldSwitchMethod: false, reason: `连续${consecutivePasses}次达标，强制升级到Lv.${next}` };
     }
-    if (consecutivePasses >= 2) {
+    if (consecutivePasses >= TRAINING_THRESHOLDS.TRY_UPGRADE_CONSECUTIVE_PASSES) {
       // 可以尝试升级
-      const next = Math.min(current + 1, 3) as TrainingDifficulty;
+      const next = Math.min(current + 1, TRAINING_THRESHOLDS.MAX_DIFFICULTY_LEVEL) as TrainingDifficulty;
       return { difficulty: next, shouldSwitchMethod: false, reason: `连续达标，尝试升级到Lv.${next}` };
     }
     // 单次达标 → 维持
@@ -233,8 +234,8 @@ export function classifyPassRate(input: PassRateInput): TrendJudgment {
   if (input.totalCount === 0) return 'insufficient_data';
 
   const rate = input.passCount / input.totalCount;
-  if (rate >= 0.8) return 'improving';   // ≥4/5
-  if (rate >= 0.4) return 'stable';      // 2-3/5
+  if (rate >= TRAINING_THRESHOLDS.PASS_RATE_IMPROVING) return 'improving';   // ≥4/5
+  if (rate >= TRAINING_THRESHOLDS.PASS_RATE_STABLE) return 'stable';      // 2-3/5
   return 'worsening';                     // ≤1/5
 }
 

@@ -46,9 +46,14 @@ export function usePractice({
 
   const handleJumpToChapter = useCallback(() => {
     if (!primaryRef || primaryRef.ref_type !== 'chapter') return;
-    if (primaryRef.manuscript_id) {
-      router.push(`/manuscript-detail?id=${primaryRef.manuscript_id}&chapterId=${primaryRef.ref_id}`);
-    }
+    router.push({
+      pathname: '/chapter-editor',
+      params: {
+        chapterId: primaryRef.ref_id,
+        title: primaryRef.title,
+        manuscriptId: primaryRef.manuscript_id ?? undefined,
+      },
+    });
   }, [primaryRef, router]);
 
   const handleNextSubphase = useCallback(() => {

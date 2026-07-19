@@ -2,6 +2,25 @@ import { View, Text, TouchableOpacity, StyleSheet } from 'react-native';
 import { useRouter } from 'expo-router';
 import { colors, spacing, radius, typography } from '@/config/theme';
 
+/** 卡片默认文案（未通过 props 传入时使用） */
+export const GROWTH_DEFAULTS = {
+  studentName: '月笙',
+  studentStatus: '写作提升中',
+  /** 半透明白色透明度（用于品牌色卡片内的次级文字） */
+  textOpacity: 0.7,
+  textEmphasisOpacity: 0.85,
+  dividerOpacity: 0.2,
+  arrowOpacity: 0.6,
+} as const;
+
+/** 成长卡片统计标签 */
+const GROWTH_LABELS = {
+  totalWords: '累计创作',
+  diagnosisCount: '诊断次数',
+  resolvedCount: '已解决问题',
+  detailLink: '诊断历史 / 成长详情',
+} as const;
+
 interface GrowthStats {
   totalWords: string;
   diagnosisCount: number;
@@ -18,8 +37,8 @@ interface GrowthOverviewCardProps {
 export function GrowthOverviewCard({
   stats,
   sessionId,
-  studentName = '月笙',
-  studentStatus = '写作提升中',
+  studentName = GROWTH_DEFAULTS.studentName,
+  studentStatus = GROWTH_DEFAULTS.studentStatus,
 }: GrowthOverviewCardProps) {
   const router = useRouter();
 
@@ -49,17 +68,17 @@ export function GrowthOverviewCard({
       <View style={styles.statsRow}>
         <View style={styles.statItem}>
           <Text style={styles.statValue}>{stats.totalWords}</Text>
-          <Text style={styles.statLabel}>累计创作</Text>
+          <Text style={styles.statLabel}>{GROWTH_LABELS.totalWords}</Text>
         </View>
         <View style={styles.statItem}>
           <Text style={styles.statValue}>{stats.diagnosisCount}</Text>
-          <Text style={styles.statLabel}>诊断次数</Text>
+          <Text style={styles.statLabel}>{GROWTH_LABELS.diagnosisCount}</Text>
         </View>
         <View style={styles.statItem}>
           <Text style={[styles.statValue, { color: colors.success }]}>
             {stats.resolvedCount}
           </Text>
-          <Text style={styles.statLabel}>已解决问题</Text>
+          <Text style={styles.statLabel}>{GROWTH_LABELS.resolvedCount}</Text>
         </View>
       </View>
 
@@ -70,7 +89,7 @@ export function GrowthOverviewCard({
           style={styles.detailLink}
           onPress={handleViewDetail}
         >
-          <Text style={styles.detailText}>诊断历史 / 成长详情</Text>
+          <Text style={styles.detailText}>{GROWTH_LABELS.detailLink}</Text>
           <Text style={styles.detailArrow}>›</Text>
         </TouchableOpacity>
       </View>
@@ -114,7 +133,7 @@ const styles = StyleSheet.create({
   },
   profileStatus: {
     fontSize: typography.md.fontSize,
-    color: 'rgba(255, 255, 255, 0.7)',
+    color: `rgba(255,255,255,${GROWTH_DEFAULTS.textOpacity})`,
     marginTop: spacing.xs,
   },
   statsRow: {
@@ -133,14 +152,14 @@ const styles = StyleSheet.create({
   },
   statLabel: {
     fontSize: typography.sm.fontSize,
-    color: 'rgba(255, 255, 255, 0.7)',
+    color: `rgba(255,255,255,${GROWTH_DEFAULTS.textOpacity})`,
   },
   bottomRow: {
     marginTop: spacing.base,
   },
   divider: {
     height: 1,
-    backgroundColor: 'rgba(255, 255, 255, 0.2)',
+    backgroundColor: `rgba(255,255,255,${GROWTH_DEFAULTS.dividerOpacity})`,
     marginBottom: spacing.base,
   },
   detailLink: {
@@ -150,11 +169,11 @@ const styles = StyleSheet.create({
   },
   detailText: {
     fontSize: typography.base.fontSize,
-    color: 'rgba(255, 255, 255, 0.85)',
+    color: `rgba(255,255,255,${GROWTH_DEFAULTS.textEmphasisOpacity})`,
     fontWeight: '500',
   },
   detailArrow: {
-    fontSize: 20,
-    color: 'rgba(255, 255, 255, 0.6)',
+    fontSize: typography.xxl.fontSize,
+    color: `rgba(255,255,255,${GROWTH_DEFAULTS.arrowOpacity})`,
   },
 });

@@ -6,7 +6,7 @@ import {
   StyleSheet,
   Animated,
 } from 'react-native';
-import { colors } from '@/config/theme';
+import { colors, spacing, radius, typography } from '@/config/theme';
 import type { EvaluationData } from '@/types/display';
 import { getTrendIcon, getTrendLabel } from '@/utils/evaluation-helpers';
 
@@ -14,6 +14,15 @@ interface EvaluationReportPanelProps {
   evaluation: EvaluationData;
   onDismiss?: () => void;
 }
+
+/** 评估面板布局常量 */
+const PANEL = {
+  headerPaddingHorizontal: 14,
+  headerPaddingVertical: 12,
+  animationDuration: 280,
+  statFontSize: 20,
+  statDividerHeight: 30,
+} as const;
 
 export function EvaluationReportPanel({
   evaluation,
@@ -25,7 +34,7 @@ export function EvaluationReportPanel({
   useEffect(() => {
     Animated.timing(expandAnim, {
       toValue: expanded ? 1 : 0,
-      duration: 280,
+      duration: PANEL.animationDuration,
       useNativeDriver: true,
     }).start();
   }, [expanded, expandAnim]);
@@ -150,104 +159,104 @@ export function EvaluationReportPanel({
 
 const styles = StyleSheet.create({
   card: {
-    backgroundColor: '#ffffff',
-    borderRadius: 12,
+    backgroundColor: colors.bgApp,
+    borderRadius: radius.lg,
     borderWidth: 1,
-    borderColor: '#e5e7eb',
-    marginTop: 8,
-    marginBottom: 4,
+    borderColor: colors.borderSolid,
+    marginTop: spacing.md,
+    marginBottom: spacing.sm,
     overflow: 'hidden',
   },
   header: {
     flexDirection: 'row',
     alignItems: 'center',
     justifyContent: 'space-between',
-    paddingHorizontal: 14,
-    paddingVertical: 12,
+    paddingHorizontal: PANEL.headerPaddingHorizontal,
+    paddingVertical: PANEL.headerPaddingVertical,
   },
   headerLeft: {
     flexDirection: 'row',
     alignItems: 'center',
-    gap: 8,
+    gap: spacing.md,
   },
   headerIcon: {
-    fontSize: 18,
+    fontSize: typography.xl.fontSize,
   },
   trendBadge: {
-    backgroundColor: '#f3f4f6',
-    paddingHorizontal: 8,
-    paddingVertical: 4,
-    borderRadius: 6,
+    backgroundColor: colors.bgTint,
+    paddingHorizontal: spacing.md,
+    paddingVertical: spacing.sm,
+    borderRadius: radius.md,
   },
   trendLabel: {
-    fontSize: 13,
+    fontSize: typography.headingXs.fontSize,
     fontWeight: '600',
   },
   headerRight: {
     flexDirection: 'row',
     alignItems: 'center',
-    gap: 6,
+    gap: spacing.sm2,
   },
   headerMeta: {
-    fontSize: 12,
-    color: '#6b7280',
+    fontSize: typography.md.fontSize,
+    color: colors.textTertiary,
     fontWeight: '500',
   },
   expandIcon: {
-    fontSize: 12,
-    color: '#9ca3af',
+    fontSize: typography.md.fontSize,
+    color: colors.textDisabled,
   },
   details: {
     borderTopWidth: 1,
-    borderTopColor: '#f0f0f0',
-    paddingHorizontal: 14,
-    paddingVertical: 12,
+    borderTopColor: colors.bgSubtle,
+    paddingHorizontal: PANEL.headerPaddingHorizontal,
+    paddingVertical: PANEL.headerPaddingVertical,
   },
   statsRow: {
     flexDirection: 'row',
     alignItems: 'center',
-    marginBottom: 12,
+    marginBottom: spacing.base,
   },
   statItem: {
     flex: 1,
     alignItems: 'center',
   },
   statValue: {
-    fontSize: 20,
+    fontSize: PANEL.statFontSize,
     fontWeight: '700',
-    color: '#1f2937',
+    color: colors.textPrimary,
   },
   statLabel: {
-    fontSize: 11,
-    color: '#6b7280',
-    marginTop: 2,
+    fontSize: typography.sm.fontSize,
+    color: colors.textTertiary,
+    marginTop: spacing.xs,
   },
   statDivider: {
     width: 1,
-    height: 30,
-    backgroundColor: '#e5e7eb',
+    height: PANEL.statDividerHeight,
+    backgroundColor: colors.borderSolid,
   },
   summaryText: {
-    fontSize: 13,
-    color: '#4b5563',
-    lineHeight: 19,
-    marginBottom: 12,
+    fontSize: typography.headingXs.fontSize,
+    color: colors.textSecondary,
+    lineHeight: typography.headingXs.lineHeight,
+    marginBottom: spacing.base,
   },
   detailsSection: {
-    marginTop: 8,
-    gap: 8,
+    marginTop: spacing.md,
+    gap: spacing.md,
   },
   detailsTitle: {
-    fontSize: 12,
+    fontSize: typography.md.fontSize,
     fontWeight: '600',
-    color: '#4b5563',
-    marginBottom: 4,
+    color: colors.textSecondary,
+    marginBottom: spacing.sm,
   },
   syndromeItem: {
-    backgroundColor: '#f9fafb',
-    padding: 10,
-    borderRadius: 8,
-    gap: 4,
+    backgroundColor: colors.bgSoftest,
+    padding: spacing.md2,
+    borderRadius: radius.base,
+    gap: spacing.sm,
   },
   syndromeHeader: {
     flexDirection: 'row',
@@ -255,29 +264,29 @@ const styles = StyleSheet.create({
     alignItems: 'center',
   },
   syndromeName: {
-    fontSize: 13,
+    fontSize: typography.headingXs.fontSize,
     fontWeight: '600',
-    color: '#1f2937',
+    color: colors.textPrimary,
   },
   syndromeTrend: {
-    fontSize: 12,
+    fontSize: typography.md.fontSize,
     fontWeight: '600',
   },
   syndromeMeta: {
-    fontSize: 11,
-    color: '#6b7280',
+    fontSize: typography.sm.fontSize,
+    color: colors.textTertiary,
   },
   footer: {
-    marginTop: 12,
+    marginTop: spacing.base,
     alignItems: 'center',
   },
   dismissButton: {
-    paddingHorizontal: 16,
-    paddingVertical: 8,
+    paddingHorizontal: spacing.lg,
+    paddingVertical: spacing.md,
   },
   dismissText: {
-    fontSize: 13,
-    color: '#6b7280',
+    fontSize: typography.headingXs.fontSize,
+    color: colors.textTertiary,
     fontWeight: '500',
   },
 });

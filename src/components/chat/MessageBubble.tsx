@@ -1,9 +1,11 @@
+import { memo } from 'react';
 import { Text, TouchableOpacity, StyleSheet, Animated, View } from 'react-native';
 import { DiagnosisCard } from '../diagnosis/DiagnosisCard';
 import { PracticeTaskCard } from '../diagnosis/PracticeTaskCard';
 import { EvaluationReportPanel } from '../profile/EvaluationReportPanel';
 import { PhaseUpgradeCard, PartialAgreementCard, PhaseSummaryCard, DiagnosisFailedCard } from './message-cards';
 import { colors, radius, spacing, typography } from '@/config/theme';
+import { parseJson } from '@/db/index';
 import type { Message, DiagnosisResult, Syndrome, TeachingSubphase, ReferencedItem, MessageType, TeachingPhase, Severity } from '@/types/db';
 import type { PracticeTask } from '@/store/practice-store';
 import type { TeachingState } from '@/types/profile';
@@ -37,6 +39,7 @@ interface MessageBubbleProps {
   evaluationReports: Record<string, EvaluationData>;
   onDismissEvaluationReport: (messageId: string) => void;
   onRetryLastMessage: () => void;
+  onSaveToFile?: (message: Message) => void;
 }
 
 /** 格式化消息时间戳为 HH:mm */
@@ -48,7 +51,7 @@ function formatMessageTime(timestamp: number): string {
   return `${hours}:${minutes}`;
 }
 
-export function MessageBubble({
+export const MessageBubble = memo(function MessageBubble({
   message,
   index,
   totalCount,
@@ -76,19 +79,14 @@ export function MessageBubble({
   evaluationReports,
   onDismissEvaluationReport,
   onRetryLastMessage,
+  onSaveToFile,
 }: MessageBubbleProps) {
   const isLastAssistant = message.role === 'assistant' && index === totalCount - 1;
   const showDiagnosis = isLastAssistant && latestDiagnosis && latestDiagnosis.syndromes.length > 0;
 
-  // 解析消息卡片 JSON 内容
-  // eslint-disable-next-line @typescript-eslint/no-unnecessary-type-constraint
-  const parseCardPayload = <T extends unknown>(contentType: MessageType): T | null => {
+  const parseCardPayload = <T,>(contentType: MessageType): T | null => {
     if (message.message_type !== contentType) return null;
-    try {
-      return JSON.parse(message.content) as T;
-    } catch {
-      return null;
-    }
+    return parseJson<T | null>(message.content, null);
   };
 
   return (
@@ -175,6 +173,58 @@ export function MessageBubble({
         );
       })()}
 
+      {/* AUDIT-REF-5: 诊断结果卡片 — 确定性触发，不依赖 AI 标记 */}
+      {message.message_type === 'diagnosis_result' && (() => {
+        const payload = parseCardPayload<{
+          syndromeCount: number;
+          syndromes: Array<{ syndrome_id: string; name: string; severity: Severity; evidence_count: number }>;
+          suggestedActions: string[];
+          confidence: number;
+        }>('diagnosis_result');
+        if (!payload) return null;
+        return (
+          <DiagnosisCard
+            syndromes={payload.syndromes.map(s => ({
+              syndrome_id: s.syndrome_id,
+              name: s.name,
+              severity: s.severity,
+              evidence: [],
+              explanation: '',
+            }))}
+            suggestedActions={payload.suggestedActions}
+            confidence={payload.confidence}
+            showStartPractice={isP2Phase && currentSubphase === 'DIAGNOSIS'}
+            onStartPractice={onStartPractice}
+            showJumpButton={primaryRef?.ref_type === 'chapter'}
+            onJumpToChapter={onJumpToChapter}
+            confirmationStatus={diagnosisConfirmationStatus}
+            onConfirmDiagnosis={onConfirmDiagnosis}
+            onDisputeDiagnosis={onDisputeDiagnosis}
+            syndromeTeachingStates={syndromeTeachingStates}
+          />
+        );
+      })()}
+
+      {/* AUDIT-REF-5: 引用变更卡片 */}
+      {message.message_type === 'reference_change' && (() => {
+        const payload = parseCardPayload<{ action: string; refType: string; refTitle: string }>('reference_change');
+        if (!payload) return null;
+        const actionLabel = payload.action === 'set_primary' ? '已切换主引用'
+          : payload.action === 'add' ? '已添加引用'
+          : '已移除引用';
+        return (
+          <View style={styles.referenceChangeCard}>
+            <Text style={styles.referenceChangeIcon}>
+              {payload.action === 'set_primary' ? '📌' : payload.action === 'add' ? '➕' : '➖'}
+            </Text>
+            <View style={styles.referenceChangeInfo}>
+              <Text style={styles.referenceChangeLabel}>{actionLabel}</Text>
+              <Text style={styles.referenceChangeTitle}>{payload.refTitle}</Text>
+            </View>
+          </View>
+        );
+      })()}
+
       {/* 默认气泡渲染 */}
       {!message.message_type || message.message_type === 'chat' ? (
         <>
@@ -238,9 +288,20 @@ export function MessageBubble({
                     {message.content}
                   </Text>
                 </TouchableOpacity>
-                <Text style={styles.timestamp}>
-                  {formatMessageTime(message.timestamp)}
-                </Text>
+                <View style={styles.messageMetaRow}>
+                  <Text style={styles.timestamp}>
+                    {formatMessageTime(message.timestamp)}
+                  </Text>
+                  {onSaveToFile && !streamingBubble && (
+                    <TouchableOpacity
+                      style={styles.saveActionBtn}
+                      onPress={() => onSaveToFile(message)}
+                      activeOpacity={0.7}
+                    >
+                      <Text style={styles.saveActionBtnText}>💾 保存到文件</Text>
+                    </TouchableOpacity>
+                  )}
+                </View>
               </View>
             </View>
           )}
@@ -283,7 +344,7 @@ export function MessageBubble({
       ) : null}
     </Animated.View>
   );
-}
+});
 
 const styles = StyleSheet.create({
   // ── 用户消息容器 ──
@@ -385,8 +446,25 @@ const styles = StyleSheet.create({
     fontSize: typography.xs.fontSize,
     lineHeight: typography.xs.lineHeight,
     color: colors.textTertiary,
+  },
+  // ── 消息元信息行（时间戳 + 操作按钮）──
+  messageMetaRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'space-between',
     marginTop: spacing.sm,
     paddingLeft: spacing.sm,
+  },
+  saveActionBtn: {
+    paddingHorizontal: spacing.md,
+    paddingVertical: spacing.xs,
+    backgroundColor: colors.brandSoft,
+    borderRadius: radius.md,
+  },
+  saveActionBtnText: {
+    fontSize: typography.xs.fontSize,
+    color: colors.brand,
+    fontWeight: '500',
   },
 
   // ── 状态 ──
@@ -416,5 +494,40 @@ const styles = StyleSheet.create({
     fontSize: typography.base.fontSize,
     color: colors.danger,
     fontWeight: '500',
+  },
+
+  // ── 引用变更卡片 ──
+  referenceChangeCard: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    alignSelf: 'center',
+    backgroundColor: colors.bgSubtle,
+    borderRadius: radius.xl2,
+    borderWidth: 1,
+    borderColor: colors.border,
+    paddingHorizontal: spacing.lg,
+    paddingVertical: spacing.md,
+    marginBottom: spacing.md,
+    gap: spacing.md,
+    maxWidth: '90%',
+  },
+  referenceChangeIcon: {
+    fontSize: 16,
+    flexShrink: 0,
+  },
+  referenceChangeInfo: {
+    flex: 1,
+    minWidth: 0,
+  },
+  referenceChangeLabel: {
+    fontSize: typography.xs.fontSize,
+    color: colors.textTertiary,
+    lineHeight: typography.xs.lineHeight,
+  },
+  referenceChangeTitle: {
+    fontSize: typography.md.fontSize,
+    fontWeight: '500',
+    color: colors.textPrimary,
+    lineHeight: typography.md.lineHeight,
   },
 });

@@ -1,10 +1,32 @@
 import { View, Text, StyleSheet, ScrollView, TouchableOpacity, Alert } from 'react-native';
+import { colors, spacing, radius, typography } from '@/config/theme';
 
 interface ProgressReportProps {
   report: string;
   sessionId: string;
   onBack: () => void;
 }
+
+const REPORT_TEXT = {
+  back: '← 返回',
+  title: '学习报告',
+  copyIcon: '📋',
+  shareIcon: '📤',
+  copySuccess: '报告内容已复制到剪贴板',
+  copyFailed: '请手动选择并复制文本',
+} as const;
+
+const REPORT_LAYOUT = {
+  headerPaddingH: spacing.lg,
+  headerPaddingV: spacing.base,
+  headerButtonPaddingV: spacing.sm2,
+  headerButtonPaddingR: spacing.base,
+  iconButtonPaddingH: spacing.md2,
+  iconButtonPaddingV: spacing.sm2,
+  contentPadding: spacing.lg2,
+  contentPaddingBottom: spacing.xxxl,
+  reportLineHeight: 24,
+} as const;
 
 /**
  * 学习报告组件
@@ -15,9 +37,9 @@ export function ProgressReport({ report, sessionId: _sessionId, onBack }: Progre
     try {
       const { Clipboard } = await import('react-native');
       Clipboard.setString(report);
-      Alert.alert('已复制', '报告内容已复制到剪贴板');
+      Alert.alert('已复制', REPORT_TEXT.copySuccess);
     } catch {
-      Alert.alert('复制失败', '请手动选择并复制文本');
+      Alert.alert('复制失败', REPORT_TEXT.copyFailed);
     }
   };
 
@@ -34,15 +56,15 @@ export function ProgressReport({ report, sessionId: _sessionId, onBack }: Progre
     <View style={styles.container}>
       <View style={styles.header}>
         <TouchableOpacity onPress={onBack} style={styles.headerButton}>
-          <Text style={styles.backText}>← 返回</Text>
+          <Text style={styles.backText}>{REPORT_TEXT.back}</Text>
         </TouchableOpacity>
-        <Text style={styles.title}>学习报告</Text>
+        <Text style={styles.title}>{REPORT_TEXT.title}</Text>
         <View style={styles.headerActions}>
           <TouchableOpacity onPress={handleCopy} style={styles.iconButton}>
-            <Text style={styles.iconText}>📋</Text>
+            <Text style={styles.iconText}>{REPORT_TEXT.copyIcon}</Text>
           </TouchableOpacity>
           <TouchableOpacity onPress={handleShare} style={styles.iconButton}>
-            <Text style={styles.iconText}>📤</Text>
+            <Text style={styles.iconText}>{REPORT_TEXT.shareIcon}</Text>
           </TouchableOpacity>
         </View>
       </View>
@@ -61,53 +83,53 @@ export function ProgressReport({ report, sessionId: _sessionId, onBack }: Progre
 const styles = StyleSheet.create({
   container: {
     flex: 1,
-    backgroundColor: '#f9f8fb',
+    backgroundColor: colors.bgSoftest,
   },
   header: {
     flexDirection: 'row',
     alignItems: 'center',
     justifyContent: 'space-between',
-    paddingHorizontal: 16,
-    paddingVertical: 12,
-    backgroundColor: '#ffffff',
+    paddingHorizontal: REPORT_LAYOUT.headerPaddingH,
+    paddingVertical: REPORT_LAYOUT.headerPaddingV,
+    backgroundColor: colors.bgApp,
     borderBottomWidth: 1,
-    borderBottomColor: '#e5e7eb',
+    borderBottomColor: colors.borderSolid,
   },
   headerButton: {
-    paddingVertical: 6,
-    paddingRight: 12,
+    paddingVertical: REPORT_LAYOUT.headerButtonPaddingV,
+    paddingRight: REPORT_LAYOUT.headerButtonPaddingR,
   },
   backText: {
-    fontSize: 16,
-    color: '#6366f1',
+    fontSize: typography.lg.fontSize,
+    color: colors.brand,
     fontWeight: '500',
   },
   title: {
-    fontSize: 18,
+    fontSize: typography.xl.fontSize,
     fontWeight: '600',
-    color: '#1f2937',
+    color: colors.textPrimary,
   },
   headerActions: {
     flexDirection: 'row',
-    gap: 8,
+    gap: spacing.md,
   },
   iconButton: {
-    paddingHorizontal: 10,
-    paddingVertical: 6,
-    backgroundColor: '#f3f4f6',
-    borderRadius: 8,
+    paddingHorizontal: REPORT_LAYOUT.iconButtonPaddingH,
+    paddingVertical: REPORT_LAYOUT.iconButtonPaddingV,
+    backgroundColor: colors.bgTint,
+    borderRadius: radius.base,
   },
   iconText: {
-    fontSize: 18,
+    fontSize: typography.xl.fontSize,
   },
   content: {
-    padding: 20,
-    paddingBottom: 40,
+    padding: REPORT_LAYOUT.contentPadding,
+    paddingBottom: REPORT_LAYOUT.contentPaddingBottom,
   },
   reportText: {
-    fontSize: 14,
-    color: '#374151',
-    lineHeight: 24,
+    fontSize: typography.base.fontSize,
+    color: colors.textSecondary,
+    lineHeight: REPORT_LAYOUT.reportLineHeight,
     fontFamily: undefined,
   },
 });

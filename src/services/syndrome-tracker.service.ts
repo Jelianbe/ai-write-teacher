@@ -1,3 +1,4 @@
+import { colors } from '@/config/theme';
 import { listDiagnosisHistory } from '../db/dao/diagnosis-dao';
 import { getDb } from '../db/index';
 import type { Syndrome, Severity } from '../types/db';
@@ -124,26 +125,24 @@ function avgSeverity(points: SyndromeTrendPoint[]): number {
   return sum / points.length;
 }
 
+const SYNDROME_TREND_LABEL: Record<string, string> = {
+  improving: '好转',
+  stable: '稳定',
+  worsening: '加重',
+};
+
+const SYNDROME_TREND_COLOR: Record<string, string> = {
+  improving: colors.success,
+  stable: colors.textTertiary,
+  worsening: colors.danger,
+};
+
 export function getTrendLabel(trend: 'improving' | 'stable' | 'worsening'): string {
-  switch (trend) {
-    case 'improving':
-      return '好转';
-    case 'stable':
-      return '稳定';
-    case 'worsening':
-      return '加重';
-  }
+  return SYNDROME_TREND_LABEL[trend];
 }
 
 export function getTrendColor(trend: 'improving' | 'stable' | 'worsening'): string {
-  switch (trend) {
-    case 'improving':
-      return '#22c55e';
-    case 'stable':
-      return '#6b7280';
-    case 'worsening':
-      return '#ef4444';
-  }
+  return SYNDROME_TREND_COLOR[trend];
 }
 
 /**

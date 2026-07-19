@@ -30,6 +30,7 @@ import {
   type SkillLoadContext,
 } from '@/assets/skills/skill-layers';
 import type { AttitudeLevel } from '@/types/db';
+import { TOKEN_ESTIMATE } from '@/config/shared-constants';
 
 // ─── 类型 ────────────────────────────────────────────────────
 
@@ -103,8 +104,8 @@ export interface ValidationResult {
 
 // ─── 常量 ────────────────────────────────────────────────────
 
-const DEFAULT_MAX_TOKENS = 50000;
-const TOKEN_RATIO = 0.4; // 中文约 0.4 token/char
+const DEFAULT_MAX_TOKENS: number = TOKEN_ESTIMATE.MAX_BUDGET;
+const TOKEN_RATIO = TOKEN_ESTIMATE.CHAR_TO_TOKEN_RATIO; // 中文约 0.4 token/char
 
 // ─── 会话管理 ────────────────────────────────────────────────
 

@@ -1,3 +1,4 @@
+import { useCallback } from 'react';
 import {
   FlatList,
   View,
@@ -43,6 +44,7 @@ interface MessageListProps {
   evaluationReports: Record<string, EvaluationData>;
   onDismissEvaluationReport: (messageId: string) => void;
   onRetryLastMessage: () => void;
+  onSaveToFile?: (message: Message) => void;
 }
 
 export function MessageList({
@@ -75,6 +77,7 @@ export function MessageList({
   evaluationReports,
   onDismissEvaluationReport,
   onRetryLastMessage,
+  onSaveToFile,
 }: MessageListProps) {
   const data: Message[] = [...messages];
   if (isStreaming && streamingContent) {
@@ -90,43 +93,73 @@ export function MessageList({
   const lastUserMessage = [...messages].reverse().find((m) => m.role === 'user');
   const lastUserMessageId = lastUserMessage?.id;
 
-  const renderMessage = ({ item, index }: { item: Message; index: number }) => {
-    const isStreamingBubble = item.id === '__streaming__';
-    const isPendingUserMessage =
-      isStreaming && item.role === 'user' && item.id === lastUserMessageId;
+  const renderMessage = useCallback(
+    ({ item, index }: { item: Message; index: number }) => {
+      const isStreamingBubble = item.id === '__streaming__';
+      const isPendingUserMessage =
+        isStreaming && item.role === 'user' && item.id === lastUserMessageId;
 
-    return (
-      <MessageBubble
-        message={item}
-        index={index}
-        totalCount={data.length}
-        isStreaming={isStreaming}
-        streamingBubble={isStreamingBubble}
-        isPendingUserMessage={isPendingUserMessage}
-        breathAnim={breathAnim}
-        syndromeTeachingStates={syndromeTeachingStates}
-        onLongPress={onLongPressMessage}
-        latestDiagnosis={latestDiagnosis}
-        activePracticeTask={activePracticeTask}
-        diagnosisConfirmationStatus={diagnosisConfirmationStatus}
-        trainingResult={trainingResult}
-        isP2Phase={isP2Phase}
-        currentSubphase={currentSubphase}
-        primaryRef={primaryRef}
-        onStartPractice={onStartPractice}
-        onJumpToChapter={onJumpToChapter}
-        onConfirmDiagnosis={onConfirmDiagnosis}
-        onDisputeDiagnosis={onDisputeDiagnosis}
-        onSubmitPractice={onSubmitPractice}
-        onSkipPractice={onSkipPractice}
-        onSetTrainingResult={onSetTrainingResult}
-        onSetSubphase={onSetSubphase}
-        evaluationReports={evaluationReports}
-        onDismissEvaluationReport={onDismissEvaluationReport}
-        onRetryLastMessage={onRetryLastMessage}
-      />
-    );
-  };
+      return (
+        <MessageBubble
+          message={item}
+          index={index}
+          totalCount={data.length}
+          isStreaming={isStreaming}
+          streamingBubble={isStreamingBubble}
+          isPendingUserMessage={isPendingUserMessage}
+          breathAnim={breathAnim}
+          syndromeTeachingStates={syndromeTeachingStates}
+          onLongPress={onLongPressMessage}
+          latestDiagnosis={latestDiagnosis}
+          activePracticeTask={activePracticeTask}
+          diagnosisConfirmationStatus={diagnosisConfirmationStatus}
+          trainingResult={trainingResult}
+          isP2Phase={isP2Phase}
+          currentSubphase={currentSubphase}
+          primaryRef={primaryRef}
+          onStartPractice={onStartPractice}
+          onJumpToChapter={onJumpToChapter}
+          onConfirmDiagnosis={onConfirmDiagnosis}
+          onDisputeDiagnosis={onDisputeDiagnosis}
+          onSubmitPractice={onSubmitPractice}
+          onSkipPractice={onSkipPractice}
+          onSetTrainingResult={onSetTrainingResult}
+          onSetSubphase={onSetSubphase}
+          evaluationReports={evaluationReports}
+          onDismissEvaluationReport={onDismissEvaluationReport}
+          onRetryLastMessage={onRetryLastMessage}
+          onSaveToFile={onSaveToFile}
+        />
+      );
+    },
+    [
+      data.length,
+      isStreaming,
+      lastUserMessageId,
+      breathAnim,
+      syndromeTeachingStates,
+      latestDiagnosis,
+      activePracticeTask,
+      diagnosisConfirmationStatus,
+      trainingResult,
+      isP2Phase,
+      currentSubphase,
+      primaryRef,
+      onLongPressMessage,
+      onStartPractice,
+      onJumpToChapter,
+      onConfirmDiagnosis,
+      onDisputeDiagnosis,
+      onSubmitPractice,
+      onSkipPractice,
+      onSetTrainingResult,
+      onSetSubphase,
+      evaluationReports,
+      onDismissEvaluationReport,
+      onRetryLastMessage,
+      onSaveToFile,
+    ]
+  );
 
   return (
     <>
@@ -175,7 +208,7 @@ const styles = StyleSheet.create({
   },
   deleteConfirmOverlay: {
     ...StyleSheet.absoluteFill,
-    backgroundColor: 'rgba(0, 0, 0, 0.5)',
+    backgroundColor: colors.overlayStrong,
     justifyContent: 'center',
     alignItems: 'center',
     zIndex: 1000,

@@ -6,6 +6,7 @@ import {
   TouchableOpacity,
   StyleSheet,
 } from 'react-native';
+import { colors, spacing, radius, typography } from '@/config/theme';
 import { SyndromeTag } from './SyndromeTag';
 import { PracticeResultIndicator } from './PracticeResultIndicator';
 import type { PracticeTask } from '@/store/practice-store';
@@ -73,7 +74,7 @@ export function PracticeTaskCard({
           value={answer}
           onChangeText={setAnswer}
           placeholder="在这里写下你的练习答案..."
-          placeholderTextColor="#9ca3af"
+          placeholderTextColor={colors.textDisabled}
           multiline
           numberOfLines={4}
           textAlignVertical="top"
@@ -118,106 +119,113 @@ export function PracticeTaskCard({
   );
 }
 
+const CARD = {
+  padding: 14,
+  textAreaMinHeight: 80,
+  textAreaMaxHeight: 150,
+  actionButtonPaddingVertical: 9,
+} as const;
+
 const styles = StyleSheet.create({
   card: {
-    backgroundColor: '#ffffff',
-    borderRadius: 12,
+    backgroundColor: colors.bgApp,
+    borderRadius: radius.lg,
     borderWidth: 1,
-    borderColor: '#e5e7eb',
-    marginTop: 8,
-    marginBottom: 4,
-    padding: 14,
-    gap: 12,
+    borderColor: colors.borderSolid,
+    marginTop: spacing.md,
+    marginBottom: spacing.sm,
+    padding: CARD.padding,
+    gap: spacing.base,
   },
   header: {
     flexDirection: 'row',
     alignItems: 'center',
-    gap: 6,
+    gap: spacing.sm2,
   },
   headerIcon: {
-    fontSize: 16,
+    fontSize: typography.lg.fontSize,
   },
   headerTitle: {
-    fontSize: 14,
+    fontSize: typography.base.fontSize,
     fontWeight: '600',
-    color: '#1f2937',
+    color: colors.textPrimary,
   },
   syndromeRow: {
     flexDirection: 'row',
   },
   section: {
-    gap: 4,
+    gap: spacing.sm,
   },
   sectionLabel: {
-    fontSize: 12,
+    fontSize: typography.md.fontSize,
     fontWeight: '600',
-    color: '#4b5563',
+    color: colors.textSecondary,
   },
   taskDescription: {
-    fontSize: 14,
-    color: '#1f2937',
-    lineHeight: 20,
+    fontSize: typography.base.fontSize,
+    color: colors.textPrimary,
+    lineHeight: typography.base.lineHeight,
   },
   goalBox: {
-    backgroundColor: '#ecfdf5',
-    borderRadius: 8,
-    padding: 10,
-    paddingHorizontal: 12,
+    backgroundColor: colors.goalBg,
+    borderRadius: radius.base,
+    padding: spacing.md2,
+    paddingHorizontal: spacing.base,
   },
   goalText: {
-    fontSize: 13,
-    color: '#065f46',
-    lineHeight: 18,
+    fontSize: typography.headingXs.fontSize,
+    color: colors.goalText,
+    lineHeight: typography.headingXs.lineHeight,
   },
   inputSection: {
-    gap: 6,
+    gap: spacing.sm2,
   },
   inputLabel: {
-    fontSize: 12,
+    fontSize: typography.md.fontSize,
     fontWeight: '600',
-    color: '#4b5563',
+    color: colors.textSecondary,
   },
   textArea: {
-    minHeight: 80,
-    maxHeight: 150,
-    paddingHorizontal: 12,
-    paddingVertical: 10,
-    fontSize: 14,
-    backgroundColor: '#f9fafb',
-    borderRadius: 8,
+    minHeight: CARD.textAreaMinHeight,
+    maxHeight: CARD.textAreaMaxHeight,
+    paddingHorizontal: spacing.base,
+    paddingVertical: spacing.md2,
+    fontSize: typography.base.fontSize,
+    backgroundColor: colors.bgSoftest,
+    borderRadius: radius.base,
     borderWidth: 1,
-    borderColor: '#e5e7eb',
-    color: '#1f2937',
+    borderColor: colors.borderSolid,
+    color: colors.textPrimary,
   },
   actions: {
     flexDirection: 'row',
     justifyContent: 'flex-end',
-    gap: 10,
-    marginTop: 4,
+    gap: spacing.md2,
+    marginTop: spacing.sm,
   },
   skipButton: {
-    paddingHorizontal: 16,
-    paddingVertical: 9,
-    backgroundColor: '#f3f4f6',
-    borderRadius: 8,
+    paddingHorizontal: spacing.lg,
+    paddingVertical: CARD.actionButtonPaddingVertical,
+    backgroundColor: colors.bgTint,
+    borderRadius: radius.base,
   },
   skipButtonText: {
-    fontSize: 14,
-    color: '#6b7280',
+    fontSize: typography.base.fontSize,
+    color: colors.textTertiary,
     fontWeight: '500',
   },
   submitButton: {
-    paddingHorizontal: 20,
-    paddingVertical: 9,
-    backgroundColor: '#6366f1',
-    borderRadius: 8,
+    paddingHorizontal: spacing.lg2,
+    paddingVertical: CARD.actionButtonPaddingVertical,
+    backgroundColor: colors.brand,
+    borderRadius: radius.base,
   },
   submitButtonDisabled: {
-    backgroundColor: '#c7d2fe',
+    backgroundColor: colors.brandDisabled,
   },
   submitButtonText: {
-    fontSize: 14,
-    color: '#ffffff',
+    fontSize: typography.base.fontSize,
+    color: colors.textOnBrand,
     fontWeight: '600',
   },
 });

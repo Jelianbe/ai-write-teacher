@@ -45,6 +45,41 @@ export const MIGRATIONS: Migration[] = [
       await db.execAsync(`ALTER TABLE student_model ADD COLUMN onboarding_data TEXT DEFAULT NULL`);
     },
   },
+  {
+    version: 5,
+    name: 'add_attached_files_table',
+    up: async (db) => {
+      await db.execAsync(`
+        CREATE TABLE IF NOT EXISTS attached_files (
+          id            TEXT PRIMARY KEY,
+          book_id       TEXT NOT NULL REFERENCES manuscripts(id) ON DELETE CASCADE,
+          file_name     TEXT NOT NULL DEFAULT '',
+          file_role     TEXT NOT NULL DEFAULT 'general'
+                        CHECK(file_role IN ('outline','material','general')),
+          mime_type     TEXT NOT NULL DEFAULT 'text/plain',
+          content       TEXT NOT NULL DEFAULT '',
+          byte_size     INTEGER NOT NULL DEFAULT 0,
+          sort_order    INTEGER NOT NULL DEFAULT 0,
+          created_at    INTEGER NOT NULL DEFAULT (unixepoch()),
+          updated_at    INTEGER NOT NULL DEFAULT (unixepoch())
+        );
+        CREATE INDEX IF NOT EXISTS idx_attached_files_book ON attached_files(book_id, sort_order);
+        CREATE INDEX IF NOT EXISTS idx_attached_files_role ON attached_files(book_id, file_role);
+      `);
+    },
+  },
+  {
+    version: 6,
+    name: 'add_language_to_manuscripts',
+    up: async (db) => {
+      // SCHEMA_V1 已包含 language 列；幂等处理：仅在列不存在时添加
+      const rows = await db.getAllAsync<{ name: string }>(`PRAGMA table_info(manuscripts)`);
+      const hasLanguage = rows.some((r) => r.name === 'language');
+      if (!hasLanguage) {
+        await db.execAsync(`ALTER TABLE manuscripts ADD COLUMN language TEXT DEFAULT '中文'`);
+      }
+    },
+  },
 ];
 
 /** 目标版本 = 迁移表里最大的 version */

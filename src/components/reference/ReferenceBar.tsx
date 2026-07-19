@@ -1,29 +1,52 @@
 import { useState } from 'react';
 import { View, Text, TouchableOpacity, StyleSheet } from 'react-native';
-import type { ReferencedItem, RefType } from '@/types/db';
-import { setPrimaryReference, removeReference } from '@/db/dao/reference-dao';
+import type { RefType } from '@/types/db';
+import { useReferenceQuery } from '@/hooks/useReferenceQuery';
+import { useReferenceMutation } from '@/hooks/useReferenceMutation';
+import { colors, spacing, radius, typography } from '@/config/theme';
 
 interface ReferenceBarProps {
-  references: ReferencedItem[];
   sessionId: string;
   onPressPicker: () => void;
-  onReferencesChanged: () => void;
+  onReferencesChanged: (changeHint?: string) => void;
 }
 
-export function ReferenceBar({ references, sessionId, onPressPicker, onReferencesChanged }: ReferenceBarProps) {
-  const [expanded, setExpanded] = useState(false);
+const REF_BAR_TEXT = {
+  icon: '📚',
+  placeholder: '点击添加作品或章节引用',
+  primaryLabel: '主引用',
+  addRef: '+ 添加引用',
+  removeIcon: '✕',
+  arrowUp: '▲',
+  arrowDown: '▼',
+  refTypeLabels: { chapter: '章节', work: '作品' } as Record<string, string>,
+  mainLabel: (type: string) => `${type === 'chapter' ? '章节' : '作品'}（主引用）`,
+  activeOpacity: 0.7,
+} as const;
 
-  const primaryRef = references.find(r => r.is_primary === 1) || null;
+export function ReferenceBar({ sessionId, onPressPicker, onReferencesChanged }: ReferenceBarProps) {
+  const [expanded, setExpanded] = useState(false);
+  const { references, primaryRef } = useReferenceQuery(sessionId);
+  const { setPrimary, remove } = useReferenceMutation(sessionId, {
+    onSuccess: () => onReferencesChanged(),
+  });
+
   const otherRefs = references.filter(r => r.is_primary !== 1);
 
   const handleSetPrimary = async (refType: RefType, refId: string) => {
-    await setPrimaryReference(sessionId, refType, refId);
-    onReferencesChanged();
+    const target = references.find(r => r.ref_type === refType && r.ref_id === refId);
+    await setPrimary(refType, refId);
+    if (target) {
+      onReferencesChanged(`已切换到：${target.title}`);
+    }
   };
 
   const handleRemove = async (refType: RefType, refId: string) => {
-    await removeReference(sessionId, refType, refId);
-    onReferencesChanged();
+    const target = references.find(r => r.ref_type === refType && r.ref_id === refId);
+    await remove(refType, refId);
+    if (target) {
+      onReferencesChanged(`已移除引用：${target.title}`);
+    }
   };
 
   return (
@@ -31,27 +54,27 @@ export function ReferenceBar({ references, sessionId, onPressPicker, onReference
       <TouchableOpacity
         style={styles.mainRow}
         onPress={() => setExpanded(!expanded)}
-        activeOpacity={0.7}
+        activeOpacity={REF_BAR_TEXT.activeOpacity}
       >
-        <Text style={styles.icon}>📚</Text>
+        <Text style={styles.icon}>{REF_BAR_TEXT.icon}</Text>
         {primaryRef ? (
           <View style={styles.mainInfo}>
             <Text style={styles.mainLabel} numberOfLines={1}>
-              {primaryRef.ref_type === 'chapter' ? '章节' : '作品'}（主引用）
+              {REF_BAR_TEXT.mainLabel(primaryRef.ref_type)}
             </Text>
             <Text style={styles.mainTitle} numberOfLines={1}>
               {primaryRef.title || '未命名'}
             </Text>
           </View>
         ) : (
-          <Text style={styles.placeholder}>点击添加作品或章节引用</Text>
+          <Text style={styles.placeholder}>{REF_BAR_TEXT.placeholder}</Text>
         )}
         {otherRefs.length > 0 && (
           <View style={styles.badge}>
             <Text style={styles.badgeText}>+{otherRefs.length}</Text>
           </View>
         )}
-        <Text style={styles.arrow}>{expanded ? '▲' : '▼'}</Text>
+        <Text style={styles.arrow}>{expanded ? REF_BAR_TEXT.arrowUp : REF_BAR_TEXT.arrowDown}</Text>
       </TouchableOpacity>
 
       {expanded && (
@@ -61,33 +84,33 @@ export function ReferenceBar({ references, sessionId, onPressPicker, onReference
               <TouchableOpacity
                 style={styles.refInfo}
                 onPress={() => handleSetPrimary(ref.ref_type, ref.ref_id)}
-                activeOpacity={0.7}
+                activeOpacity={REF_BAR_TEXT.activeOpacity}
               >
                 <Text style={styles.refTypeTag}>
-                  {ref.ref_type === 'chapter' ? '章节' : '作品'}
+                  {REF_BAR_TEXT.refTypeLabels[ref.ref_type] || ref.ref_type}
                 </Text>
                 <Text style={styles.refTitle} numberOfLines={1}>
                   {ref.title}
                 </Text>
                 {ref.is_primary === 1 && (
-                  <Text style={styles.primaryBadge}>主引用</Text>
+                  <Text style={styles.primaryBadge}>{REF_BAR_TEXT.primaryLabel}</Text>
                 )}
               </TouchableOpacity>
               <TouchableOpacity
                 onPress={() => handleRemove(ref.ref_type, ref.ref_id)}
                 style={styles.removeBtn}
-                activeOpacity={0.7}
+                activeOpacity={REF_BAR_TEXT.activeOpacity}
               >
-                <Text style={styles.removeText}>✕</Text>
+                <Text style={styles.removeText}>{REF_BAR_TEXT.removeIcon}</Text>
               </TouchableOpacity>
             </View>
           ))}
           <TouchableOpacity
             style={styles.addRefBtn}
             onPress={onPressPicker}
-            activeOpacity={0.7}
+            activeOpacity={REF_BAR_TEXT.activeOpacity}
           >
-            <Text style={styles.addRefText}>+ 添加引用</Text>
+            <Text style={styles.addRefText}>{REF_BAR_TEXT.addRef}</Text>
           </TouchableOpacity>
         </View>
       )}
@@ -97,120 +120,120 @@ export function ReferenceBar({ references, sessionId, onPressPicker, onReference
 
 const styles = StyleSheet.create({
   container: {
-    backgroundColor: '#ffffff',
+    backgroundColor: colors.bgApp,
     borderBottomWidth: 1,
-    borderBottomColor: '#f0f0f0',
+    borderBottomColor: colors.bgTint,
   },
   mainRow: {
     flexDirection: 'row',
     alignItems: 'center',
     paddingHorizontal: 14,
-    paddingVertical: 10,
-    gap: 10,
+    paddingVertical: spacing.md2,
+    gap: spacing.md2,
   },
   icon: {
-    fontSize: 18,
+    fontSize: typography.xl.fontSize,
   },
   mainInfo: {
     flex: 1,
   },
   mainLabel: {
-    fontSize: 11,
-    color: '#6366f1',
+    fontSize: typography.sm.fontSize,
+    color: colors.brand,
     fontWeight: '500',
     marginBottom: 1,
   },
   mainTitle: {
-    fontSize: 14,
+    fontSize: typography.base.fontSize,
     fontWeight: '500',
-    color: '#1f2937',
+    color: colors.textPrimary,
   },
   placeholder: {
     flex: 1,
-    fontSize: 14,
-    color: '#9ca3af',
+    fontSize: typography.base.fontSize,
+    color: colors.textDisabled,
   },
   badge: {
-    backgroundColor: '#eef2ff',
-    paddingHorizontal: 8,
-    paddingVertical: 2,
-    borderRadius: 10,
+    backgroundColor: colors.brandSoft,
+    paddingHorizontal: spacing.md,
+    paddingVertical: spacing.xs,
+    borderRadius: radius.xl,
   },
   badgeText: {
-    fontSize: 12,
-    color: '#6366f1',
+    fontSize: typography.md.fontSize,
+    color: colors.brand,
     fontWeight: '500',
   },
   arrow: {
-    fontSize: 12,
-    color: '#9ca3af',
+    fontSize: typography.md.fontSize,
+    color: colors.textDisabled,
   },
   expandedSection: {
     borderTopWidth: 1,
-    borderTopColor: '#f0f0f0',
+    borderTopColor: colors.bgTint,
     paddingHorizontal: 14,
-    paddingVertical: 8,
-    backgroundColor: '#fafafa',
-    gap: 8,
+    paddingVertical: spacing.md,
+    backgroundColor: colors.bgSubtle,
+    gap: spacing.md,
   },
   refRow: {
     flexDirection: 'row',
     alignItems: 'center',
-    gap: 8,
+    gap: spacing.md,
   },
   refInfo: {
     flex: 1,
     flexDirection: 'row',
     alignItems: 'center',
-    gap: 8,
-    paddingVertical: 6,
+    gap: spacing.md,
+    paddingVertical: spacing.sm2,
   },
   refTypeTag: {
-    fontSize: 11,
-    color: '#6b7280',
-    backgroundColor: '#e5e7eb',
-    paddingHorizontal: 6,
+    fontSize: typography.sm.fontSize,
+    color: colors.textTertiary,
+    backgroundColor: colors.borderSolid,
+    paddingHorizontal: spacing.sm2,
     paddingVertical: 1,
-    borderRadius: 4,
+    borderRadius: radius.sm,
     overflow: 'hidden',
   },
   refTitle: {
     flex: 1,
-    fontSize: 13,
-    color: '#374151',
+    fontSize: typography.headingXs.fontSize,
+    color: colors.textSecondary,
   },
   primaryBadge: {
-    fontSize: 10,
-    color: '#6366f1',
-    backgroundColor: '#eef2ff',
-    paddingHorizontal: 6,
+    fontSize: typography.xs.fontSize,
+    color: colors.brand,
+    backgroundColor: colors.brandSoft,
+    paddingHorizontal: spacing.sm2,
     paddingVertical: 1,
-    borderRadius: 4,
+    borderRadius: radius.sm,
     overflow: 'hidden',
     fontWeight: '500',
   },
   removeBtn: {
-    width: 24,
-    height: 24,
+    width: spacing.xl,
+    height: spacing.xl,
     justifyContent: 'center',
     alignItems: 'center',
   },
   removeText: {
-    fontSize: 14,
-    color: '#9ca3af',
+    fontSize: typography.base.fontSize,
+    color: colors.textDisabled,
   },
   addRefBtn: {
-    paddingVertical: 10,
+    paddingVertical: spacing.md2,
     alignItems: 'center',
-    backgroundColor: '#ffffff',
-    borderRadius: 8,
+    backgroundColor: colors.bgApp,
+    borderRadius: radius.base,
     borderWidth: 1,
-    borderColor: '#e5e7eb',
+    borderColor: colors.borderSolid,
     borderStyle: 'dashed',
   },
   addRefText: {
-    fontSize: 13,
-    color: '#6366f1',
+    fontSize: typography.headingXs.fontSize,
+    color: colors.brand,
     fontWeight: '500',
   },
 });

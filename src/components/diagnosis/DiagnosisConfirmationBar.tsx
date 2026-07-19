@@ -1,5 +1,6 @@
 import { View, Text, TouchableOpacity, StyleSheet, ActivityIndicator } from 'react-native';
 import type { Severity } from '@/types/db';
+import { colors, spacing, radius, typography } from '@/config/theme';
 
 interface DiagnosisConfirmationBarProps {
   /** 症候ID */
@@ -24,6 +25,28 @@ interface DiagnosisConfirmationBarProps {
   disabled?: boolean;
 }
 
+/** 诊断确认栏文案常量 */
+const CONFIRM_TEXT = {
+  prompt: '这个诊断符合你的实际情况吗？',
+  confirmed: { icon: '✓', status: '已认同', hint: (name: string) => `可以开始针对「${name}」的练习` },
+  partial: { icon: '△', status: '部分认同', hint: '建议继续沟通确认' },
+  disputed: { icon: '✗', status: '已质疑', hint: '诊断已标记为不适用' },
+  buttons: { confirm: '认同', partial: '部分认同', dispute: '不认同' },
+  activeOpacity: 0.7,
+  disabledOpacity: 0.6,
+  spinnerColor: '#ffffff',
+} as const;
+
+/** 诊断确认栏布局常量 */
+const CONFIRM_LAYOUT = {
+  paddingV: spacing.md,
+  paddingH: spacing.base,
+  buttonPaddingV: spacing.md,
+  buttonPaddingH: 14,
+  minButtonWidth: 70,
+  gap: spacing.md2,
+} as const;
+
 export function DiagnosisConfirmationBar({
   syndromeId: _syndromeId,
   syndromeName,
@@ -38,10 +61,10 @@ export function DiagnosisConfirmationBar({
     return (
       <View style={styles.statusContainer}>
         <View style={styles.statusRow}>
-          <Text style={styles.statusIcon}>✓</Text>
-          <Text style={styles.statusText}>已认同</Text>
+          <Text style={styles.statusIcon}>{CONFIRM_TEXT.confirmed.icon}</Text>
+          <Text style={styles.statusText}>{CONFIRM_TEXT.confirmed.status}</Text>
         </View>
-        <Text style={styles.statusHint}>可以开始针对「{syndromeName}」的练习</Text>
+        <Text style={styles.statusHint}>{CONFIRM_TEXT.confirmed.hint(syndromeName)}</Text>
       </View>
     );
   }
@@ -50,10 +73,10 @@ export function DiagnosisConfirmationBar({
     return (
       <View style={styles.statusContainer}>
         <View style={styles.statusRow}>
-          <Text style={[styles.statusIcon, styles.partialIcon]}>△</Text>
-          <Text style={[styles.statusText, styles.partialText]}>部分认同</Text>
+          <Text style={[styles.statusIcon, styles.partialIcon]}>{CONFIRM_TEXT.partial.icon}</Text>
+          <Text style={[styles.statusText, styles.partialText]}>{CONFIRM_TEXT.partial.status}</Text>
         </View>
-        <Text style={styles.statusHint}>建议继续沟通确认</Text>
+        <Text style={styles.statusHint}>{CONFIRM_TEXT.partial.hint}</Text>
       </View>
     );
   }
@@ -62,10 +85,10 @@ export function DiagnosisConfirmationBar({
     return (
       <View style={styles.statusContainer}>
         <View style={styles.statusRow}>
-          <Text style={[styles.statusIcon, styles.disputedIcon]}>✗</Text>
-          <Text style={[styles.statusText, styles.disputedText]}>已质疑</Text>
+          <Text style={[styles.statusIcon, styles.disputedIcon]}>{CONFIRM_TEXT.disputed.icon}</Text>
+          <Text style={[styles.statusText, styles.disputedText]}>{CONFIRM_TEXT.disputed.status}</Text>
         </View>
-        <Text style={styles.statusHint}>诊断已标记为不适用</Text>
+        <Text style={styles.statusHint}>{CONFIRM_TEXT.disputed.hint}</Text>
       </View>
     );
   }
@@ -73,35 +96,35 @@ export function DiagnosisConfirmationBar({
   // pending 状态显示操作按钮
   return (
     <View style={styles.container}>
-      <Text style={styles.promptText}>这个诊断符合你的实际情况吗？</Text>
+      <Text style={styles.promptText}>{CONFIRM_TEXT.prompt}</Text>
       <View style={styles.buttonRow}>
         <TouchableOpacity
           style={[styles.button, styles.confirmButton, disabled && styles.buttonDisabled]}
           onPress={() => onConfirm('confirmed')}
           disabled={disabled}
-          activeOpacity={0.7}
+          activeOpacity={CONFIRM_TEXT.activeOpacity}
         >
           {disabled ? (
-            <ActivityIndicator size="small" color="#ffffff" />
+            <ActivityIndicator size="small" color={CONFIRM_TEXT.spinnerColor} />
           ) : (
-            <Text style={styles.buttonText}>认同</Text>
+            <Text style={styles.buttonText}>{CONFIRM_TEXT.buttons.confirm}</Text>
           )}
         </TouchableOpacity>
         <TouchableOpacity
           style={[styles.button, styles.partialButton, disabled && styles.buttonDisabled]}
           onPress={() => onConfirm('partial')}
           disabled={disabled}
-          activeOpacity={0.7}
+          activeOpacity={CONFIRM_TEXT.activeOpacity}
         >
-          <Text style={[styles.buttonText, styles.partialButtonText]}>部分认同</Text>
+          <Text style={[styles.buttonText, styles.partialButtonText]}>{CONFIRM_TEXT.buttons.partial}</Text>
         </TouchableOpacity>
         <TouchableOpacity
           style={[styles.button, styles.disputeButton, disabled && styles.buttonDisabled]}
           onPress={onDispute}
           disabled={disabled}
-          activeOpacity={0.7}
+          activeOpacity={CONFIRM_TEXT.activeOpacity}
         >
-          <Text style={[styles.buttonText, styles.disputeButtonText]}>不认同</Text>
+          <Text style={[styles.buttonText, styles.disputeButtonText]}>{CONFIRM_TEXT.buttons.dispute}</Text>
         </TouchableOpacity>
       </View>
     </View>
@@ -110,94 +133,94 @@ export function DiagnosisConfirmationBar({
 
 const styles = StyleSheet.create({
   container: {
-    backgroundColor: '#f8fafc',
-    borderRadius: 10,
-    padding: 12,
-    gap: 10,
-    marginTop: 8,
+    backgroundColor: colors.bgSoftest,
+    borderRadius: radius.xl,
+    padding: CONFIRM_LAYOUT.paddingH,
+    gap: CONFIRM_LAYOUT.gap,
+    marginTop: spacing.md,
   },
   promptText: {
-    fontSize: 13,
-    color: '#475569',
+    fontSize: typography.headingXs.fontSize,
+    color: colors.textSecondary,
     textAlign: 'center',
   },
   buttonRow: {
     flexDirection: 'row',
     justifyContent: 'center',
-    gap: 8,
+    gap: spacing.md,
   },
   button: {
-    paddingHorizontal: 14,
-    paddingVertical: 8,
-    borderRadius: 8,
-    minWidth: 70,
+    paddingHorizontal: CONFIRM_LAYOUT.buttonPaddingH,
+    paddingVertical: CONFIRM_LAYOUT.buttonPaddingV,
+    borderRadius: radius.base,
+    minWidth: CONFIRM_LAYOUT.minButtonWidth,
     alignItems: 'center',
   },
   confirmButton: {
-    backgroundColor: '#22c55e',
+    backgroundColor: colors.success,
   },
   partialButton: {
-    backgroundColor: '#ffffff',
+    backgroundColor: colors.bgApp,
     borderWidth: 1,
-    borderColor: '#f59e0b',
+    borderColor: colors.warning,
   },
   disputeButton: {
-    backgroundColor: '#ffffff',
+    backgroundColor: colors.bgApp,
     borderWidth: 1,
-    borderColor: '#ef4444',
+    borderColor: colors.danger,
   },
   buttonDisabled: {
-    opacity: 0.6,
+    opacity: CONFIRM_TEXT.disabledOpacity,
   },
   buttonText: {
-    fontSize: 13,
+    fontSize: typography.headingXs.fontSize,
     fontWeight: '600',
-    color: '#ffffff',
+    color: colors.textOnBrand,
   },
   partialButtonText: {
-    color: '#f59e0b',
+    color: colors.warning,
   },
   disputeButtonText: {
-    color: '#ef4444',
+    color: colors.danger,
   },
   statusContainer: {
-    backgroundColor: '#f8fafc',
-    borderRadius: 10,
-    padding: 12,
-    marginTop: 8,
+    backgroundColor: colors.bgSoftest,
+    borderRadius: radius.xl,
+    padding: CONFIRM_LAYOUT.paddingH,
+    marginTop: spacing.md,
   },
   statusRow: {
     flexDirection: 'row',
     alignItems: 'center',
     justifyContent: 'center',
-    gap: 6,
+    gap: spacing.sm2,
   },
   statusIcon: {
-    fontSize: 16,
-    color: '#22c55e',
+    fontSize: typography.lg.fontSize,
+    color: colors.success,
     fontWeight: '700',
   },
   partialIcon: {
-    color: '#f59e0b',
+    color: colors.warning,
   },
   disputedIcon: {
-    color: '#ef4444',
+    color: colors.danger,
   },
   statusText: {
-    fontSize: 14,
+    fontSize: typography.base.fontSize,
     fontWeight: '600',
-    color: '#22c55e',
+    color: colors.success,
   },
   partialText: {
-    color: '#f59e0b',
+    color: colors.warning,
   },
   disputedText: {
-    color: '#ef4444',
+    color: colors.danger,
   },
   statusHint: {
-    fontSize: 12,
-    color: '#64748b',
+    fontSize: typography.md.fontSize,
+    color: colors.textTertiary,
     textAlign: 'center',
-    marginTop: 4,
+    marginTop: spacing.sm,
   },
 });

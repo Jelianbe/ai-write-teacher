@@ -1,7 +1,40 @@
 import { View, Text, StyleSheet, TouchableOpacity, ScrollView } from 'react-native';
-import { colors } from '@/config/theme';
+import { colors, spacing, radius, typography, shadows } from '@/config/theme';
+import { UI_LIMITS } from '@/config/shared-constants';
 import type { EvaluationTrend, SyndromeEvaluationDetail } from '@/types/display';
 import { getTrendLabel } from '@/utils/evaluation-helpers';
+
+/** 阶段总结结果配置（导出供外部引用） */
+export const PHASE_RESULT_CONFIG = {
+  passed: {
+    icon: '🎉',
+    title: '训练达标',
+    color: colors.success,
+    bgColor: colors.resultBg.passed,
+    encourage: '太棒了！你的努力得到了回报，继续保持！',
+  },
+  partial: {
+    icon: '✨',
+    title: '部分达标',
+    color: colors.warning,
+    bgColor: colors.resultBg.partial,
+    encourage: '进步明显，还有一些细节可以优化。',
+  },
+  failed: {
+    icon: '💪',
+    title: '继续加油',
+    color: colors.danger,
+    bgColor: colors.resultBg.failed,
+    encourage: '别灰心，调整策略后继续努力！',
+  },
+  default: {
+    icon: '📊',
+    title: '阶段总结',
+    color: colors.info,
+    bgColor: colors.resultBg.default,
+    encourage: '总结经验，继续前行。',
+  },
+} as const;
 
 interface PhaseSummaryCardProps {
   result: 'passed' | 'partial' | 'failed';
@@ -24,44 +57,7 @@ export function PhaseSummaryCard({
   onViewProfile,
   onBackToChat,
 }: PhaseSummaryCardProps) {
-  const getResultConfig = () => {
-    switch (result) {
-      case 'passed':
-        return {
-          icon: '🎉',
-          title: '训练达标',
-          color: colors.success,
-          bgColor: '#dcfce7',
-          encourage: '太棒了！你的努力得到了回报，继续保持！',
-        };
-      case 'partial':
-        return {
-          icon: '✨',
-          title: '部分达标',
-          color: colors.warning,
-          bgColor: '#fef3c7',
-          encourage: '进步明显，还有一些细节可以优化。',
-        };
-      case 'failed':
-        return {
-          icon: '💪',
-          title: '继续加油',
-          color: colors.danger,
-          bgColor: '#fee2e2',
-          encourage: '别灰心，调整策略后继续努力！',
-        };
-      default:
-        return {
-          icon: '📊',
-          title: '阶段总结',
-          color: colors.info,
-          bgColor: '#eef2ff',
-          encourage: '总结经验，继续前行。',
-        };
-    }
-  };
-
-  const config = getResultConfig();
+  const config = PHASE_RESULT_CONFIG[result] || PHASE_RESULT_CONFIG.default;
 
   return (
     <View style={styles.card}>
@@ -99,7 +95,7 @@ export function PhaseSummaryCard({
         <View style={styles.changesSection}>
           <Text style={styles.changesTitle}>症候变化</Text>
           <ScrollView style={styles.changesList}>
-            {syndromeChanges.slice(0, 5).map((change) => (
+            {syndromeChanges.slice(0, UI_LIMITS.MAX_SYNDROME_CHANGES).map((change) => (
               <View key={change.syndromeId} style={styles.changeItem}>
                 <Text style={styles.changeName}>{change.syndromeName}</Text>
                 <Text style={[styles.changeTrend, { color: config.color }]}>
@@ -142,79 +138,85 @@ export function PhaseSummaryCard({
   );
 }
 
+const CARD = {
+  iconSize: 64,
+  iconFontSize: 32,
+  buttonTextSize: 15,
+  buttonPaddingVertical: 14,
+  secondaryButtonPaddingVertical: 12,
+  /** 卡片内子元素间距 */
+  gap: 14,
+} as const;
+
 const styles = StyleSheet.create({
   card: {
-    backgroundColor: '#ffffff',
-    borderRadius: 16,
-    padding: 24,
-    marginHorizontal: 16,
-    marginVertical: 8,
+    backgroundColor: colors.bgApp,
+    borderRadius: radius.xl2,
+    padding: spacing.xl,
+    marginHorizontal: spacing.lg,
+    marginVertical: spacing.md,
     alignItems: 'center',
-    gap: 14,
+    gap: CARD.gap,
     borderWidth: 1,
-    borderColor: '#e5e7eb',
-    shadowColor: '#000',
-    shadowOffset: { width: 0, height: 2 },
-    shadowOpacity: 0.05,
-    shadowRadius: 8,
-    elevation: 2,
+    borderColor: colors.borderSolid,
+    ...shadows.cardElevated,
   },
   iconContainer: {
-    width: 64,
-    height: 64,
-    borderRadius: 32,
+    width: CARD.iconSize,
+    height: CARD.iconSize,
+    borderRadius: CARD.iconSize / 2,
     alignItems: 'center',
     justifyContent: 'center',
   },
   icon: {
-    fontSize: 32,
+    fontSize: CARD.iconFontSize,
   },
   title: {
-    fontSize: 20,
+    fontSize: typography.xxl.fontSize,
     fontWeight: '700',
-    color: '#1f2937',
+    color: colors.textPrimary,
     textAlign: 'center',
   },
   encourage: {
-    fontSize: 14,
-    color: '#6b7280',
+    fontSize: typography.base.fontSize,
+    color: colors.textTertiary,
     textAlign: 'center',
-    lineHeight: 20,
+    lineHeight: typography.base.lineHeight,
   },
   statsRow: {
     flexDirection: 'row',
     alignItems: 'center',
     width: '100%',
-    backgroundColor: '#f9fafb',
-    borderRadius: 10,
-    padding: 12,
+    backgroundColor: colors.bgSoftest,
+    borderRadius: radius.xl,
+    padding: spacing.base,
   },
   statItem: {
     flex: 1,
     alignItems: 'center',
   },
   statValue: {
-    fontSize: 20,
+    fontSize: typography.xxl.fontSize,
     fontWeight: '700',
   },
   statLabel: {
-    fontSize: 11,
-    color: '#6b7280',
-    marginTop: 2,
+    fontSize: typography.sm.fontSize,
+    color: colors.textTertiary,
+    marginTop: spacing.xs,
   },
   statDivider: {
     width: 1,
     height: 30,
-    backgroundColor: '#e5e7eb',
+    backgroundColor: colors.borderSolid,
   },
   changesSection: {
     width: '100%',
-    gap: 8,
+    gap: spacing.md,
   },
   changesTitle: {
-    fontSize: 12,
+    fontSize: typography.md.fontSize,
     fontWeight: '600',
-    color: '#4b5563',
+    color: colors.textSecondary,
   },
   changesList: {
     maxHeight: 120,
@@ -223,51 +225,51 @@ const styles = StyleSheet.create({
     flexDirection: 'row',
     justifyContent: 'space-between',
     alignItems: 'center',
-    paddingVertical: 6,
+    paddingVertical: spacing.sm2,
     borderBottomWidth: 1,
-    borderBottomColor: '#f3f4f6',
+    borderBottomColor: colors.bgTint,
   },
   changeName: {
-    fontSize: 13,
-    color: '#1f2937',
+    fontSize: typography.headingXs.fontSize,
+    color: colors.textPrimary,
     fontWeight: '500',
   },
   changeTrend: {
-    fontSize: 12,
+    fontSize: typography.md.fontSize,
     fontWeight: '600',
   },
   buttonContainer: {
     width: '100%',
-    gap: 12,
-    marginTop: 4,
+    gap: spacing.base,
+    marginTop: spacing.sm,
   },
   primaryButton: {
     width: '100%',
-    borderRadius: 10,
-    paddingVertical: 14,
+    borderRadius: radius.xl,
+    paddingVertical: CARD.buttonPaddingVertical,
     alignItems: 'center',
   },
   primaryButtonText: {
-    fontSize: 15,
+    fontSize: CARD.buttonTextSize,
     fontWeight: '600',
-    color: '#ffffff',
+    color: colors.textOnBrand,
   },
   secondaryButtonRow: {
     flexDirection: 'row',
-    gap: 12,
+    gap: spacing.base,
   },
   secondaryButton: {
     flex: 1,
-    backgroundColor: '#ffffff',
+    backgroundColor: colors.bgApp,
     borderWidth: 1,
-    borderColor: '#d1d5db',
-    borderRadius: 10,
-    paddingVertical: 12,
+    borderColor: colors.borderSolid,
+    borderRadius: radius.xl,
+    paddingVertical: CARD.secondaryButtonPaddingVertical,
     alignItems: 'center',
   },
   secondaryButtonText: {
-    fontSize: 14,
+    fontSize: typography.base.fontSize,
     fontWeight: '500',
-    color: '#6b7280',
+    color: colors.textTertiary,
   },
 });

@@ -25,15 +25,15 @@ describe('getTrendLabel', () => {
 
 describe('getTrendColor', () => {
   test('improving → green', () => {
-    expect(getTrendColor('improving')).toBe('#22c55e');
+    expect(getTrendColor('improving')).toBe('#15A877');
   });
 
   test('stable → gray', () => {
-    expect(getTrendColor('stable')).toBe('#6b7280');
+    expect(getTrendColor('stable')).toBe('#737373');
   });
 
   test('worsening → red', () => {
-    expect(getTrendColor('worsening')).toBe('#ef4444');
+    expect(getTrendColor('worsening')).toBe('#E8463A');
   });
 });
 

@@ -14,6 +14,7 @@ import {
   getTrendColor,
 } from '@/services/syndrome-tracker.service';
 import type { SyndromeTracked } from '@/services/syndrome-tracker.service';
+import { colors, spacing, radius, typography } from '@/config/theme';
 
 interface SyndromeTrendListProps {
   syndromes: SyndromeTracked[];
@@ -21,11 +22,28 @@ interface SyndromeTrendListProps {
   loading?: boolean;
 }
 
+const TREND_LIST_TEXT = {
+  emptyIcon: '📈',
+  emptyTitle: '暂无症候追踪',
+  emptyDesc: '完成几次诊断后，这里会显示你的问题变化趋势',
+  occurrence: (n: number) => `出现 ${n} 次`,
+  activeOpacity: 0.7,
+} as const;
+
+const TREND_LIST_LAYOUT = {
+  chartWidth: 70,
+  chartHeight: 26,
+  itemPaddingH: 14,
+  itemPaddingV: spacing.base,
+  itemBorderRadius: radius.xl,
+  loadingPaddingV: spacing.xl,
+} as const;
+
 export function SyndromeTrendList({ syndromes, onSelect, loading = false }: SyndromeTrendListProps) {
   if (loading) {
     return (
       <View style={styles.loadingContainer}>
-        <ActivityIndicator color="#6366f1" />
+        <ActivityIndicator color={colors.brand} />
       </View>
     );
   }
@@ -33,9 +51,9 @@ export function SyndromeTrendList({ syndromes, onSelect, loading = false }: Synd
   if (syndromes.length === 0) {
     return (
       <EmptyState
-        icon="📈"
-        title="暂无症候追踪"
-        description="完成几次诊断后，这里会显示你的问题变化趋势"
+        icon={TREND_LIST_TEXT.emptyIcon}
+        title={TREND_LIST_TEXT.emptyTitle}
+        description={TREND_LIST_TEXT.emptyDesc}
       />
     );
   }
@@ -48,17 +66,17 @@ export function SyndromeTrendList({ syndromes, onSelect, loading = false }: Synd
         <TouchableOpacity
           style={styles.item}
           onPress={() => onSelect?.(item)}
-          activeOpacity={0.7}
+          activeOpacity={TREND_LIST_TEXT.activeOpacity}
           disabled={!onSelect}
         >
           <View style={styles.itemLeft}>
             <SyndromeTag name={item.name} severity={item.currentSeverity} size="sm" />
             <Text style={styles.occurrenceText}>
-              出现 {item.occurrenceCount} 次
+              {TREND_LIST_TEXT.occurrence(item.occurrenceCount)}
             </Text>
           </View>
           <View style={styles.itemRight}>
-            <MiniTrendChart points={item.recentPoints} width={70} height={26} />
+            <MiniTrendChart points={item.recentPoints} width={TREND_LIST_LAYOUT.chartWidth} height={TREND_LIST_LAYOUT.chartHeight} />
             <Text
               style={[
                 styles.trendText,
@@ -78,36 +96,36 @@ export function SyndromeTrendList({ syndromes, onSelect, loading = false }: Synd
 
 const styles = StyleSheet.create({
   list: {
-    gap: 8,
+    gap: spacing.md,
   },
   item: {
     flexDirection: 'row',
     alignItems: 'center',
     justifyContent: 'space-between',
-    backgroundColor: '#ffffff',
-    borderRadius: 10,
-    paddingHorizontal: 14,
-    paddingVertical: 12,
+    backgroundColor: colors.bgApp,
+    borderRadius: TREND_LIST_LAYOUT.itemBorderRadius,
+    paddingHorizontal: TREND_LIST_LAYOUT.itemPaddingH,
+    paddingVertical: TREND_LIST_LAYOUT.itemPaddingV,
     borderWidth: 1,
-    borderColor: '#e5e7eb',
+    borderColor: colors.borderSolid,
   },
   itemLeft: {
-    gap: 6,
+    gap: spacing.sm2,
   },
   occurrenceText: {
-    fontSize: 12,
-    color: '#9ca3af',
+    fontSize: typography.md.fontSize,
+    color: colors.textDisabled,
   },
   itemRight: {
     alignItems: 'flex-end',
-    gap: 4,
+    gap: spacing.sm,
   },
   trendText: {
-    fontSize: 12,
+    fontSize: typography.md.fontSize,
     fontWeight: '600',
   },
   loadingContainer: {
-    paddingVertical: 24,
+    paddingVertical: TREND_LIST_LAYOUT.loadingPaddingV,
     alignItems: 'center',
     justifyContent: 'center',
   },

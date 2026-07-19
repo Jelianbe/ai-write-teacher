@@ -14,6 +14,7 @@
  */
 
 import type { Severity } from '../types/db';
+import { DIAGNOSIS_LIMITS } from '@/config/shared-constants';
 
 // ─── 类型 ────────────────────────────────────────────────────
 
@@ -190,7 +191,7 @@ export function transition(
 
     case 'reject': {
       const newRejectCount = rejectCount + 1;
-      const isDoubleReject = newRejectCount >= 2;
+      const isDoubleReject = newRejectCount >= DIAGNOSIS_LIMITS.DOUBLE_REJECT_THRESHOLD;
 
       return {
         newStatus: 'rejected',

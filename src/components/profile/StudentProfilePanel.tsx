@@ -1,8 +1,27 @@
 import { View, Text, StyleSheet, ScrollView, TouchableOpacity, Modal } from 'react-native';
-import { colors } from '@/config/theme';
+import { colors, spacing, radius, typography } from '@/config/theme';
 import type { StudentProfileView, SyndromeProfileItem } from '@/types/display';
 import { TeachingStateBadge } from '@/components/chat/TeachingStateBadge';
 import { getTrendIcon } from '@/utils/evaluation-helpers';
+
+/** 等级标签映射（导出供外部引用） */
+export const LEVEL_LABELS: Record<number, string> = {
+  1: 'L1 新手',
+  2: 'L2 入门',
+  3: 'L3 进阶',
+  4: 'L4 高手',
+  5: 'L5 专家',
+};
+
+export const LEVEL_DEFAULT_LABEL = '等级评估中';
+
+/** 症候分组标题 */
+const SYNDROME_GROUP_TITLES: Record<string, string> = {
+  in_progress: '练习中',
+  identified: '待诊断',
+  consolidating: '巩固中',
+  mastered: '已掌握',
+};
 
 interface StudentProfilePanelProps {
   visible: boolean;
@@ -17,27 +36,11 @@ export function StudentProfilePanel({
   onClose,
   onSyndromePress,
 }: StudentProfilePanelProps) {
-  const getLevelLabel = (level: number) => {
-    switch (level) {
-      case 1:
-        return 'L1 新手';
-      case 2:
-        return 'L2 入门';
-      case 3:
-        return 'L3 进阶';
-      case 4:
-        return 'L4 高手';
-      case 5:
-        return 'L5 专家';
-      default:
-        return '等级评估中';
-    }
-  };
+  const getLevelLabel = (level: number) => LEVEL_LABELS[level] || LEVEL_DEFAULT_LABEL;
 
   const renderSyndromeGroup = (
     title: string,
     items: SyndromeProfileItem[],
-    _state: 'in_progress' | 'identified' | 'consolidating' | 'mastered',
   ) => {
     if (items.length === 0) return null;
 
@@ -135,10 +138,10 @@ export function StudentProfilePanel({
 
               <View style={styles.syndromesSection}>
                 <Text style={styles.sectionTitle}>症候总览</Text>
-                {renderSyndromeGroup('练习中', profile.syndromeGroups.in_progress, 'in_progress')}
-                {renderSyndromeGroup('待诊断', profile.syndromeGroups.identified, 'identified')}
-                {renderSyndromeGroup('巩固中', profile.syndromeGroups.consolidating, 'consolidating')}
-                {renderSyndromeGroup('已掌握', profile.syndromeGroups.mastered, 'mastered')}
+                {renderSyndromeGroup(SYNDROME_GROUP_TITLES.in_progress, profile.syndromeGroups.in_progress)}
+                {renderSyndromeGroup(SYNDROME_GROUP_TITLES.identified, profile.syndromeGroups.identified)}
+                {renderSyndromeGroup(SYNDROME_GROUP_TITLES.consolidating, profile.syndromeGroups.consolidating)}
+                {renderSyndromeGroup(SYNDROME_GROUP_TITLES.mastered, profile.syndromeGroups.mastered)}
               </View>
             </>
           )}
@@ -148,188 +151,201 @@ export function StudentProfilePanel({
   );
 }
 
+/** 面板布局常量 */
+const PANEL = {
+  headerPaddingVertical: 14,
+  emptyStatePaddingVertical: 60,
+  emptyIconSize: 48,
+  emptyIconOpacity: 0.5,
+  styleCardPadding: 14,
+  stylePrimaryFontSize: 15,
+  trendItemSize: 40,
+  syndromesBottomMargin: 30,
+  severityDotSize: 10,
+} as const;
+
 const styles = StyleSheet.create({
   container: {
     flex: 1,
-    backgroundColor: '#ffffff',
+    backgroundColor: colors.bgApp,
   },
   header: {
     flexDirection: 'row',
     alignItems: 'center',
     justifyContent: 'space-between',
-    paddingHorizontal: 16,
-    paddingVertical: 14,
+    paddingHorizontal: spacing.lg,
+    paddingVertical: PANEL.headerPaddingVertical,
     borderBottomWidth: 1,
-    borderBottomColor: '#e5e7eb',
+    borderBottomColor: colors.borderSolid,
   },
   headerTitle: {
-    fontSize: 18,
+    fontSize: typography.xl.fontSize,
     fontWeight: '700',
-    color: '#1f2937',
+    color: colors.textPrimary,
   },
   closeButton: {
-    padding: 8,
+    padding: spacing.md,
   },
   closeIcon: {
-    fontSize: 18,
-    color: '#6b7280',
+    fontSize: typography.xl.fontSize,
+    color: colors.textTertiary,
   },
   content: {
     flex: 1,
-    paddingHorizontal: 16,
+    paddingHorizontal: spacing.lg,
   },
   emptyState: {
     alignItems: 'center',
-    paddingVertical: 60,
-    gap: 12,
+    paddingVertical: PANEL.emptyStatePaddingVertical,
+    gap: spacing.base,
   },
   emptyIcon: {
-    fontSize: 48,
-    opacity: 0.5,
+    fontSize: PANEL.emptyIconSize,
+    opacity: PANEL.emptyIconOpacity,
   },
   emptyText: {
-    fontSize: 16,
+    fontSize: typography.lg.fontSize,
     fontWeight: '600',
-    color: '#6b7280',
+    color: colors.textTertiary,
   },
   emptyHint: {
-    fontSize: 13,
-    color: '#9ca3af',
+    fontSize: typography.headingXs.fontSize,
+    color: colors.textDisabled,
   },
   levelSection: {
-    marginTop: 20,
-    gap: 12,
+    marginTop: spacing.lg2,
+    gap: spacing.base,
   },
   levelHeader: {
     flexDirection: 'row',
     alignItems: 'center',
-    gap: 8,
+    gap: spacing.md,
   },
   levelIcon: {
-    fontSize: 24,
+    fontSize: typography.xl.fontSize,
   },
   levelLabel: {
-    fontSize: 20,
+    fontSize: typography.xxl.fontSize,
     fontWeight: '700',
-    color: '#1f2937',
+    color: colors.textPrimary,
   },
   progressContainer: {
-    gap: 6,
+    gap: spacing.sm2,
   },
   progressTrack: {
-    height: 8,
-    backgroundColor: '#f3f4f6',
-    borderRadius: 4,
+    height: spacing.md,
+    backgroundColor: colors.bgTint,
+    borderRadius: radius.sm,
     overflow: 'hidden',
   },
   progressFill: {
     height: '100%',
     backgroundColor: colors.brand,
-    borderRadius: 4,
+    borderRadius: radius.sm,
   },
   progressText: {
-    fontSize: 12,
-    color: '#6b7280',
+    fontSize: typography.md.fontSize,
+    color: colors.textTertiary,
   },
   styleSection: {
-    marginTop: 24,
-    gap: 8,
+    marginTop: spacing.xl,
+    gap: spacing.md,
   },
   sectionTitle: {
-    fontSize: 14,
+    fontSize: typography.base.fontSize,
     fontWeight: '600',
-    color: '#4b5563',
+    color: colors.textSecondary,
   },
   styleCard: {
-    backgroundColor: '#f9fafb',
-    borderRadius: 10,
-    padding: 14,
-    gap: 8,
+    backgroundColor: colors.bgSoftest,
+    borderRadius: radius.xl,
+    padding: PANEL.styleCardPadding,
+    gap: spacing.md,
   },
   stylePrimary: {
-    fontSize: 15,
+    fontSize: PANEL.stylePrimaryFontSize,
     fontWeight: '600',
-    color: '#1f2937',
+    color: colors.textPrimary,
   },
   styleDesc: {
-    fontSize: 13,
-    color: '#6b7280',
-    lineHeight: 18,
+    fontSize: typography.headingXs.fontSize,
+    color: colors.textTertiary,
+    lineHeight: typography.headingXs.lineHeight,
   },
   styleTags: {
     flexDirection: 'row',
-    gap: 6,
-    marginTop: 4,
+    gap: spacing.sm2,
+    marginTop: spacing.sm,
   },
   styleTag: {
-    backgroundColor: '#eef2ff',
-    paddingHorizontal: 8,
-    paddingVertical: 4,
-    borderRadius: 6,
+    backgroundColor: colors.brandSoft,
+    paddingHorizontal: spacing.md,
+    paddingVertical: spacing.sm,
+    borderRadius: radius.md,
   },
   styleTagText: {
-    fontSize: 12,
-    color: '#6366f1',
+    fontSize: typography.md.fontSize,
+    color: colors.brand,
     fontWeight: '500',
   },
   trendsSection: {
-    marginTop: 24,
-    gap: 8,
+    marginTop: spacing.xl,
+    gap: spacing.md,
   },
   trendsRow: {
     flexDirection: 'row',
-    gap: 12,
+    gap: spacing.base,
   },
   trendItem: {
-    width: 40,
-    height: 40,
-    backgroundColor: '#f9fafb',
-    borderRadius: 8,
+    width: PANEL.trendItemSize,
+    height: PANEL.trendItemSize,
+    backgroundColor: colors.bgSoftest,
+    borderRadius: radius.base,
     alignItems: 'center',
     justifyContent: 'center',
   },
   trendIcon: {
-    fontSize: 20,
+    fontSize: typography.xxl.fontSize,
   },
   syndromesSection: {
-    marginTop: 24,
-    marginBottom: 30,
-    gap: 12,
+    marginTop: spacing.xl,
+    marginBottom: PANEL.syndromesBottomMargin,
+    gap: spacing.base,
   },
   syndromeGroup: {
-    gap: 6,
+    gap: spacing.sm2,
   },
   syndromeGroupTitle: {
-    fontSize: 12,
+    fontSize: typography.md.fontSize,
     fontWeight: '600',
-    color: '#6b7280',
-    marginBottom: 4,
+    color: colors.textTertiary,
+    marginBottom: spacing.sm,
   },
   syndromeItem: {
     flexDirection: 'row',
     alignItems: 'center',
     justifyContent: 'space-between',
-    backgroundColor: '#ffffff',
+    backgroundColor: colors.bgApp,
     borderWidth: 1,
-    borderColor: '#e5e7eb',
-    borderRadius: 8,
-    paddingHorizontal: 12,
-    paddingVertical: 10,
+    borderColor: colors.borderSolid,
+    borderRadius: radius.base,
+    paddingHorizontal: spacing.base,
+    paddingVertical: spacing.md2,
   },
   syndromeItemLeft: {
     flexDirection: 'row',
     alignItems: 'center',
-    gap: 8,
+    gap: spacing.md,
     flex: 1,
   },
   syndromeItemName: {
-    fontSize: 13,
-    color: '#1f2937',
+    fontSize: typography.headingXs.fontSize,
+    color: colors.textPrimary,
     fontWeight: '500',
   },
   severityDot: {
-    width: 10,
-    height: 10,
-    borderRadius: 5,
+    width: PANEL.severityDotSize,
+    height: PANEL.severityDotSize,
+    borderRadius: PANEL.severityDotSize / 2,
   },
 });

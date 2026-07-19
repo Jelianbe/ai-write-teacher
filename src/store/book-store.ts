@@ -1,7 +1,10 @@
 import { create } from 'zustand';
-import type { Manuscript, Chapter } from '../types/db';
-import { listManuscripts, getManuscript, listChapters, getChapter } from '../db/dao/basic-dao';
+import type { Manuscript, Chapter, AttachedFile } from '../types/db';
+import { listManuscripts, listChapters, getChapter, getOrCreateSessionForManuscript } from '../db/dao/basic-dao';
 import { getLatestDiagnosis } from '../db/dao/diagnosis-dao';
+import { listAttachedFiles } from '../db/dao/file-dao';
+import { parseJson } from '../db/index';
+import { logError, logWarn } from '../services/error-logger';
 
 /**
  * 章节诊断快照，用于在 manuscript-detail 页展示每章的诊断状态
@@ -12,6 +15,14 @@ export interface ChapterDiagnosisSnapshot {
   syndromeCount: number;
   severityCount: { L1: number; L2: number; L3: number };
   topSyndrome: string | null;
+}
+
+/**
+ * 诊断症候摘要（用于解析 diagnosis.syndromes 字段）
+ */
+interface SyndromeSummaryEntry {
+  severity?: string;
+  name?: string;
 }
 
 /**
@@ -29,6 +40,8 @@ interface BookState {
   manuscripts: Manuscript[];
   /** 按 manuscriptId 索引的章节缓存 */
   chaptersCache: Record<string, Chapter[]>;
+  /** 按 manuscriptId 索引的附属文件缓存 */
+  filesCache: Record<string, AttachedFile[]>;
   /** 按 chapterId 索引的诊断快照 */
   chapterDiagnoses: Record<string, ChapterDiagnosisSnapshot>;
   /** 全局版本号，每次数据变更 +1，用于触发依赖方刷新 */
@@ -50,18 +63,28 @@ interface BookState {
   /** 增量添加章节 */
   addChapter: (manuscriptId: string, chapter: Chapter) => void;
   /** 更新单个章节（编辑器保存后） */
-  updateChapterInfo: (manuscriptId: string, chapterId: string, partial: Partial<Pick<Chapter, 'title' | 'word_count' | 'status' | 'last_diagnosed_at'>>) => void;
+  updateChapterInfo: (manuscriptId: string, chapterId: string, partial: Partial<Pick<Chapter, 'title' | 'word_count' | 'status' | 'last_diagnosed_at' | 'content'>>) => void;
   /** 刷新单个章节的诊断快照 */
   refreshChapterDiagnosis: (chapterId: string) => Promise<void>;
   /** 直接设置章节诊断快照 */
   updateChapterDiagnosis: (chapterId: string, snapshot: Partial<ChapterDiagnosisSnapshot>) => void;
+
+  // ---------- 文件操作 ----------
+  /** 加载某稿件的全部附属文件 */
+  loadFiles: (manuscriptId: string) => Promise<void>;
+  /** 增量添加文件 */
+  addFile: (manuscriptId: string, file: AttachedFile) => void;
+  /** 移除文件 */
+  removeFile: (manuscriptId: string, fileId: string) => void;
+
   /** 版本号+1（用于触发其他页面的 useEffect 刷新） */
   bumpVersion: () => void;
 }
 
-export const useBookStore = create<BookState>((set, get) => ({
+export const useBookStore = create<BookState>((set) => ({
   manuscripts: [],
   chaptersCache: {},
+  filesCache: {},
   chapterDiagnoses: {},
   version: 0,
 
@@ -70,7 +93,8 @@ export const useBookStore = create<BookState>((set, get) => ({
       const manuscripts = await listManuscripts();
       set({ manuscripts });
     } catch (e) {
-      console.warn('[book-store] 加载稿件列表失败', e);
+      const message = e instanceof Error ? e.message : '加载稿件列表失败';
+      logWarn('[book-store] 加载稿件列表失败', { context: { operation: 'listManuscripts', error: message } });
     }
   },
 
@@ -91,15 +115,18 @@ export const useBookStore = create<BookState>((set, get) => ({
   },
 
   removeManuscript: (id: string) => {
-    set((state) => ({
-      manuscripts: state.manuscripts.filter((m) => m.id !== id),
-      // eslint-disable-next-line @typescript-eslint/no-unused-vars
-      chaptersCache: (() => {
-        const { [id]: _, ...rest } = state.chaptersCache;
-        return rest;
-      })(),
-      version: state.version + 1,
-    }));
+    set((state) => {
+      const nextChaptersCache = { ...state.chaptersCache };
+      delete nextChaptersCache[id];
+      const nextFilesCache = { ...state.filesCache };
+      delete nextFilesCache[id];
+      return {
+        manuscripts: state.manuscripts.filter((m) => m.id !== id),
+        chaptersCache: nextChaptersCache,
+        filesCache: nextFilesCache,
+        version: state.version + 1,
+      };
+    });
   },
 
   loadChapters: async (manuscriptId: string) => {
@@ -109,7 +136,8 @@ export const useBookStore = create<BookState>((set, get) => ({
         chaptersCache: { ...state.chaptersCache, [manuscriptId]: chapters },
       }));
     } catch (e) {
-      console.warn('[book-store] 加载章节列表失败', e);
+      const message = e instanceof Error ? e.message : '加载章节列表失败';
+      logWarn('[book-store] 加载章节列表失败', { context: { operation: 'listChapters', manuscriptId, error: message } });
     }
   },
 
@@ -147,7 +175,6 @@ export const useBookStore = create<BookState>((set, get) => ({
       if (!chapter) return;
 
       // 找到该章节对应的 session_id
-      const { getOrCreateSessionForManuscript } = await import('../db/dao/basic-dao');
       const sessionId = await getOrCreateSessionForManuscript(chapter.manuscript_id, chapterId);
       const diagnosis = await getLatestDiagnosis(sessionId);
 
@@ -156,8 +183,8 @@ export const useBookStore = create<BookState>((set, get) => ({
         diagnosedAt: chapter.last_diagnosed_at,
         syndromeCount: diagnosis?.syndromes
           ? (typeof diagnosis.syndromes === 'string'
-              ? JSON.parse(diagnosis.syndromes).length
-              : (diagnosis.syndromes as unknown[]).length)
+              ? parseJson<SyndromeSummaryEntry[]>(diagnosis.syndromes, []).length
+              : (diagnosis.syndromes as SyndromeSummaryEntry[]).length)
           : 0,
         severityCount: { L1: 0, L2: 0, L3: 0 },
         topSyndrome: null,
@@ -165,8 +192,8 @@ export const useBookStore = create<BookState>((set, get) => ({
 
       if (diagnosis?.syndromes) {
         const syndromes = typeof diagnosis.syndromes === 'string'
-          ? JSON.parse(diagnosis.syndromes)
-          : diagnosis.syndromes;
+          ? parseJson<SyndromeSummaryEntry[]>(diagnosis.syndromes, [])
+          : (diagnosis.syndromes as SyndromeSummaryEntry[]);
         for (const s of syndromes) {
           const sev = s.severity as 'L1' | 'L2' | 'L3';
           if (sev === 'L1' || sev === 'L2' || sev === 'L3') {
@@ -174,7 +201,7 @@ export const useBookStore = create<BookState>((set, get) => ({
           }
         }
         if (syndromes.length > 0) {
-          snapshot.topSyndrome = syndromes[0].name;
+          snapshot.topSyndrome = syndromes[0].name ?? null;
         }
       }
 
@@ -197,7 +224,8 @@ export const useBookStore = create<BookState>((set, get) => ({
         version: state.version + 1,
       }));
     } catch (e) {
-      console.warn('[book-store] 刷新章节诊断失败', e);
+      const message = e instanceof Error ? e.message : '刷新章节诊断失败';
+      logError('[book-store] 刷新章节诊断失败', { category: 'database', context: { operation: 'refreshChapterDiagnosis', chapterId, error: message } });
     }
   },
 
@@ -218,6 +246,44 @@ export const useBookStore = create<BookState>((set, get) => ({
       },
       version: state.version + 1,
     }));
+  },
+
+  loadFiles: async (manuscriptId: string) => {
+    try {
+      const files = await listAttachedFiles(manuscriptId);
+      set((state) => ({
+        filesCache: { ...state.filesCache, [manuscriptId]: files },
+      }));
+    } catch (e) {
+      const message = e instanceof Error ? e.message : '加载文件列表失败';
+      logWarn('[book-store] 加载文件列表失败', { context: { operation: 'listAttachedFiles', manuscriptId, error: message } });
+    }
+  },
+
+  addFile: (manuscriptId, file) => {
+    set((state) => {
+      const existing = state.filesCache[manuscriptId] || [];
+      return {
+        filesCache: {
+          ...state.filesCache,
+          [manuscriptId]: [file, ...existing],
+        },
+        version: state.version + 1,
+      };
+    });
+  },
+
+  removeFile: (manuscriptId, fileId) => {
+    set((state) => {
+      const existing = state.filesCache[manuscriptId] || [];
+      return {
+        filesCache: {
+          ...state.filesCache,
+          [manuscriptId]: existing.filter((f) => f.id !== fileId),
+        },
+        version: state.version + 1,
+      };
+    });
   },
 
   bumpVersion: () => {

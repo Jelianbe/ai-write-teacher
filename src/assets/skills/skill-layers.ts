@@ -39,7 +39,7 @@ export type L1SkillId = (typeof L1_SKILL_IDS)[number];
 // ─── L2 按需层 ───────────────────────────────────────────────
 
 /** L2 加载模式：决定注入哪组 skill */
-export type L2Mode = 'beginner' | 'diagnosis' | 'training' | 'advanced' | 'none';
+export type L2Mode = 'beginner' | 'diagnosis' | 'training' | 'advanced' | 'outline' | 'none';
 
 /** L2 各组 skill ID 映射 */
 export const L2_SKILL_MAP: Record<L2Mode, string[]> = {
@@ -89,6 +89,13 @@ export const L2_SKILL_MAP: Record<L2Mode, string[]> = {
     'genre-guide',               // ~3500 tokens (P3 体裁专项突破)
     'reference-drawer',          // ~800 tokens
   ],
+  outline: [
+    'plot-design',               // ~3400 tokens (情节与结构设计方法论)
+    'narrative-design',          // ~3800 tokens (世界观 + 角色构建方法论)
+    'outline-diagnosis',         // ~4200 tokens (大纲结构诊断)
+    'coaching-actions',          // ~2200 tokens (A005阶段拆分 / A001缩小范围)
+    'reader-awareness',          // ~2200 tokens (读者视角)
+  ],
 };
 
 // ─── L2 决议逻辑 ─────────────────────────────────────────────
@@ -98,6 +105,8 @@ export interface SkillLoadContext {
   attitude: AttitudeLevel;
   subphase?: TeachingSubphase;
   isBeginner?: boolean;
+  /** 是否为大纲规划语境（从 apps.tsx 跳转或关键词检测触发） */
+  isOutlineContext?: boolean;
 }
 
 /**
@@ -111,7 +120,10 @@ export interface SkillLoadContext {
  *   5. 无法决议 → none（不加载 L2）
  */
 export function resolveL2Mode(ctx: SkillLoadContext): L2Mode {
-  const { phase, subphase, isBeginner } = ctx;
+  const { phase, subphase, isBeginner, isOutlineContext } = ctx;
+
+  // 规则0：大纲语境优先（在任何阶段都可触发）
+  if (isOutlineContext) return 'outline';
 
   // 规则1：零基础优先（P0-P2 均可加载 beginner path）
   if (isBeginner && (phase === 'P0_ENGAGE' || phase === 'P1_WORLD' || phase === 'P2_PRACTICE_LOOP')) {

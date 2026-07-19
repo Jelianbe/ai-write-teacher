@@ -9,6 +9,7 @@ CREATE TABLE IF NOT EXISTS manuscripts (
   title       TEXT NOT NULL DEFAULT '',
   description TEXT NOT NULL DEFAULT '',
   genre       TEXT NOT NULL DEFAULT '',
+  language    TEXT NOT NULL DEFAULT '中文',
   status      TEXT NOT NULL DEFAULT 'active' CHECK(status IN ('active','archived')),
   sort_order  INTEGER NOT NULL DEFAULT 0,
   created_at  INTEGER NOT NULL DEFAULT (unixepoch()),
@@ -23,7 +24,6 @@ CREATE TABLE IF NOT EXISTS chapters (
   word_count         INTEGER NOT NULL DEFAULT 0,
   sort_order         INTEGER NOT NULL DEFAULT 0,
   status             TEXT NOT NULL DEFAULT 'draft' CHECK(status IN ('draft','revising','complete')),
-  last_diagnosed_at  INTEGER DEFAULT NULL,
   created_at         INTEGER NOT NULL DEFAULT (unixepoch()),
   updated_at         INTEGER NOT NULL DEFAULT (unixepoch())
 );

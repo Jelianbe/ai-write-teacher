@@ -2,37 +2,35 @@
  * 评估相关共享工具函数
  * 从 EvaluationReportPanel / StudentProfilePanel / PhaseSummaryCard 抽取
  */
+import { colors } from '@/config/theme';
 import type { EvaluationTrend } from '../types/display';
 
+const TREND_ICON: Record<EvaluationTrend, string> = {
+  improving: '📈',
+  stable: '➡️',
+  worsening: '📉',
+};
+
+const TREND_COLOR: Record<EvaluationTrend, string> = {
+  improving: colors.success,
+  stable: colors.textTertiary,
+  worsening: colors.danger,
+};
+
+const TREND_LABEL: Record<EvaluationTrend, string> = {
+  improving: '改善',
+  stable: '稳定',
+  worsening: '恶化',
+};
+
 export function getTrendIcon(trend: EvaluationTrend): string {
-  switch (trend) {
-    case 'improving':
-      return '📈';
-    case 'stable':
-      return '➡️';
-    case 'worsening':
-      return '📉';
-  }
+  return TREND_ICON[trend];
 }
 
 export function getTrendColor(trend: EvaluationTrend): string {
-  switch (trend) {
-    case 'improving':
-      return '#10b981';
-    case 'stable':
-      return '#6b7280';
-    case 'worsening':
-      return '#ef4444';
-  }
+  return TREND_COLOR[trend];
 }
 
 export function getTrendLabel(trend: EvaluationTrend): string {
-  switch (trend) {
-    case 'improving':
-      return '改善';
-    case 'stable':
-      return '稳定';
-    case 'worsening':
-      return '恶化';
-  }
+  return TREND_LABEL[trend];
 }

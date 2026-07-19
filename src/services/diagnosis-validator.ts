@@ -1,6 +1,7 @@
 import { z } from 'zod';
 import type { DiagnosisResult, TeachingMode, TeachingPhase } from '../types/db';
 import { SYNDROME_CODE_RE, ACTION_CODE_RE } from '../config/skill-ids';
+import { DIAGNOSIS_LIMITS } from '@/config/shared-constants';
 
 const VALID_SEVERITIES = ['L1', 'L2', 'L3'] as const;
 const VALID_PHASES: TeachingPhase[] = ['P0_ENGAGE', 'P1_WORLD', 'P2_PRACTICE_LOOP', 'P3_TRAINING', 'P4_REVIEW'];
@@ -82,7 +83,7 @@ export function validateNaturalLanguage(raw: string, attitude?: 'doubao' | 'yues
   const paragraphs = cleaned.split('\n').filter(p => p.trim().length > 0);
   for (const para of paragraphs) {
     if (para.length > REWRITE_THRESHOLD && !para.includes('"') && !para.includes('「') && !para.includes('『')) {
-      fixes.push({ type: 'V-01', original: para.slice(0, 60) + '...', replacement: '（检测到连续改写，已在日志中记录）' });
+      fixes.push({ type: 'V-01', original: para.slice(0, DIAGNOSIS_LIMITS.REWRITE_PREVIEW_LENGTH) + '...', replacement: '（检测到连续改写，已在日志中记录）' });
     }
   }
 

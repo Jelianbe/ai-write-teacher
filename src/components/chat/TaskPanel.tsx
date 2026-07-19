@@ -20,13 +20,30 @@ const SEVERITY_LABELS: Record<Severity, string> = {
   L3: '严重',
 };
 
+const TASK_TEXT = {
+  headerTitle: '练习任务',
+  problems: (n: number) => `${n} 个问题`,
+  complete: '完成',
+  empty: {
+    icon: '✅',
+    title: '暂无活跃问题',
+    desc: '完成诊断后会显示需要解决的问题',
+  },
+} as const;
+
+const TASK_LAYOUT = {
+  severityDotSize: 8,
+  accentBorderWidth: 3,
+  accentBorderRadius: radius.xs,
+} as const;
+
 export function TaskPanel({ problems, onMarkComplete }: TaskPanelProps) {
   if (problems.length === 0) {
     return (
       <EmptyState
-        icon="✅"
-        title="暂无活跃问题"
-        description="完成诊断后会显示需要解决的问题"
+        icon={TASK_TEXT.empty.icon}
+        title={TASK_TEXT.empty.title}
+        description={TASK_TEXT.empty.desc}
       />
     );
   }
@@ -34,8 +51,8 @@ export function TaskPanel({ problems, onMarkComplete }: TaskPanelProps) {
   return (
     <ScrollView style={styles.container}>
       <View style={styles.header}>
-        <Text style={styles.headerTitle}>练习任务</Text>
-        <Text style={styles.headerCount}>{problems.length} 个问题</Text>
+        <Text style={styles.headerTitle}>{TASK_TEXT.headerTitle}</Text>
+        <Text style={styles.headerCount}>{TASK_TEXT.problems(problems.length)}</Text>
       </View>
       <View style={styles.divider} />
       {problems.map((problem) => (
@@ -54,7 +71,7 @@ export function TaskPanel({ problems, onMarkComplete }: TaskPanelProps) {
               style={styles.completeButton}
               onPress={() => onMarkComplete(problem.syndrome_id)}
             >
-              <Text style={styles.completeButtonText}>完成</Text>
+              <Text style={styles.completeButtonText}>{TASK_TEXT.complete}</Text>
             </TouchableOpacity>
           )}
         </View>
@@ -116,14 +133,14 @@ const styles = StyleSheet.create({
     flexDirection: 'row',
     alignItems: 'center',
     gap: spacing.md2,
-    borderLeftWidth: 3,
+    borderLeftWidth: TASK_LAYOUT.accentBorderWidth,
     paddingLeft: spacing.md2,
-    borderRadius: 2,
+    borderRadius: TASK_LAYOUT.accentBorderRadius,
   },
   severityDot: {
-    width: 8,
-    height: 8,
-    borderRadius: 4,
+    width: TASK_LAYOUT.severityDotSize,
+    height: TASK_LAYOUT.severityDotSize,
+    borderRadius: TASK_LAYOUT.severityDotSize / 2,
     flexShrink: 0,
   },
   taskContent: {

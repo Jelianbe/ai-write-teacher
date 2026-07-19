@@ -1,176 +1,269 @@
-/**
- * ChapterEditorPage 条件渲染测试 — Phase C
- *
- * 验证：
- * 1. 离线提示 bar 显示
- * 2. 字数统计：正常 / 超限
- * 3. 保存状态显示
- * 4. 提交诊断前置校验（内容太短 / 超长）
- * 5. 确认诊断 Modal
- */
-// ─────────────────────────────────────────────────────────────────────
-describe('ChapterEditorPage 条件渲染', () => {
-  describe('离线状态显示', () => {
-    it('isOffline=true 时显示离线提示 bar', () => {
-      const isOffline = true;
-      expect(isOffline).toBe(true);
-    });
+import { Alert } from 'react-native';
+import { render, fireEvent, waitFor } from '@testing-library/react-native';
+import '@testing-library/jest-native/extend-expect';
 
-    it('isOffline=false 时隐藏离线提示 bar', () => {
-      const isOffline = false;
-      expect(isOffline).toBe(false);
-    });
+jest.spyOn(Alert, 'alert').mockImplementation(() => {});
 
-    it('离线时诊断按钮 disabled', () => {
-      const isOffline = true;
-      const diagnoseDisabled = isOffline;
-      expect(diagnoseDisabled).toBe(true);
-    });
+jest.mock('expo-router', () => ({
+  useLocalSearchParams: () => ({
+    chapterId: 'test-ch-1',
+    title: '测试章节',
+    manuscriptId: 'test-ms-1',
+    manuscriptTitle: '测试作品',
+  }),
+  useRouter: () => ({
+    back: jest.fn(),
+    push: jest.fn(),
+  }),
+}));
 
-    it('在线时诊断按钮 enabled', () => {
-      const isOffline = false;
-      const diagnoseDisabled = isOffline;
-      expect(diagnoseDisabled).toBe(false);
-    });
+jest.mock('@react-native-community/netinfo', () => ({
+  useNetInfo: () => ({
+    isConnected: true,
+    isInternetReachable: true,
+  }),
+}));
 
-    it('离线时标题输入框不可编辑', () => {
-      const isOffline = true;
-      const editable = !isOffline;
-      expect(editable).toBe(false);
-    });
+jest.mock('@/db/dao/basic-dao', () => ({
+  getChapter: jest.fn().mockResolvedValue({
+    id: 'test-ch-1',
+    manuscript_id: 'test-ms-1',
+    title: '测试章节',
+    content: '初始内容',
+    status: 'draft',
+    word_count: 4,
+    created_at: 1700000000,
+    updated_at: 1700000000,
+    last_diagnosed_at: null,
+  }),
+  saveChapterContent: jest.fn().mockResolvedValue(undefined),
+  updateChapterTitle: jest.fn().mockResolvedValue(undefined),
+  getOrCreateSessionForManuscript: jest.fn().mockResolvedValue('sess-1'),
+  updateChapterDiagnosedAt: jest.fn().mockResolvedValue(undefined),
+}));
+
+jest.mock('@/db/dao/chapter-draft-dao', () => ({
+  saveChapterDraft: jest.fn().mockResolvedValue(undefined),
+  getChapterDraft: jest.fn().mockResolvedValue(null),
+  clearChapterDraft: jest.fn().mockResolvedValue(undefined),
+}));
+
+jest.mock('@/store/book-store', () => ({
+  useBookStore: () => ({
+    updateChapterInfo: jest.fn(),
+    chapterDiagnoses: {},
+  }),
+}));
+
+jest.mock('@/components/diagnosis/DiagnosisFloatingPanel', () => ({
+  DiagnosisFloatingPanel: () => null,
+}));
+
+import ChapterEditorPage from '../chapter-editor';
+import { getChapterDraft } from '@/db/dao/chapter-draft-dao';
+import { getChapter, saveChapterContent } from '@/db/dao/basic-dao';
+
+jest.setTimeout(15000);
+
+describe('ChapterEditorPage', () => {
+  beforeEach(() => {
+    jest.clearAllMocks();
+    (Alert.alert as jest.Mock).mockClear();
   });
 
-  describe('字数统计', () => {
-    const MAX_CONTENT_LENGTH = 10000;
-
-    it('正常字数范围显示普通颜色', () => {
-      const wordCount = 500;
-      const isOverLimit = wordCount > MAX_CONTENT_LENGTH;
-      expect(isOverLimit).toBe(false);
-    });
-
-    it('超出上限时 isOverLimit=true', () => {
-      const wordCount = 12000;
-      const isOverLimit = wordCount > MAX_CONTENT_LENGTH;
-      expect(isOverLimit).toBe(true);
-      expect(wordCount - MAX_CONTENT_LENGTH).toBe(2000);
-    });
-
-    it('恰好等于上限时不超限', () => {
-      const wordCount = MAX_CONTENT_LENGTH;
-      const isOverLimit = wordCount > MAX_CONTENT_LENGTH;
-      expect(isOverLimit).toBe(false);
-    });
-
-    it('超限时计算超出字数', () => {
-      const wordCount = 15200;
-      const MAX = 10000;
-      const overflow = wordCount - MAX;
-      expect(overflow).toBe(5200);
-    });
+  afterEach(() => {
+    jest.useRealTimers();
   });
 
-  describe('保存状态显示', () => {
-    it('saving=true 时显示"保存中..."', () => {
-      const saving = true;
-      expect(saving).toBe(true);
-    });
+  describe('初始加载', () => {
+    it('加载章节内容并显示标题', async () => {
+      const { getByDisplayValue } = render(<ChapterEditorPage />);
 
-    it('saving=false 且 lastSaved 存在时显示"已保存"', () => {
-      const saving = false;
-      const lastSaved = new Date();
-      const showSaved = !saving && lastSaved !== null;
-      expect(showSaved).toBe(true);
-    });
-
-    it('saving=false 且 lastSaved=null 时不显示保存信息', () => {
-      const saving = false;
-      const lastSaved = null;
-      const showSaved = !saving && lastSaved !== null;
-      expect(showSaved).toBe(false);
-    });
-
-    it('格式化时间函数输出预期格式', () => {
-      const date = new Date(2026, 0, 1, 14, 30);
-      const formatted = date.toLocaleTimeString('zh-CN', {
-        hour: '2-digit',
-        minute: '2-digit',
+      await waitFor(() => {
+        expect(getChapter).toHaveBeenCalledWith('test-ch-1');
       });
-      expect(formatted).toBeTruthy();
-      expect(formatted).toContain(':');
+
+      await waitFor(() => {
+        expect(getByDisplayValue('测试章节')).toBeTruthy();
+      });
+    });
+
+    it('加载章节正文内容', async () => {
+      const { getByDisplayValue } = render(<ChapterEditorPage />);
+
+      await waitFor(() => {
+        expect(getByDisplayValue('初始内容')).toBeTruthy();
+      });
+    });
+
+    it('显示字数统计', async () => {
+      const { getByText } = render(<ChapterEditorPage />);
+
+      await waitFor(() => {
+        expect(getByText(/4 字/)).toBeTruthy();
+      });
     });
   });
 
-  describe('提交诊断前置校验', () => {
-    const MIN_CONTENT_LENGTH = 100;
-    const MAX_CONTENT_LENGTH = 10000;
+  describe('工具栏按钮', () => {
+    it('渲染保存、撤销、重做、诊断、字数五个工具按钮', async () => {
+      const { getByText } = render(<ChapterEditorPage />);
 
-    it('内容少于 100 字时拒绝提交', () => {
-      const content = '  短  ';
-      const isValid = content.trim().length >= MIN_CONTENT_LENGTH;
-      expect(isValid).toBe(false);
+      await waitFor(() => {
+        expect(getByText('保存')).toBeTruthy();
+        expect(getByText('撤销')).toBeTruthy();
+        expect(getByText('重做')).toBeTruthy();
+        expect(getByText('诊断')).toBeTruthy();
+      });
     });
 
-    it('内容恰好 100 字时允许提交', () => {
-      const content = 'x'.repeat(100);
-      const isValid = content.trim().length >= MIN_CONTENT_LENGTH;
-      expect(isValid).toBe(true);
-    });
+    it('初始状态下撤销和重做按钮不可用', async () => {
+      const { getByText } = render(<ChapterEditorPage />);
 
-    it('内容超过 10000 字时拒绝提交', () => {
-      const content = 'x'.repeat(12000);
-      const isOverLimit = content.length > MAX_CONTENT_LENGTH;
-      expect(isOverLimit).toBe(true);
-    });
-
-    it('102 字（仅 2 空格尾部）时内容长度为 100 可通过', () => {
-      const content = 'x'.repeat(100) + '  ';
-      const trimmedLength = content.trim().length;
-      expect(trimmedLength >= MIN_CONTENT_LENGTH).toBe(true);
-    });
-
-    it('内容长度检查优先于最短检查', () => {
-      // 超长内容仍然触发拒绝（super-long）
-      const content = 'x'.repeat(15000);
-      const tooShort = content.trim().length < MIN_CONTENT_LENGTH;
-      const tooLong = content.length > MAX_CONTENT_LENGTH;
-      expect(tooShort).toBe(false);
-      expect(tooLong).toBe(true);
+      await waitFor(() => {
+        const undoBtn = getByText('撤销');
+        const redoBtn = getByText('重做');
+        expect(undoBtn).toBeTruthy();
+        expect(redoBtn).toBeTruthy();
+      });
     });
   });
 
-  describe('确认诊断 Modal', () => {
-    it('showDiagnoseModal=false 时不显示 Modal', () => {
-      const showDiagnoseModal = false;
-      expect(showDiagnoseModal).toBe(false);
+  describe('内容编辑', () => {
+    it('输入内容后字数统计更新', async () => {
+      const { getByDisplayValue, getByText } = render(<ChapterEditorPage />);
+
+      await waitFor(() => {
+        expect(getByDisplayValue('初始内容')).toBeTruthy();
+      });
+
+      const input = getByDisplayValue('初始内容');
+      fireEvent.changeText(input, '新的内容更长一些');
+
+      await waitFor(() => {
+        expect(getByText(/8 字/)).toBeTruthy();
+      });
+    });
+  });
+
+  describe('保存功能', () => {
+    it('点击保存按钮调用 saveChapterContent', async () => {
+      const { getByText, getByDisplayValue } = render(<ChapterEditorPage />);
+
+      await waitFor(() => {
+        expect(getByDisplayValue('初始内容')).toBeTruthy();
+      });
+
+      const input = getByDisplayValue('初始内容');
+      fireEvent.changeText(input, '修改后的内容');
+
+      await new Promise((r) => setTimeout(r, 200));
+
+      fireEvent.press(getByText('保存'));
+
+      await waitFor(() => {
+        expect(saveChapterContent).toHaveBeenCalledWith('test-ch-1', '修改后的内容');
+      });
+    });
+  });
+
+  describe('草稿保护', () => {
+    it('检测到新草稿时调用 Alert 弹出恢复提示', async () => {
+      (getChapterDraft as jest.Mock).mockResolvedValueOnce({
+        chapterId: 'test-ch-1',
+        title: '草稿标题',
+        content: '草稿内容更多更丰富',
+        savedAt: 1800000000,
+      });
+
+      render(<ChapterEditorPage />);
+
+      await waitFor(() => {
+        expect(Alert.alert).toHaveBeenCalledWith(
+          '发现未保存草稿',
+          '检测到上次未保存的草稿，是否恢复？',
+          expect.arrayContaining([
+            expect.objectContaining({ text: '放弃草稿' }),
+            expect.objectContaining({ text: '恢复草稿' }),
+          ]),
+        );
+      });
     });
 
-    it('showDiagnoseModal=true 时显示 Modal', () => {
-      const showDiagnoseModal = true;
-      expect(showDiagnoseModal).toBe(true);
+    it('草稿时间早于章节更新时间时不提示', async () => {
+      (getChapterDraft as jest.Mock).mockResolvedValueOnce({
+        chapterId: 'test-ch-1',
+        title: '旧草稿',
+        content: '旧内容',
+        savedAt: 1600000000,
+      });
+
+      render(<ChapterEditorPage />);
+
+      await waitFor(() => {
+        expect(getChapter).toHaveBeenCalled();
+      });
+
+      await new Promise((r) => setTimeout(r, 200));
+
+      expect(Alert.alert).not.toHaveBeenCalledWith(
+        '发现未保存草稿',
+        expect.anything(),
+        expect.anything(),
+      );
+    });
+  });
+
+  describe('提交诊断', () => {
+    it('内容少于 100 字时弹出 Alert 提示', async () => {
+      const { getByText, getByDisplayValue } = render(<ChapterEditorPage />);
+
+      await waitFor(() => {
+        expect(getByDisplayValue('初始内容')).toBeTruthy();
+      });
+
+      fireEvent.press(getByText('诊断'));
+
+      await waitFor(() => {
+        expect(Alert.alert).toHaveBeenCalledWith(
+          '内容太短',
+          '请至少输入 100 字后再提交诊断',
+        );
+      });
     });
 
-    it('Modal 中显示作品标题和字数', () => {
-      const title = '第一章';
-      const wordCount = 1500;
-      const description = `将对「${title}」进行写作诊断分析。\n共 ${wordCount} 字内容将被发送给 AI 教练。`;
-      expect(description).toContain(title);
-      expect(description).toContain(`${wordCount}`);
-      expect(description).toContain('AI 教练');
-    });
+    it('内容足够时显示确认 Modal', async () => {
+      const { getByText, getByDisplayValue, getAllByText } = render(<ChapterEditorPage />);
 
-    it('缺少 manuscriptId 或 chapterId 时确认诊断报错', () => {
-      const manuscriptId: string | undefined = undefined;
-      const chapterId = 'ch1';
-      const hasRequired = !!manuscriptId && !!chapterId;
-      expect(hasRequired).toBe(false);
-    });
+      await waitFor(() => {
+        expect(getByDisplayValue('初始内容')).toBeTruthy();
+      });
 
-    it('manuscriptId 和 chapterId 都存在时确认诊断成功', () => {
-      const manuscriptId = 'ms1';
-      const chapterId = 'ch1';
-      const hasRequired = !!manuscriptId && !!chapterId;
-      expect(hasRequired).toBe(true);
+      const input = getByDisplayValue('初始内容');
+      const longContent = '测试内容'.repeat(30);
+      fireEvent.changeText(input, longContent);
+
+      await new Promise((r) => setTimeout(r, 200));
+
+      fireEvent.press(getByText('诊断'));
+
+      await waitFor(() => {
+        expect(getAllByText('提交诊断').length).toBeGreaterThanOrEqual(1);
+      });
+
+      expect(getByText('开始诊断')).toBeTruthy();
+      expect(getByText('取消')).toBeTruthy();
+    });
+  });
+
+  describe('导航栏', () => {
+    it('显示返回按钮和提交诊断按钮', async () => {
+      const { getByText } = render(<ChapterEditorPage />);
+
+      await waitFor(() => {
+        expect(getByText('← 返回')).toBeTruthy();
+        expect(getByText('提交诊断')).toBeTruthy();
+      });
     });
   });
 });

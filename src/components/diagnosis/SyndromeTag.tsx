@@ -1,18 +1,19 @@
 import { View, Text, StyleSheet } from 'react-native';
 import type { Severity } from '@/types/db';
 import type { TeachingState } from '@/types/profile';
+import { colors, spacing, radius, typography } from '@/config/theme';
 
 const SEVERITY_COLORS: Record<Severity, string> = {
-  L1: '#22c55e',
-  L2: '#f59e0b',
-  L3: '#ef4444',
+  L1: colors.severity.L1,
+  L2: colors.severity.L2,
+  L3: colors.severity.L3,
 };
 
 const TEACHING_STATE_COLORS: Record<TeachingState, string> = {
-  identified: '#fbbf24', // 黄色
-  in_progress: '#3b82f6', // 蓝色
-  consolidating: '#22c55e', // 绿色
-  mastered: '#94a3b8', // 灰色
+  identified: colors.warning,
+  in_progress: colors.info,
+  consolidating: colors.success,
+  mastered: colors.textDisabled,
 };
 
 interface SyndromeTagProps {
@@ -67,45 +68,51 @@ export function SyndromeTag({ name, severity, size = 'md', teachingState }: Synd
   );
 }
 
+/** 症候标签布局常量 */
+const SYNDROME_TAG_LAYOUT = {
+  dotSize: 6,
+  dotSizeSm: 5,
+} as const;
+
 const styles = StyleSheet.create({
   container: {
     flexDirection: 'row',
     alignItems: 'center',
-    paddingHorizontal: 8,
-    paddingVertical: 4,
-    borderRadius: 6,
+    paddingHorizontal: spacing.md,
+    paddingVertical: spacing.sm,
+    borderRadius: radius.md,
     borderWidth: 1,
-    gap: 4,
+    gap: spacing.sm,
   },
   containerSm: {
-    paddingHorizontal: 6,
-    paddingVertical: 2,
-    gap: 3,
+    paddingHorizontal: spacing.sm2,
+    paddingVertical: spacing.xs,
+    gap: spacing.xs + 1, /* 3 */
   },
   dot: {
-    width: 6,
-    height: 6,
-    borderRadius: 3,
+    width: SYNDROME_TAG_LAYOUT.dotSize,
+    height: SYNDROME_TAG_LAYOUT.dotSize,
+    borderRadius: SYNDROME_TAG_LAYOUT.dotSize / 2,
   },
   dotSm: {
-    width: 5,
-    height: 5,
-    borderRadius: 2.5,
+    width: SYNDROME_TAG_LAYOUT.dotSizeSm,
+    height: SYNDROME_TAG_LAYOUT.dotSizeSm,
+    borderRadius: SYNDROME_TAG_LAYOUT.dotSizeSm / 2,
   },
   name: {
-    fontSize: 12,
+    fontSize: typography.md.fontSize,
     fontWeight: '500',
     maxWidth: 100,
   },
   nameSm: {
-    fontSize: 11,
+    fontSize: typography.sm.fontSize,
     maxWidth: 80,
   },
   level: {
-    fontSize: 11,
+    fontSize: typography.sm.fontSize,
     fontWeight: '600',
   },
   levelSm: {
-    fontSize: 10,
+    fontSize: typography.xs.fontSize,
   },
 });

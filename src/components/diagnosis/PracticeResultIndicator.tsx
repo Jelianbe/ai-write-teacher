@@ -1,4 +1,5 @@
 import { View, Text, TouchableOpacity, StyleSheet } from 'react-native';
+import { colors, spacing, radius, typography } from '@/config/theme';
 
 interface PracticeResultIndicatorProps {
   /** 训练结果 */
@@ -17,23 +18,29 @@ interface PracticeResultIndicatorProps {
 const RESULT_CONFIG = {
   passed: {
     icon: '✓',
-    color: '#22c55e',
-    bg: '#f0fdf4',
+    color: colors.success,
+    bg: colors.resultBg.passed,
     text: '达标！你掌握了这个要点',
   },
   partial: {
     icon: '△',
-    color: '#f59e0b',
-    bg: '#fffbeb',
+    color: colors.warning,
+    bg: colors.resultBg.partial,
     text: '部分达标，方向正确，细节需打磨',
   },
   failed: {
     icon: '✗',
-    color: '#ef4444',
-    bg: '#fef2f2',
+    color: colors.danger,
+    bg: colors.resultBg.failed,
     text: '未达标，建议重新理解要求',
   },
 };
+
+const RESULT_TEXT = {
+  retry: '再试一次',
+  dismiss: '关闭',
+  activeOpacity: 0.7,
+} as const;
 
 export function PracticeResultIndicator({
   result,
@@ -65,18 +72,18 @@ export function PracticeResultIndicator({
           <TouchableOpacity
             style={[styles.button, styles.retryButton]}
             onPress={onRetry}
-            activeOpacity={0.7}
+            activeOpacity={RESULT_TEXT.activeOpacity}
           >
-            <Text style={styles.retryButtonText}>再试一次</Text>
+            <Text style={styles.retryButtonText}>{RESULT_TEXT.retry}</Text>
           </TouchableOpacity>
         )}
         {onDismiss && (
           <TouchableOpacity
             style={styles.dismissButton}
             onPress={onDismiss}
-            activeOpacity={0.7}
+            activeOpacity={RESULT_TEXT.activeOpacity}
           >
-            <Text style={styles.dismissButtonText}>关闭</Text>
+            <Text style={styles.dismissButtonText}>{RESULT_TEXT.dismiss}</Text>
           </TouchableOpacity>
         )}
       </View>
@@ -84,58 +91,63 @@ export function PracticeResultIndicator({
   );
 }
 
+/** 练习结果指示器布局常量 */
+const RESULT_LAYOUT = {
+  padding: 14,
+} as const;
+
 const styles = StyleSheet.create({
   container: {
-    borderRadius: 12,
-    padding: 14,
-    marginTop: 10,
-    gap: 10,
+    borderRadius: radius.lg,
+    padding: RESULT_LAYOUT.padding,
+    marginTop: spacing.md2,
+    gap: spacing.md2,
   },
   header: {
     flexDirection: 'row',
     alignItems: 'center',
-    gap: 8,
+    gap: spacing.md,
   },
   icon: {
-    fontSize: 20,
+    fontSize: typography.xxl.fontSize,
     fontWeight: '700',
   },
   resultText: {
-    fontSize: 15,
+    fontSize: typography.lg.fontSize,
     fontWeight: '600',
     flex: 1,
   },
   details: {
-    fontSize: 13,
-    color: '#475569',
-    lineHeight: 18,
+    fontSize: typography.headingXs.fontSize,
+    color: colors.textSecondary,
+    lineHeight: typography.headingXs.lineHeight,
   },
   actions: {
     flexDirection: 'row',
     justifyContent: 'flex-end',
-    gap: 10,
-    marginTop: 4,
+    gap: spacing.md2,
+    marginTop: spacing.sm,
   },
   button: {
-    paddingHorizontal: 16,
-    paddingVertical: 8,
-    borderRadius: 8,
+    paddingHorizontal: spacing.lg,
+    paddingVertical: spacing.md,
+    borderRadius: radius.base,
   },
   retryButton: {
-    backgroundColor: '#ef4444',
+    backgroundColor: colors.danger,
   },
   retryButtonText: {
-    fontSize: 14,
+    fontSize: typography.base.fontSize,
     fontWeight: '600',
-    color: '#ffffff',
+    color: colors.textOnBrand,
   },
   dismissButton: {
-    paddingHorizontal: 12,
-    paddingVertical: 8,
+    paddingHorizontal: spacing.base,
+    paddingVertical: spacing.md,
   },
   dismissButtonText: {
-    fontSize: 14,
-    color: '#64748b',
+    fontSize: typography.base.fontSize,
+    color: colors.textTertiary,
     fontWeight: '500',
   },
 });

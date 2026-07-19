@@ -13,7 +13,7 @@ import type { SessionWithPhase } from '@/db/dao/basic-dao';
 import type { TeachingPhase } from '@/types/db';
 import { formatRelativeTime } from '@/utils/time';
 import { EmptyState } from '@/components/shared/EmptyState';
-import { colors, spacing, radius, typography } from '@/config/theme';
+import { colors, spacing, radius, typography, shadows } from '@/config/theme';
 
 const { width: SCREEN_WIDTH } = Dimensions.get('window');
 const DRAWER_WIDTH = SCREEN_WIDTH * 0.8;
@@ -25,6 +25,28 @@ const PHASE_LABELS: Record<TeachingPhase, string> = {
   P3_TRAINING: '深度训练',
   P4_REVIEW: '复盘阶段',
 };
+
+const DRAWER_TEXT = {
+  title: '对话',
+  searchIcon: '🔍',
+  avatar: '月',
+  empty: {
+    icon: '💬',
+    title: '还没有会话',
+    desc: '发起你的第一次对话，开始写作诊断之旅',
+    cta: '发起第一次对话',
+  },
+  newSession: '新建会话',
+  noMessages: '暂无消息',
+  activeOpacity: 0.7,
+} as const;
+
+const DRAWER_LAYOUT = {
+  openDuration: 280,
+  closeDuration: 220,
+  fadeDuration: 250,
+  fadeOutDuration: 200,
+} as const;
 
 interface SessionDrawerProps {
   visible: boolean;
@@ -51,12 +73,12 @@ export function SessionDrawer({
       Animated.parallel([
         Animated.timing(fadeAnim, {
           toValue: 1,
-          duration: 250,
+          duration: DRAWER_LAYOUT.fadeDuration,
           useNativeDriver: true,
         }),
         Animated.timing(slideAnim, {
           toValue: 0,
-          duration: 280,
+          duration: DRAWER_LAYOUT.openDuration,
           useNativeDriver: true,
         }),
       ]).start();
@@ -64,12 +86,12 @@ export function SessionDrawer({
       Animated.parallel([
         Animated.timing(fadeAnim, {
           toValue: 0,
-          duration: 200,
+          duration: DRAWER_LAYOUT.fadeOutDuration,
           useNativeDriver: true,
         }),
         Animated.timing(slideAnim, {
           toValue: -DRAWER_WIDTH,
-          duration: 220,
+          duration: DRAWER_LAYOUT.closeDuration,
           useNativeDriver: true,
         }),
       ]).start();
@@ -82,15 +104,15 @@ export function SessionDrawer({
       <TouchableOpacity
         style={styles.sessionCard}
         onPress={() => onSelect(item.id)}
-        activeOpacity={0.7}
+        activeOpacity={DRAWER_TEXT.activeOpacity}
       >
         <View style={[styles.avatar, isActive ? styles.avatarUnread : styles.avatarRead]}>
-          <Text style={[styles.avatarText, !isActive && styles.avatarTextRead]}>月</Text>
+          <Text style={[styles.avatarText, !isActive && styles.avatarTextRead]}>{DRAWER_TEXT.avatar}</Text>
         </View>
         <View style={styles.sessionContent}>
           <View style={styles.sessionHeader}>
             <Text style={styles.sessionTitle} numberOfLines={1}>
-              {item.title || '新建会话'}
+              {item.title || DRAWER_TEXT.newSession}
             </Text>
             <Text style={styles.sessionTime}>
               {formatRelativeTime(item.updated_at)}
@@ -98,7 +120,7 @@ export function SessionDrawer({
           </View>
           <View style={styles.sessionMeta}>
             <Text style={styles.sessionWorkName} numberOfLines={1}>
-              {item.preview || '暂无消息'}
+              {item.preview || DRAWER_TEXT.noMessages}
             </Text>
             {item.current_phase && (
               <View style={[
@@ -144,22 +166,22 @@ export function SessionDrawer({
         >
           <View style={styles.drawerHeader}>
             <View style={styles.headerLeft} />
-            <Text style={styles.drawerTitle}>对话</Text>
+            <Text style={styles.drawerTitle}>{DRAWER_TEXT.title}</Text>
             <TouchableOpacity
               style={styles.searchButton}
               onPress={onClose}
-              activeOpacity={0.7}
+              activeOpacity={DRAWER_TEXT.activeOpacity}
             >
-              <Text style={styles.searchButtonText}>🔍</Text>
+              <Text style={styles.searchButtonText}>{DRAWER_TEXT.searchIcon}</Text>
             </TouchableOpacity>
           </View>
           {sessions.length === 0 ? (
             <View style={styles.emptyContainer}>
               <EmptyState
-                icon="💬"
-                title="还没有会话"
-                description="发起你的第一次对话，开始写作诊断之旅"
-                ctaText="发起第一次对话"
+                icon={DRAWER_TEXT.empty.icon}
+                title={DRAWER_TEXT.empty.title}
+                description={DRAWER_TEXT.empty.desc}
+                ctaText={DRAWER_TEXT.empty.cta}
                 onCtaPress={onCreate}
               />
             </View>
@@ -185,7 +207,7 @@ const styles = StyleSheet.create({
   },
   overlay: {
     ...StyleSheet.absoluteFill,
-    backgroundColor: 'rgba(0, 0, 0, 0.5)',
+    backgroundColor: colors.overlayStrong,
   },
   overlayTouch: {
     flex: 1,
@@ -194,10 +216,7 @@ const styles = StyleSheet.create({
     width: DRAWER_WIDTH,
     height: '100%',
     backgroundColor: colors.bgApp,
-    shadowColor: '#000',
-    shadowOffset: { width: 2, height: 0 },
-    shadowOpacity: 0.1,
-    shadowRadius: 8,
+    ...shadows.cardElevated,
     elevation: 5,
   },
   drawerHeader: {

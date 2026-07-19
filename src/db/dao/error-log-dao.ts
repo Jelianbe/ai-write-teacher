@@ -1,4 +1,5 @@
 import { getDb } from '../index';
+import { TIME_CONSTANTS, ERROR_LOG_DEFAULTS } from '@/config/shared-constants';
 
 export type ErrorLevel = 'debug' | 'info' | 'warn' | 'error' | 'fatal';
 export type ErrorCategory = 'general' | 'api' | 'database' | 'render' | 'network' | 'skill' | 'validation';
@@ -111,9 +112,9 @@ export async function getErrorLogStats(
 }
 
 export async function deleteOldErrorLogs(
-  olderThanDays: number = 30
+  olderThanDays: number = ERROR_LOG_DEFAULTS.DEFAULT_OLD_DAYS
 ): Promise<number> {
-  const cutoff = Math.floor(Date.now() / 1000) - olderThanDays * 86400;
+  const cutoff = Math.floor(Date.now() / 1000) - olderThanDays * TIME_CONSTANTS.SECONDS_PER_DAY;
   const db = await getDb();
   const result = await db.runAsync(
     'DELETE FROM error_logs WHERE created_at < ?',

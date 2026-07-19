@@ -110,16 +110,16 @@ export default function ProjectSettingsPage() {
   };
 
   const addTag = () => {
-    Alert.prompt
-      ? Alert.prompt('添加标签', '输入标签名称', (text) => {
-          if (text && text.trim() && !tags.includes(text.trim())) {
-            setTags([...tags, text.trim()]);
-          }
-        })
-      : (() => {
-          // Fallback when Alert.prompt not available
-          setTags([...tags, `标签${tags.length + 1}`]);
-        })();
+    if (Alert.prompt) {
+      Alert.prompt('添加标签', '输入标签名称', (text) => {
+        if (text && text.trim() && !tags.includes(text.trim())) {
+          setTags([...tags, text.trim()]);
+        }
+      });
+    } else {
+      // Fallback when Alert.prompt not available
+      setTags([...tags, `标签${tags.length + 1}`]);
+    }
   };
 
   const removeTag = (index: number) => {

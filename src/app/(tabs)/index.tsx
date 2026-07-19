@@ -10,8 +10,8 @@ import {
   Animated,
   Easing,
 } from 'react-native';
-import { useLocalSearchParams, useRouter } from 'expo-router';
-import { useChatStore, getLastSessionId } from '@/store/chat-store';
+import { useLocalSearchParams } from 'expo-router';
+import { useChatStore } from '@/store/chat-store';
 import { useDiagnosisStore } from '@/store/diagnosis-store';
 import { usePracticeStore } from '@/store/practice-store';
 import { useModalStore } from '@/store/modal-store';
@@ -21,22 +21,21 @@ import { MessageList } from '@/components/chat/MessageList';
 import { ChatInput } from '@/components/chat/ChatInput';
 import { QuickChips } from '@/components/chat/QuickChips';
 import { TaskPanel } from '@/components/chat/TaskPanel';
-import { ReferencePicker } from '@/components/reference/ReferencePicker';
 import { ReferenceBar } from '@/components/reference/ReferenceBar';
-import { SessionDrawer } from '@/components/chat/SessionDrawer';
 import { AttitudeSuggestionBanner } from '@/components/chat/AttitudeSuggestionBanner';
-import { StudentProfilePanel } from '@/components/profile/StudentProfilePanel';
-import { AbandonPracticeModal } from '@/components/modals/AbandonPracticeModal';
-import { SyndromeDetailModal } from '@/components/diagnosis/SyndromeDetailModal';
-import { FileUploadModal } from '@/components/reference/FileUploadModal';
-import { OnboardingQuestionnaire } from '@/components/profile/OnboardingQuestionnaire';
-import { colors, spacing, typography } from '@/config/theme';
+import { ChatBreadcrumb } from '@/components/chat/ChatBreadcrumb';
+import { ChatWelcome } from '@/components/chat/ChatWelcome';
+import { ChatModals } from '@/components/chat/ChatModals';
+import { colors, spacing, typography, animations } from '@/config/theme';
+import { CHAT_DELAYS } from '@/config/shared-constants';
 import { addReference } from '@/db/dao/reference-dao';
-import { getOnboardingData, updateOnboardingData } from '@/db/dao/student-model-dao';
-import type { Message, TeachingPhase, TeachingSubphase, RefType, ReferencedItem } from '@/types/db';
+import type { Message, TeachingPhase, TeachingSubphase, RefType } from '@/types/db';
 import { runProgressiveDiagnosis } from '@/services/progressive-diagnosis';
 import { useDiagnosis } from '@/hooks/useDiagnosis';
 import { usePractice } from '@/hooks/usePractice';
+import { useBootstrap } from '@/hooks/useBootstrap';
+import { usePrimaryReference } from '@/hooks/usePrimaryReference';
+import { logWarn, logInfo } from '@/services/error-logger';
 
 const PHASE_LABELS: Record<TeachingPhase, string> = {
   P0_ENGAGE: '建立投入',
@@ -55,264 +54,156 @@ const SUBPHASE_DISPLAY: Record<TeachingSubphase, string> = {
 };
 
 export default function ChatPage() {
-  const params = useLocalSearchParams<{ sessionId?: string; startDiagnosis?: string; chapterId?: string }>();
-  const router = useRouter();
+  const params = useLocalSearchParams<{
+    sessionId?: string;
+    startDiagnosis?: string;
+    chapterId?: string;
+    entryPoint?: string;
+    manuscriptId?: string;
+    manuscriptTitle?: string;
+  }>();
+
+  // ── Stores ──
   const {
-    messages,
-    isStreaming,
-    streamingContent,
-    error,
-    currentAttitude,
-    currentPhase,
-    currentSubphase,
-    initSession,
-    sendMessage,
-    setAttitude,
-    setSubphase,
-    clearError,
-    setError,
-    currentSessionId,
-    sessions,
-    switchSession,
-    createAndSwitchSession,
-    saveDraft,
-    loadDraft,
-    deleteMessage,
-    showDeleteConfirmDialog,
-    hideDeleteConfirmDialog,
-    showDeleteConfirm,
-    deletingMessageId,
+    messages, isStreaming, streamingContent, error,
+    currentAttitude, currentPhase, currentSubphase,
+    sendMessage, setAttitude, setSubphase, clearError, setError,
+    currentSessionId, sessions, switchSession, createAndSwitchSession,
+    saveDraft, loadDraft, deleteMessage,
+    showDeleteConfirmDialog, hideDeleteConfirmDialog, showDeleteConfirm, deletingMessageId,
     retryLastMessage,
   } = useChatStore();
 
   const {
-    diagnosisConfirmationStatus,
-    confirmDiagnosis,
-    disputeDiagnosis,
-    syndromeTeachingStates,
-    loadSyndromeTeachingStates,
+    diagnosisConfirmationStatus, confirmDiagnosis, disputeDiagnosis,
+    syndromeTeachingStates, loadSyndromeTeachingStates,
   } = useDiagnosisStore();
 
   const {
-    activePracticeTask,
-    submitPractice,
-    skipPractice,
-    trainingResult,
-    setTrainingResult,
+    activePracticeTask, submitPractice, skipPractice,
+    trainingResult, setTrainingResult,
   } = usePracticeStore();
 
   const {
-    attitudeSuggestion,
-    dismissAttitudeSuggestion,
-    evaluationReports,
-    dismissEvaluationReport,
-    studentProfile,
-    showStudentProfile,
-    openStudentProfile,
-    closeStudentProfile,
-    showAbandonPractice,
-    cancelAbandonPractice,
-    confirmAbandonPractice,
-    showSyndromeDetail,
-    debugSyndrome,
-    debugDismissSyndromeDetail,
+    attitudeSuggestion, dismissAttitudeSuggestion,
+    evaluationReports, dismissEvaluationReport,
+    studentProfile, showStudentProfile, openStudentProfile, closeStudentProfile,
+    showAbandonPractice, cancelAbandonPractice, confirmAbandonPractice,
+    showSyndromeDetail, debugSyndrome, debugDismissSyndromeDetail,
   } = useModalStore();
 
   const { refreshChapterDiagnosis } = useBookStore();
 
+  // ── Hooks: 初始化 + 引用管理 ──
+  const { showOnboarding, setShowOnboarding } = useBootstrap(params);
+  const { primaryRef, changeHint, loadPrimaryReference } = usePrimaryReference(currentSessionId);
+
+  // ── Local state ──
   const [input, setInput] = useState('');
   const [showTaskPanel, setShowTaskPanel] = useState(false);
   const [showReferencePicker, setShowReferencePicker] = useState(false);
   const [showSessionDrawer, setShowSessionDrawer] = useState(false);
-  const [primaryRef, setPrimaryRef] = useState<ReferencedItem | null>(null);
   const [lastSuggestionTime, setLastSuggestionTime] = useState<number | null>(null);
   const [showUploadModal, setShowUploadModal] = useState(false);
-  const [showOnboarding, setShowOnboarding] = useState(false);
-  const [allReferences, setAllReferences] = useState<ReferencedItem[]>([]);
+  const [saveToFileVisible, setSaveToFileVisible] = useState(false);
+  const [saveToFileContent, setSaveToFileContent] = useState('');
+  const [saveToFileBookId, setSaveToFileBookId] = useState('');
+  const [saveToFileBookTitle, setSaveToFileBookTitle] = useState('');
+
   const flatListRef = useRef<FlatList<Message>>(null);
-  const initializedRef = useRef(false);
   const diagnosisStartedRef = useRef(false);
   const breathAnim = useRef(new Animated.Value(1)).current;
 
+  // ── Custom hooks ──
   const {
-    activeProblems,
-    latestDiagnosis,
-    loadActiveProblems,
-    loadLatestDiagnosis,
-    handleMarkComplete,
-    checkAttitudeSuggestion,
-  } = useDiagnosis({
-    currentSessionId,
-    currentAttitude,
-    currentPhase,
-    messages,
-    lastSuggestionTime,
-    setLastSuggestionTime,
+    activeProblems, latestDiagnosis, loadActiveProblems,
+    loadLatestDiagnosis, handleMarkComplete, checkAttitudeSuggestion,
+  } = useDiagnosis({ currentSessionId, currentAttitude, currentPhase, messages, lastSuggestionTime, setLastSuggestionTime });
+
+  const { handleStartPractice, handleJumpToChapter, handleNextSubphase } = usePractice({
+    latestDiagnosis, primaryRef, currentSubphase,
+    subphaseOptions: SUBPHASE_OPTIONS, currentSessionId,
   });
 
-  const {
-    handleStartPractice,
-    handleJumpToChapter,
-    handleNextSubphase,
-  } = usePractice({
-    latestDiagnosis,
-    primaryRef,
-    currentSubphase,
-    subphaseOptions: SUBPHASE_OPTIONS,
-    currentSessionId,
-  });
-
-  const handleUploadFile = () => {
-    setShowUploadModal(true);
-  };
-
-  const handleUploadComplete = async (_manuscriptId: string, firstChapterId: string) => {
-    loadPrimaryReference();
-    try {
-      const { getChapter } = await import('@/db/dao/basic-dao');
-      const chapter = await getChapter(firstChapterId);
-      if (chapter) {
-        await runProgressiveDiagnosis(
-          { content: chapter.content, title: chapter.title },
-          (content) => {
-            sendMessage(content);
-          },
-          () => {},
-        );
-      }
-    } catch (e) {
-      console.warn('自动诊断失败', e);
-    }
-  };
-
+  // ── Breathing animation ──
   useEffect(() => {
     if (!isStreaming) return;
+    const breathDuration = animations.duration.slow * 2;
     const loop = Animated.loop(
       Animated.sequence([
-        Animated.timing(breathAnim, {
-          toValue: 0.6,
-          duration: 800,
-          easing: Easing.inOut(Easing.ease),
-          useNativeDriver: true,
-        }),
-        Animated.timing(breathAnim, {
-          toValue: 1,
-          duration: 800,
-          easing: Easing.inOut(Easing.ease),
-          useNativeDriver: true,
-        }),
+        Animated.timing(breathAnim, { toValue: 0.6, duration: breathDuration, easing: Easing.inOut(Easing.ease), useNativeDriver: true }),
+        Animated.timing(breathAnim, { toValue: 1, duration: breathDuration, easing: Easing.inOut(Easing.ease), useNativeDriver: true }),
       ])
     );
     loop.start();
     return () => loop.stop();
   }, [isStreaming, breathAnim]);
 
+  // ── Session init side effects ──
   useEffect(() => {
-    if (initializedRef.current) return;
-    initializedRef.current = true;
-    bootstrap();
-  }, [params.sessionId]);
-
-  const bootstrap = async () => {
-    let sessionId: string | undefined;
-    if (params.sessionId) {
-      sessionId = params.sessionId;
-      await initSession(sessionId);
-    } else {
-      const lastId = await getLastSessionId();
-      if (lastId) {
-        sessionId = lastId;
-        await initSession(sessionId);
-      } else {
-        await initSession();
-        sessionId = useChatStore.getState().currentSessionId ?? undefined;
-      }
-    }
-
-    // 检测是否需要显示问卷
-    if (sessionId) {
-      const onboarding = await getOnboardingData(sessionId);
-      if (!onboarding) {
-        setShowOnboarding(true);
-      }
-    }
-  };
-
-  useEffect(() => {
-    if (!currentSessionId) {
-      setPrimaryRef(null);
-      return;
-    }
-
+    if (!currentSessionId) return;
     let timer: ReturnType<typeof setTimeout> | undefined;
     let active = true;
 
     loadPrimaryReference();
     loadLatestDiagnosis();
-    if (currentSessionId) {
-      loadSyndromeTeachingStates(currentSessionId);
-    }
+    loadSyndromeTeachingStates(currentSessionId);
     setInput(loadDraft());
 
     if (params.startDiagnosis === 'true' && params.chapterId && !diagnosisStartedRef.current) {
       diagnosisStartedRef.current = true;
-      timer = setTimeout(() => {
-        if (active) sendDiagnosisMessage(params.chapterId!);
-      }, 500);
+      timer = setTimeout(() => { if (active) sendDiagnosisMessage(params.chapterId!); }, CHAT_DELAYS.DIAGNOSIS_AUTO_SEND_MS);
     }
-
-    return () => {
-      active = false;
-      if (timer) clearTimeout(timer);
-    };
+    return () => { active = false; if (timer) clearTimeout(timer); };
   }, [currentSessionId]);
 
+  useEffect(() => {
+    if (currentSessionId && currentPhase === 'P2_PRACTICE_LOOP') loadActiveProblems();
+  }, [currentSessionId, currentPhase, loadActiveProblems]);
+
+  // ── Handlers ──
   const sendDiagnosisMessage = async (chapterId: string) => {
     const { getChapter } = await import('@/db/dao/basic-dao');
     const chapter = await getChapter(chapterId);
     if (!chapter) return;
-
     const result = await runProgressiveDiagnosis(
       { content: chapter.content, title: chapter.title },
-      (content) => {
-        sendMessage(content);
-      },
-      (phase, current, total) => {
-        if (__DEV__) {
-          console.log(`[Progressive] ${phase}: ${current}/${total}`);
-        }
-      },
+      (content) => sendMessage(content),
+      (phase, current, total) => { if (__DEV__) logInfo('[Progressive] 诊断进度', { context: { phase, current, total } }); },
     );
-
     if (!result) {
-      const diagnosisPrompt = `请对以下章节内容进行写作诊断分析：\n\n【${chapter.title}】\n\n${chapter.content}`;
-      await sendMessage(diagnosisPrompt);
+      await sendMessage(`请对以下章节内容进行写作诊断分析：\n\n【${chapter.title}】\n\n${chapter.content}`);
     }
-
-    // 诊断完成后刷新章节诊断快照，供 manuscript-detail 页使用
-    setTimeout(() => {
-      refreshChapterDiagnosis(chapterId);
-    }, 1000);
+    setTimeout(() => refreshChapterDiagnosis(chapterId), CHAT_DELAYS.DIAGNOSIS_REFRESH_MS);
   };
 
-  const loadPrimaryReference = async () => {
-    if (!currentSessionId) {
-      setPrimaryRef(null);
-      setAllReferences([]);
-      return;
+  const handleUploadComplete = async (_manuscriptId: string, firstChapterId: string, meta?: {
+    title: string; chapterCount: number; totalWords: number;
+  }) => {
+    loadPrimaryReference();
+    if (meta && currentSessionId) {
+      try {
+        const { insertReferenceChangeCard } = await import('@/services/message-card-service');
+        await insertReferenceChangeCard(currentSessionId, { action: 'add', refType: 'manuscript', refTitle: meta.title });
+        await useChatStore.getState().loadMessages();
+      } catch (cardErr) {
+        logWarn('插入上传确认卡片失败', { context: { error: cardErr instanceof Error ? cardErr.message : String(cardErr) } });
+      }
     }
-    const { listReferencesOfSession } = await import('@/db/dao/reference-dao');
-    const refs = await listReferencesOfSession(currentSessionId);
-    setAllReferences(refs);
-    const primary = refs.find((r) => r.is_primary === 1);
-    setPrimaryRef(primary ?? null);
+    try {
+      const { getChapter } = await import('@/db/dao/basic-dao');
+      const chapter = await getChapter(firstChapterId);
+      if (chapter) {
+        await runProgressiveDiagnosis(
+          { content: chapter.content, title: chapter.title },
+          (content) => sendMessage(content),
+          () => {},
+        );
+      }
+    } catch (e) {
+      logWarn('自动诊断失败', { context: { error: e instanceof Error ? e.message : String(e) } });
+    }
   };
-
-  useEffect(() => {
-    if (currentSessionId && currentPhase === 'P2_PRACTICE_LOOP') {
-      loadActiveProblems();
-    }
-  }, [currentSessionId, currentPhase, loadActiveProblems]);
 
   const handleAcceptAttitudeSuggestion = async () => {
     if (!attitudeSuggestion) return;
@@ -323,74 +214,34 @@ export default function ChatPage() {
   const handleSend = async () => {
     const trimmed = input.trim();
     if (!trimmed || isStreaming) return;
-    setInput('');
-    saveDraft('');
-    setTrainingResult(null);
+    setInput(''); saveDraft(''); setTrainingResult(null);
     await sendMessage(trimmed);
     loadLatestDiagnosis();
-    setTimeout(() => checkAttitudeSuggestion(), 500);
-  };
-
-  const handleConfirmDiagnosis = async (syndromeId: string, level: 'confirmed' | 'partial') => {
-    if (!currentSessionId) return;
-    try {
-      await confirmDiagnosis(currentSessionId, syndromeId, level);
-    } catch (e) {
-      setError(e instanceof Error ? e.message : '确认失败');
-    }
-  };
-
-  const handleDisputeDiagnosis = async (syndromeId: string) => {
-    if (!currentSessionId) return;
-    try {
-      await disputeDiagnosis(currentSessionId, syndromeId);
-    } catch (e) {
-      setError(e instanceof Error ? e.message : '质疑失败');
-    }
-  };
-
-  const handleSubmitPractice = async (content: string) => {
-    if (!currentSessionId) return;
-    await submitPractice(currentSessionId, content);
-    await setSubphase('FEEDBACK');
-    await sendMessage(content, (result) => {
-      usePracticeStore.getState().setTrainingResult(result);
-    });
-  };
-
-  const handleSkipPractice = async () => {
-    await skipPractice();
-    await setSubphase('DIAGNOSIS');
-  };
-
-  const handleConfirmAbandonPractice = async () => {
-    await confirmAbandonPractice();
-    usePracticeStore.getState().resetPracticeState();
-    await setSubphase('DIAGNOSIS');
-  };
-
-  const handleInputChange = (text: string) => {
-    setInput(text);
-    saveDraft(text);
+    setTimeout(() => checkAttitudeSuggestion(), CHAT_DELAYS.ATTITUDE_CHECK_MS);
   };
 
   const handleQuickChipSelect = (chip: { prompt: string }) => {
     if (isStreaming) return;
-    setInput('');
-    saveDraft('');
+    setInput(''); saveDraft('');
     sendMessage(chip.prompt);
     loadLatestDiagnosis();
-    setTimeout(() => checkAttitudeSuggestion(), 500);
+    setTimeout(() => checkAttitudeSuggestion(), CHAT_DELAYS.ATTITUDE_CHECK_MS);
   };
 
-  const handleLongPressMessage = (message: Message) => {
-    if (message.role !== 'user') return;
-    showDeleteConfirmDialog(message.session_id, message.id);
-  };
-
-  const handleConfirmDelete = () => {
-    if (showDeleteConfirm) {
-      deleteMessage(showDeleteConfirm.messageId);
+  const handleSelectReference = async (refType: RefType, refId: string, title: string) => {
+    if (!currentSessionId) return;
+    try {
+      await addReference(currentSessionId, refType, refId, { isPrimary: true });
+      loadPrimaryReference();
+      try {
+        const { insertReferenceChangeCard } = await import('@/services/message-card-service');
+        await insertReferenceChangeCard(currentSessionId, { action: 'set_primary', refType, refTitle: title });
+        await useChatStore.getState().loadMessages();
+      } catch (cardErr) {
+        logWarn('插入引用变更卡片失败', { context: { error: cardErr instanceof Error ? cardErr.message : String(cardErr) } });
+      }
+    } catch (e) {
+      logWarn('添加引用失败', { context: { error: e instanceof Error ? e.message : String(e) } });
     }
   };
 
@@ -410,309 +261,144 @@ export default function ChatPage() {
     useModalStore.getState().resetModalState();
   };
 
-  const handleSelectReference = async (refType: RefType, refId: string, _title: string) => {
-    if (!currentSessionId) return;
-    try {
-      await addReference(currentSessionId, refType, refId, { isPrimary: true });
-      loadPrimaryReference();
-    } catch (e) {
-      console.warn('添加引用失败', e);
-    }
-  };
-
   const isP2Phase = currentPhase === 'P2_PRACTICE_LOOP';
 
+  // ── Render ──
   return (
-    <KeyboardAvoidingView
-      style={styles.container}
-      behavior={Platform.OS === 'ios' ? 'padding' : 'height'}
-    >
+    <KeyboardAvoidingView style={styles.container} behavior={Platform.OS === 'ios' ? 'padding' : 'height'}>
       <ChatHeader
-        currentAttitude={currentAttitude}
-        currentPhase={currentPhase}
-        currentSubphase={currentSubphase}
-        onAttitudeChange={setAttitude}
-        onSubphaseChange={setSubphase}
-        onNextSubphase={handleNextSubphase}
-        onOpenSessionDrawer={() => setShowSessionDrawer(true)}
-        onOpenProfile={openStudentProfile}
-        phaseLabels={PHASE_LABELS}
-        subphaseDisplay={SUBPHASE_DISPLAY}
-        subphaseOptions={SUBPHASE_OPTIONS}
+        currentAttitude={currentAttitude} currentPhase={currentPhase} currentSubphase={currentSubphase}
+        onAttitudeChange={setAttitude} onSubphaseChange={setSubphase} onNextSubphase={handleNextSubphase}
+        onOpenSessionDrawer={() => setShowSessionDrawer(true)} onOpenProfile={openStudentProfile}
+        phaseLabels={PHASE_LABELS} subphaseDisplay={SUBPHASE_DISPLAY} subphaseOptions={SUBPHASE_OPTIONS}
       />
 
-      {primaryRef && (
-        <View style={styles.breadcrumbBar}>
-          <TouchableOpacity onPress={() => router.push('/bookshelf')}>
-            <Text style={styles.breadcrumbItem}>书架</Text>
-          </TouchableOpacity>
-          <Text style={styles.breadcrumbSeparator}>›</Text>
-          {primaryRef.ref_type === 'chapter' && primaryRef.manuscript_id && (
-            <>
-              <Text style={styles.breadcrumbItem}>作品</Text>
-              <Text style={styles.breadcrumbSeparator}>›</Text>
-            </>
-          )}
-          <Text style={styles.breadcrumbItemActive}>
-            {primaryRef.title || (primaryRef.ref_type === 'chapter' ? '章节' : '作品')}
-          </Text>
-        </View>
-      )}
+      <ChatBreadcrumb primaryRef={primaryRef} />
 
       {attitudeSuggestion && (
         <AttitudeSuggestionBanner
-          suggestion={attitudeSuggestion}
-          onAccept={handleAcceptAttitudeSuggestion}
-          onDismiss={dismissAttitudeSuggestion}
+          suggestion={attitudeSuggestion} onAccept={handleAcceptAttitudeSuggestion} onDismiss={dismissAttitudeSuggestion}
         />
       )}
 
       <ReferenceBar
-        references={allReferences}
         sessionId={currentSessionId ?? ''}
-        onPressPicker={() => setShowReferencePicker(true)}
-        onReferencesChanged={loadPrimaryReference}
+        onPressPicker={() => setShowReferencePicker(true)} onReferencesChanged={loadPrimaryReference}
       />
 
+      {changeHint && (
+        <View style={styles.referenceToast}>
+          <Text style={styles.referenceToastText}>{changeHint}</Text>
+        </View>
+      )}
+
       {isP2Phase && (
-        <TouchableOpacity
-          style={styles.taskToggle}
-          onPress={() => setShowTaskPanel(!showTaskPanel)}
-        >
-          <Text style={styles.taskToggleText}>
-            {showTaskPanel ? '收起任务' : `任务 (${activeProblems.length})`}
-          </Text>
+        <TouchableOpacity style={styles.taskToggle} onPress={() => setShowTaskPanel(!showTaskPanel)}>
+          <Text style={styles.taskToggleText}>{showTaskPanel ? '收起任务' : `任务 (${activeProblems.length})`}</Text>
         </TouchableOpacity>
       )}
 
       <View style={styles.mainContent}>
-        {messages.length === 0 && (
-          <View style={styles.welcomeSection}>
-            <View style={styles.welcomeAvatar}>
-              <Text style={styles.welcomeAvatarText}>月</Text>
-            </View>
-            <Text style={styles.welcomeTitle}>你好，我是月笙</Text>
-            <Text style={styles.welcomeSubtitle}>你的专属写作教练，随时帮你诊断和提升写作</Text>
-          </View>
-        )}
-
+        {messages.length === 0 && <ChatWelcome />}
         {isP2Phase && showTaskPanel && (
           <View style={styles.taskPanelContainer}>
-            <TaskPanel
-              problems={activeProblems}
-              onMarkComplete={handleMarkComplete}
-            />
+            <TaskPanel problems={activeProblems} onMarkComplete={handleMarkComplete} />
           </View>
         )}
-
         <MessageList
-          messages={messages}
-          isStreaming={isStreaming}
-          streamingContent={streamingContent}
-          syndromeTeachingStates={syndromeTeachingStates}
-          latestDiagnosis={latestDiagnosis}
-          showDeleteConfirm={showDeleteConfirm}
-          deletingMessageId={deletingMessageId}
-          onLongPressMessage={handleLongPressMessage}
-          onConfirmDelete={handleConfirmDelete}
+          messages={messages} isStreaming={isStreaming} streamingContent={streamingContent}
+          syndromeTeachingStates={syndromeTeachingStates} latestDiagnosis={latestDiagnosis}
+          showDeleteConfirm={showDeleteConfirm} deletingMessageId={deletingMessageId}
+          onLongPressMessage={(msg) => { if (msg.role === 'user') showDeleteConfirmDialog(msg.session_id, msg.id); }}
+          onConfirmDelete={() => { if (showDeleteConfirm) deleteMessage(showDeleteConfirm.messageId); }}
           onCancelDelete={hideDeleteConfirmDialog}
-          flatListRef={flatListRef as React.RefObject<FlatList<Message>>}
-          breathAnim={breathAnim}
-          activePracticeTask={activePracticeTask}
-          diagnosisConfirmationStatus={diagnosisConfirmationStatus}
-          trainingResult={trainingResult}
-          isP2Phase={isP2Phase}
-          currentSubphase={currentSubphase}
+          flatListRef={flatListRef as React.RefObject<FlatList<Message>>} breathAnim={breathAnim}
+          activePracticeTask={activePracticeTask} diagnosisConfirmationStatus={diagnosisConfirmationStatus}
+          trainingResult={trainingResult} isP2Phase={isP2Phase} currentSubphase={currentSubphase}
           primaryRef={primaryRef}
-          onStartPractice={handleStartPractice}
-          onJumpToChapter={handleJumpToChapter}
-          onConfirmDiagnosis={handleConfirmDiagnosis}
-          onDisputeDiagnosis={handleDisputeDiagnosis}
-          onSubmitPractice={handleSubmitPractice}
-          onSkipPractice={handleSkipPractice}
-          onSetTrainingResult={setTrainingResult}
-          onSetSubphase={setSubphase}
-          evaluationReports={evaluationReports}
-          onDismissEvaluationReport={dismissEvaluationReport}
+          onStartPractice={handleStartPractice} onJumpToChapter={handleJumpToChapter}
+          onConfirmDiagnosis={async (syndromeId, level) => {
+            if (!currentSessionId) return;
+            try { await confirmDiagnosis(currentSessionId, syndromeId, level); }
+            catch (e) { setError(e instanceof Error ? e.message : '确认失败'); }
+          }}
+          onDisputeDiagnosis={async (syndromeId) => {
+            if (!currentSessionId) return;
+            try { await disputeDiagnosis(currentSessionId, syndromeId); }
+            catch (e) { setError(e instanceof Error ? e.message : '质疑失败'); }
+          }}
+          onSubmitPractice={async (content) => {
+            if (!currentSessionId) return;
+            await submitPractice(currentSessionId, content);
+            await setSubphase('FEEDBACK');
+            await sendMessage(content, (result) => usePracticeStore.getState().setTrainingResult(result));
+          }}
+          onSkipPractice={async () => { await skipPractice(); await setSubphase('DIAGNOSIS'); }}
+          onSetTrainingResult={setTrainingResult} onSetSubphase={setSubphase}
+          evaluationReports={evaluationReports} onDismissEvaluationReport={dismissEvaluationReport}
           onRetryLastMessage={retryLastMessage}
+          onSaveToFile={(msg) => {
+            if (!primaryRef?.manuscript_id) { setError('请先关联一本书籍'); return; }
+            setSaveToFileContent(msg.content);
+            setSaveToFileBookId(primaryRef.manuscript_id);
+            setSaveToFileBookTitle(primaryRef.title || '未命名');
+            setSaveToFileVisible(true);
+          }}
         />
       </View>
 
       {error && (
         <View style={styles.errorBar}>
-          <Text style={styles.errorText} numberOfLines={2}>
-            {error}
-          </Text>
-          <TouchableOpacity onPress={clearError}>
-            <Text style={styles.errorClose}>✕</Text>
-          </TouchableOpacity>
+          <Text style={styles.errorText} numberOfLines={2}>{error}</Text>
+          <TouchableOpacity onPress={clearError}><Text style={styles.errorClose}>✕</Text></TouchableOpacity>
         </View>
       )}
 
-      {/* Quick diagnostic chips - shown when not streaming and in early phases */}
-      {!isStreaming && !isP2Phase && !attitudeSuggestion && (
-        <QuickChips onSelect={handleQuickChipSelect} />
-      )}
+      {!isStreaming && !isP2Phase && !attitudeSuggestion && <QuickChips onSelect={handleQuickChipSelect} />}
 
       <ChatInput
-        input={input}
-        isStreaming={isStreaming}
-        onInputChange={handleInputChange}
-        onSend={handleSend}
-        onUploadFile={handleUploadFile}
+        input={input} isStreaming={isStreaming}
+        onInputChange={(text) => { setInput(text); saveDraft(text); }}
+        onSend={handleSend} onUploadFile={() => setShowUploadModal(true)}
       />
 
-      <StudentProfilePanel
-        visible={showStudentProfile}
-        profile={studentProfile}
-        onClose={closeStudentProfile}
-      />
-
-      <AbandonPracticeModal
-        visible={showAbandonPractice}
-        onContinue={cancelAbandonPractice}
-        onConfirmSkip={handleConfirmAbandonPractice}
-      />
-
-      <SyndromeDetailModal
-        visible={showSyndromeDetail}
-        syndrome={debugSyndrome}
-        onClose={debugDismissSyndromeDetail}
-      />
-
-      <ReferencePicker
-        visible={showReferencePicker}
-        onClose={() => setShowReferencePicker(false)}
-        onSelect={handleSelectReference}
-      />
-      <FileUploadModal
-        visible={showUploadModal}
-        onClose={() => setShowUploadModal(false)}
-        onUploadComplete={handleUploadComplete}
-      />
-      <SessionDrawer
-        visible={showSessionDrawer}
-        sessions={sessions}
-        currentSessionId={currentSessionId}
-        onSelect={handleSwitchSession}
-        onCreate={handleCreateSession}
-        onClose={() => setShowSessionDrawer(false)}
-      />
-
-      <OnboardingQuestionnaire
-        visible={showOnboarding}
-        onComplete={async (data) => {
-          if (currentSessionId) {
-            await updateOnboardingData(currentSessionId, data);
-          }
-          setShowOnboarding(false);
-        }}
-        onSkip={() => setShowOnboarding(false)}
+      <ChatModals
+        showStudentProfile={showStudentProfile} studentProfile={studentProfile} onCloseProfile={closeStudentProfile}
+        showAbandonPractice={showAbandonPractice} onContinuePractice={cancelAbandonPractice}
+        onConfirmSkip={async () => { await confirmAbandonPractice(); usePracticeStore.getState().resetPracticeState(); await setSubphase('DIAGNOSIS'); }}
+        showSyndromeDetail={showSyndromeDetail} debugSyndrome={debugSyndrome} onDismissSyndromeDetail={debugDismissSyndromeDetail}
+        showReferencePicker={showReferencePicker} onCloseReferencePicker={() => setShowReferencePicker(false)} onSelectReference={handleSelectReference}
+        showUploadModal={showUploadModal} onCloseUploadModal={() => setShowUploadModal(false)} onUploadComplete={handleUploadComplete}
+        showSessionDrawer={showSessionDrawer} sessions={sessions} currentSessionId={currentSessionId}
+        onSelectSession={handleSwitchSession} onCreateSession={handleCreateSession} onCloseSessionDrawer={() => setShowSessionDrawer(false)}
+        showOnboarding={showOnboarding} onCloseOnboarding={() => setShowOnboarding(false)}
+        saveToFileVisible={saveToFileVisible} saveToFileContent={saveToFileContent}
+        saveToFileBookId={saveToFileBookId} saveToFileBookTitle={saveToFileBookTitle}
+        onCloseSaveToFile={() => setSaveToFileVisible(false)}
       />
     </KeyboardAvoidingView>
   );
 }
 
 const styles = StyleSheet.create({
-  container: {
-    flex: 1,
-    backgroundColor: colors.bgApp,
+  container: { flex: 1, backgroundColor: colors.bgApp },
+  referenceToast: {
+    backgroundColor: colors.brandSoft, paddingHorizontal: spacing.lg,
+    paddingVertical: spacing.sm2, alignItems: 'center',
   },
-  // ── 欢迎区块 ──
-  welcomeSection: {
-    alignItems: 'center',
-    paddingVertical: spacing.xxxl,
-    paddingHorizontal: spacing.xl,
-  },
-  welcomeAvatar: {
-    width: 72,
-    height: 72,
-    borderRadius: radius.full,
-    backgroundColor: colors.brand,
-    alignItems: 'center',
-    justifyContent: 'center',
-    marginBottom: spacing.lg,
-  },
-  welcomeAvatarText: {
-    fontSize: 28,
-    fontWeight: '700',
-    color: colors.textOnBrand,
-  },
-  welcomeTitle: {
-    fontSize: typography.xl.fontSize,
-    fontWeight: typography.xl.fontWeight,
-    lineHeight: typography.xl.lineHeight,
-    color: colors.textPrimary,
-    marginBottom: spacing.sm,
-  },
-  welcomeSubtitle: {
-    fontSize: typography.base.fontSize,
-    lineHeight: typography.base.lineHeight,
-    color: colors.textTertiary,
-    textAlign: 'center',
-  },
-  breadcrumbBar: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    paddingHorizontal: spacing.base,
-    paddingVertical: spacing.md,
-    backgroundColor: colors.bgSubtle,
-    borderBottomWidth: 1,
-    borderBottomColor: colors.divider,
-    gap: spacing.md,
-  },
-  breadcrumbItem: {
-    fontSize: typography.base.fontSize,
-    color: colors.brand,
-  },
-  breadcrumbSeparator: {
-    fontSize: typography.base.fontSize,
-    color: colors.textDisabled,
-  },
-  breadcrumbItemActive: {
-    fontSize: typography.base.fontSize,
-    color: colors.textSecondary,
-    fontWeight: '500',
-  },
+  referenceToastText: { fontSize: typography.sm.fontSize, color: colors.brand, fontWeight: '500' },
   taskToggle: {
-    paddingHorizontal: spacing.lg,
-    paddingVertical: spacing.md,
-    backgroundColor: colors.bgApp,
-    borderBottomWidth: 1,
-    borderBottomColor: colors.border,
+    paddingHorizontal: spacing.lg, paddingVertical: spacing.md,
+    backgroundColor: colors.bgApp, borderBottomWidth: 1, borderBottomColor: colors.border,
   },
-  taskToggleText: {
-    fontSize: typography.base.fontSize,
-    color: colors.brand,
-    fontWeight: '500',
-  },
-  mainContent: {
-    flex: 1,
-    flexDirection: 'column',
-  },
-  taskPanelContainer: {
-    height: 200,
-    borderBottomWidth: 1,
-    borderBottomColor: colors.border,
-  },
+  taskToggleText: { fontSize: typography.base.fontSize, color: colors.brand, fontWeight: '500' },
+  mainContent: { flex: 1, flexDirection: 'column' },
+  taskPanelContainer: { height: 200, borderBottomWidth: 1, borderBottomColor: colors.border },
   errorBar: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    justifyContent: 'space-between',
-    backgroundColor: colors.dangerBg,
-    paddingHorizontal: spacing.lg,
-    paddingVertical: spacing.md,
-    borderTopWidth: 1,
-    borderTopColor: colors.dangerBorder,
+    flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between',
+    backgroundColor: colors.dangerBg, paddingHorizontal: spacing.lg, paddingVertical: spacing.md,
+    borderTopWidth: 1, borderTopColor: colors.dangerBorder,
   },
-  errorText: {
-    flex: 1,
-    fontSize: typography.base.fontSize,
-    color: colors.dangerText,
-  },
-  errorClose: {
-    fontSize: typography.lg.fontSize,
-    color: colors.dangerText,
-    paddingHorizontal: spacing.md,
-  },
+  errorText: { flex: 1, fontSize: typography.base.fontSize, color: colors.dangerText },
+  errorClose: { fontSize: typography.lg.fontSize, color: colors.dangerText, paddingHorizontal: spacing.md },
 });

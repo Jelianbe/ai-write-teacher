@@ -14,12 +14,45 @@ import {
 } from '@/services/syndrome-tracker.service';
 import type { SyndromeTracked } from '@/services/syndrome-tracker.service';
 import { formatRelativeTime } from '@/utils/time';
+import { colors, spacing, radius, typography } from '@/config/theme';
+import type { Severity } from '@/types/db';
 
 interface SyndromeDetailModalProps {
   visible: boolean;
   syndrome: SyndromeTracked | null;
   onClose: () => void;
 }
+
+/** 症候详情弹窗文案常量 */
+const MODAL_TEXT = {
+  closeIcon: '✕',
+  stats: { occurrences: '出现次数', trend: '趋势', firstSeen: '首次发现' },
+  sections: { trend: '趋势变化', records: '诊断记录' },
+  trendLegend: (n: number) => `最近 ${n} 次诊断`,
+  empty: { trend: '暂无趋势数据', records: '暂无诊断记录' },
+  severityLabels: { L3: '严重', L2: '中等', L1: '轻微' } as Record<Severity, string>,
+  activeOpacity: 0.7,
+} as const;
+
+/** 症候详情弹窗布局常量 */
+const MODAL_LAYOUT = {
+  handleWidth: 36,
+  handleHeight: 4,
+  handleBorderRadius: radius.xs,
+  closeBtnSize: 32,
+  panelBorderRadius: radius.xxl,
+  recordDotSize: 10,
+  chartWidth: 200,
+  chartHeight: 60,
+  statDividerHeight: 32,
+} as const;
+
+/** 严重度映射到主题色 */
+const SEVERITY_THEME_COLORS: Record<Severity, string> = {
+  L1: colors.severity.L1,
+  L2: colors.severity.L2,
+  L3: colors.severity.L3,
+};
 
 export function SyndromeDetailModal({ visible, syndrome, onClose }: SyndromeDetailModalProps) {
   if (!syndrome) return null;
@@ -50,9 +83,9 @@ export function SyndromeDetailModal({ visible, syndrome, onClose }: SyndromeDeta
             <TouchableOpacity
               style={styles.closeButton}
               onPress={onClose}
-              activeOpacity={0.7}
+              activeOpacity={MODAL_TEXT.activeOpacity}
             >
-              <Text style={styles.closeText}>✕</Text>
+              <Text style={styles.closeText}>{MODAL_TEXT.closeIcon}</Text>
             </TouchableOpacity>
           </View>
 
@@ -60,7 +93,7 @@ export function SyndromeDetailModal({ visible, syndrome, onClose }: SyndromeDeta
             <View style={styles.statsRow}>
               <View style={styles.statItem}>
                 <Text style={styles.statValue}>{syndrome.occurrenceCount}</Text>
-                <Text style={styles.statLabel}>出现次数</Text>
+                <Text style={styles.statLabel}>{MODAL_TEXT.stats.occurrences}</Text>
               </View>
               <View style={styles.statDivider} />
               <View style={styles.statItem}>
@@ -69,43 +102,43 @@ export function SyndromeDetailModal({ visible, syndrome, onClose }: SyndromeDeta
                 >
                   {getTrendLabel(syndrome.trend)}
                 </Text>
-                <Text style={styles.statLabel}>趋势</Text>
+                <Text style={styles.statLabel}>{MODAL_TEXT.stats.trend}</Text>
               </View>
               <View style={styles.statDivider} />
               <View style={styles.statItem}>
                 <Text style={styles.statValue}>
                   {formatRelativeTime(syndrome.firstSeen)}
                 </Text>
-                <Text style={styles.statLabel}>首次发现</Text>
+                <Text style={styles.statLabel}>{MODAL_TEXT.stats.firstSeen}</Text>
               </View>
             </View>
 
             <View style={styles.section}>
-              <Text style={styles.sectionTitle}>趋势变化</Text>
+              <Text style={styles.sectionTitle}>{MODAL_TEXT.sections.trend}</Text>
               {points.length > 0 ? (
                 <>
                   <View style={styles.chartContainer}>
                     <MiniTrendChart
                       points={points}
-                      width={200}
-                      height={60}
+                      width={MODAL_LAYOUT.chartWidth}
+                      height={MODAL_LAYOUT.chartHeight}
                     />
                   </View>
                   <View style={styles.chartLegend}>
                     <Text style={styles.legendText}>
-                      最近 {points.length} 次诊断
+                      {MODAL_TEXT.trendLegend(points.length)}
                     </Text>
                   </View>
                 </>
               ) : (
                 <View style={styles.emptyState}>
-                  <Text style={styles.emptyText}>暂无趋势数据</Text>
+                  <Text style={styles.emptyText}>{MODAL_TEXT.empty.trend}</Text>
                 </View>
               )}
             </View>
 
             <View style={styles.section}>
-              <Text style={styles.sectionTitle}>诊断记录</Text>
+              <Text style={styles.sectionTitle}>{MODAL_TEXT.sections.records}</Text>
               {points.length > 0 ? (
                 points.map((point, index) => (
                   <View key={index} style={styles.recordItem}>
@@ -113,24 +146,13 @@ export function SyndromeDetailModal({ visible, syndrome, onClose }: SyndromeDeta
                       <View
                         style={[
                           styles.dot,
-                          {
-                            backgroundColor:
-                              point.severity === 'L3'
-                                ? '#ef4444'
-                                : point.severity === 'L2'
-                                ? '#f59e0b'
-                                : '#22c55e',
-                          },
+                          { backgroundColor: SEVERITY_THEME_COLORS[point.severity] },
                         ]}
                       />
                     </View>
                     <View style={styles.recordContent}>
                       <Text style={styles.recordSeverity}>
-                        {point.severity === 'L3'
-                          ? '严重'
-                          : point.severity === 'L2'
-                          ? '中等'
-                          : '轻微'}
+                        {MODAL_TEXT.severityLabels[point.severity]}
                       </Text>
                       <Text style={styles.recordTime}>
                         {formatRelativeTime(point.timestamp)}
@@ -140,7 +162,7 @@ export function SyndromeDetailModal({ visible, syndrome, onClose }: SyndromeDeta
                 ))
               ) : (
                 <View style={styles.emptyState}>
-                  <Text style={styles.emptyText}>暂无诊断记录</Text>
+                  <Text style={styles.emptyText}>{MODAL_TEXT.empty.records}</Text>
                 </View>
               )}
             </View>
@@ -154,113 +176,113 @@ export function SyndromeDetailModal({ visible, syndrome, onClose }: SyndromeDeta
 const styles = StyleSheet.create({
   overlay: {
     flex: 1,
-    backgroundColor: 'rgba(0,0,0,0.4)',
+    backgroundColor: colors.overlayMedium,
     justifyContent: 'flex-end',
   },
   panel: {
-    backgroundColor: '#ffffff',
-    borderTopLeftRadius: 20,
-    borderTopRightRadius: 20,
+    backgroundColor: colors.bgApp,
+    borderTopLeftRadius: MODAL_LAYOUT.panelBorderRadius,
+    borderTopRightRadius: MODAL_LAYOUT.panelBorderRadius,
     maxHeight: '80%',
-    paddingBottom: 32,
+    paddingBottom: spacing.xxl,
   },
   handle: {
-    width: 36,
-    height: 4,
-    backgroundColor: '#d1d5db',
-    borderRadius: 2,
+    width: MODAL_LAYOUT.handleWidth,
+    height: MODAL_LAYOUT.handleHeight,
+    backgroundColor: colors.bgMuted,
+    borderRadius: MODAL_LAYOUT.handleBorderRadius,
     alignSelf: 'center',
-    marginTop: 10,
-    marginBottom: 4,
+    marginTop: spacing.md2,
+    marginBottom: spacing.sm,
   },
   header: {
     flexDirection: 'row',
     alignItems: 'center',
     justifyContent: 'space-between',
-    paddingHorizontal: 20,
-    paddingVertical: 12,
+    paddingHorizontal: spacing.lg2,
+    paddingVertical: spacing.base,
   },
   closeButton: {
-    width: 32,
-    height: 32,
-    borderRadius: 16,
-    backgroundColor: '#f3f4f6',
+    width: MODAL_LAYOUT.closeBtnSize,
+    height: MODAL_LAYOUT.closeBtnSize,
+    borderRadius: MODAL_LAYOUT.closeBtnSize / 2,
+    backgroundColor: colors.bgTint,
     alignItems: 'center',
     justifyContent: 'center',
   },
   closeText: {
-    fontSize: 16,
-    color: '#6b7280',
+    fontSize: typography.lg.fontSize,
+    color: colors.textTertiary,
     fontWeight: '500',
   },
   content: {
-    paddingHorizontal: 20,
+    paddingHorizontal: spacing.lg2,
   },
   statsRow: {
     flexDirection: 'row',
     alignItems: 'center',
-    backgroundColor: '#f9fafb',
-    borderRadius: 12,
-    paddingVertical: 16,
-    marginVertical: 12,
+    backgroundColor: colors.bgSoftest,
+    borderRadius: radius.lg,
+    paddingVertical: spacing.lg,
+    marginVertical: spacing.base,
   },
   statItem: {
     flex: 1,
     alignItems: 'center',
-    gap: 4,
+    gap: spacing.sm,
   },
   statValue: {
-    fontSize: 18,
+    fontSize: typography.xl.fontSize,
     fontWeight: '700',
-    color: '#1f2937',
+    color: colors.textPrimary,
   },
   statLabel: {
-    fontSize: 12,
-    color: '#6b7280',
+    fontSize: typography.md.fontSize,
+    color: colors.textTertiary,
   },
   statDivider: {
     width: 1,
-    height: 32,
-    backgroundColor: '#e5e7eb',
+    height: MODAL_LAYOUT.statDividerHeight,
+    backgroundColor: colors.borderSolid,
   },
   section: {
-    marginVertical: 12,
-    gap: 10,
+    marginVertical: spacing.base,
+    gap: spacing.md2,
   },
   sectionTitle: {
-    fontSize: 15,
+    fontSize: typography.lg.fontSize,
     fontWeight: '600',
-    color: '#1f2937',
+    color: colors.textPrimary,
   },
   chartContainer: {
     alignItems: 'center',
-    backgroundColor: '#f9fafb',
-    borderRadius: 12,
-    paddingVertical: 20,
+    backgroundColor: colors.bgSoftest,
+    borderRadius: radius.lg,
+    paddingVertical: spacing.lg2,
   },
   chartLegend: {
     alignItems: 'center',
-    marginTop: 4,
+    marginTop: spacing.sm,
   },
   legendText: {
-    fontSize: 12,
-    color: '#9ca3af',
+    fontSize: typography.md.fontSize,
+    color: colors.textDisabled,
   },
   recordItem: {
     flexDirection: 'row',
     alignItems: 'flex-start',
-    gap: 12,
-    paddingVertical: 10,
+    gap: spacing.base,
+    paddingVertical: spacing.md2,
     borderBottomWidth: 1,
-    borderBottomColor: '#f3f4f6',
+    borderBottomColor: colors.bgTint,
   },
   recordDot: {
-    paddingTop: 4,
+    paddingTop: spacing.sm,
   },
   dot: {
-    width: 10,
-    height: 10,
-    borderRadius: 5,
+    width: MODAL_LAYOUT.recordDotSize,
+    height: MODAL_LAYOUT.recordDotSize,
+    borderRadius: MODAL_LAYOUT.recordDotSize / 2,
   },
   recordContent: {
     flex: 1,
@@ -269,23 +291,23 @@ const styles = StyleSheet.create({
     alignItems: 'center',
   },
   recordSeverity: {
-    fontSize: 14,
+    fontSize: typography.base.fontSize,
     fontWeight: '500',
-    color: '#374151',
+    color: colors.textSecondary,
   },
   recordTime: {
-    fontSize: 12,
-    color: '#9ca3af',
+    fontSize: typography.md.fontSize,
+    color: colors.textDisabled,
   },
   emptyState: {
     alignItems: 'center',
     justifyContent: 'center',
-    paddingVertical: 24,
-    backgroundColor: '#f9fafb',
-    borderRadius: 12,
+    paddingVertical: spacing.xl,
+    backgroundColor: colors.bgSoftest,
+    borderRadius: radius.lg,
   },
   emptyText: {
-    fontSize: 14,
-    color: '#9ca3af',
+    fontSize: typography.base.fontSize,
+    color: colors.textDisabled,
   },
 });

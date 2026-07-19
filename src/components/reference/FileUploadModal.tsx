@@ -4,6 +4,7 @@ import {
   Text,
   Modal,
   TouchableOpacity,
+  TextInput,
   StyleSheet,
   Alert,
 } from 'react-native';
@@ -11,18 +12,51 @@ import { pickDocument, readFileContent, parseDocument, type ParsedFile } from '@
 import { createManuscript, createChapter } from '@/db/dao/basic-dao';
 import { addReference } from '@/db/dao/reference-dao';
 import { useChatStore } from '@/store/chat-store';
+import { colors, spacing, radius, typography } from '@/config/theme';
 
 interface FileUploadModalProps {
   visible: boolean;
   onClose: () => void;
-  onUploadComplete: (manuscriptId: string, firstChapterId: string) => void;
+  onUploadComplete: (manuscriptId: string, firstChapterId: string, meta?: {
+    title: string;
+    chapterCount: number;
+    totalWords: number;
+  }) => void;
 }
+
+const UPLOAD_TEXT = {
+  title: '上传作品',
+  subtitle: '从文件导入或粘贴文本',
+  options: {
+    pickFile: { title: '选择文件', desc: '支持 .txt .md 格式', icon: '📁' },
+    pasteText: { title: '粘贴文本', desc: '直接粘贴小说内容', icon: '📋' },
+  },
+  cancel: '取消',
+  fileReadError: '文件读取失败',
+  noChapters: '未识别到有效章节内容',
+  uploadFailed: '上传失败',
+  createFailed: '创建作品失败',
+  pickingFile: '正在选择文件...',
+  readingFile: (name: string) => `正在读取: ${name}`,
+  parsing: '正在解析内容...',
+  creatingWork: (title: string) => `正在创建作品: ${title}`,
+  creatingChapter: (i: number, total: number) => `正在创建章节 ${i + 1}/${total}`,
+  settingRef: '正在设置引用...',
+  uploadDone: '上传完成！',
+  pasteTitle: '粘贴文本',
+  pastePlaceholder: '在此输入或粘贴小说文本...',
+  pasteConfirm: '确认导入',
+  arrow: '›',
+  activeOpacity: 0.7,
+} as const;
 
 export function FileUploadModal({ visible, onClose, onUploadComplete }: FileUploadModalProps) {
   const [uploading, setUploading] = useState(false);
   const [progress, setProgress] = useState(0);
   const [progressText, setProgressText] = useState('');
   const [error, setError] = useState<string | null>(null);
+  const [showPasteModal, setShowPasteModal] = useState(false);
+  const [pasteContent, setPasteContent] = useState('');
 
   const { currentSessionId, createAndSwitchSession } = useChatStore();
 
@@ -30,7 +64,7 @@ export function FileUploadModal({ visible, onClose, onUploadComplete }: FileUplo
     try {
       setError(null);
       setUploading(true);
-      setProgressText('正在选择文件...');
+      setProgressText(UPLOAD_TEXT.pickingFile);
       setProgress(10);
 
       const result = await pickDocument();
@@ -42,32 +76,32 @@ export function FileUploadModal({ visible, onClose, onUploadComplete }: FileUplo
 
       const doc = result.assets?.[0];
       if (!doc || !doc.uri) {
-        throw new Error('文件读取失败');
+        throw new Error(UPLOAD_TEXT.fileReadError);
       }
 
-      setProgressText(`正在读取: ${doc.name}`);
+      setProgressText(UPLOAD_TEXT.readingFile(doc.name));
       setProgress(25);
 
       const content = await readFileContent(doc.uri);
       
-      setProgressText('正在解析内容...');
+      setProgressText(UPLOAD_TEXT.parsing);
       setProgress(40);
 
       const parsed = parseDocument(content, doc.name);
       if (!parsed.chapters || parsed.chapters.length === 0) {
-        throw new Error('未识别到有效章节内容');
+        throw new Error(UPLOAD_TEXT.noChapters);
       }
 
       await handleCreateWork(parsed);
     } catch (err) {
-      setError(err instanceof Error ? err.message : '上传失败');
+      setError(err instanceof Error ? err.message : UPLOAD_TEXT.uploadFailed);
       setUploading(false);
     }
   };
 
   const handleCreateWork = async (parsed: ParsedFile) => {
     try {
-      setProgressText(`正在创建作品: ${parsed.title}`);
+      setProgressText(UPLOAD_TEXT.creatingWork(parsed.title));
       setProgress(50);
 
       const manuscriptId = await createManuscript({
@@ -79,7 +113,7 @@ export function FileUploadModal({ visible, onClose, onUploadComplete }: FileUplo
       let firstChapterId: string | null = null;
       for (let i = 0; i < parsed.chapters.length; i++) {
         const chapter = parsed.chapters[i];
-        setProgressText(`正在创建章节 ${i + 1}/${parsed.chapters.length}`);
+        setProgressText(UPLOAD_TEXT.creatingChapter(i, parsed.chapters.length));
         setProgress(50 + Math.floor((i / parsed.chapters.length) * 40));
         
         const chapterId = await createChapter(
@@ -101,237 +135,337 @@ export function FileUploadModal({ visible, onClose, onUploadComplete }: FileUplo
       }
 
       if (firstChapterId && sessionId) {
-        setProgressText('正在设置引用...');
+        setProgressText(UPLOAD_TEXT.settingRef);
         setProgress(95);
         await addReference(sessionId, 'chapter', firstChapterId, { isPrimary: true });
       }
 
       setProgress(100);
-      setProgressText('上传完成！');
+      setProgressText(UPLOAD_TEXT.uploadDone);
 
       setTimeout(() => {
         if (manuscriptId && firstChapterId) {
-          onUploadComplete(manuscriptId, firstChapterId);
+          const totalWords = parsed.chapters.reduce((sum, ch) => sum + ch.content.length, 0);
+          onUploadComplete(manuscriptId, firstChapterId, {
+            title: parsed.title,
+            chapterCount: parsed.chapters.length,
+            totalWords,
+          });
         }
         onClose();
         setUploading(false);
         setProgress(0);
       }, 500);
     } catch (err) {
-      setError(err instanceof Error ? err.message : '创建作品失败');
+      setError(err instanceof Error ? err.message : UPLOAD_TEXT.createFailed);
       setUploading(false);
     }
   };
 
   const handlePasteText = () => {
-    Alert.alert('提示', '粘贴文本功能开发中，敬请期待');
+    setError(null);
+    setShowPasteModal(true);
+  };
+
+  const handlePasteConfirm = () => {
+    const trimmed = pasteContent.trim();
+    if (!trimmed) {
+      Alert.alert('提示', '请输入文本内容');
+      return;
+    }
+    setShowPasteModal(false);
+    setUploading(true);
+    setProgressText(UPLOAD_TEXT.parsing);
+    setProgress(40);
+
+    const parsed = parseDocument(trimmed, '粘贴文本');
+    if (!parsed.chapters || parsed.chapters.length === 0) {
+      setError(UPLOAD_TEXT.noChapters);
+      setUploading(false);
+      return;
+    }
+    handleCreateWork(parsed);
   };
 
   return (
-    <Modal
-      visible={visible}
-      transparent
-      animationType="slide"
-      onRequestClose={onClose}
-    >
-      <TouchableOpacity
-        style={styles.overlay}
-        activeOpacity={1}
-        onPress={onClose}
+    <>
+      <Modal
+        visible={visible}
+        transparent
+        animationType="slide"
+        onRequestClose={onClose}
       >
         <TouchableOpacity
-          style={styles.bottomSheet}
+          style={styles.overlay}
           activeOpacity={1}
-          onPress={(e) => e.stopPropagation()}
+          onPress={onClose}
         >
-          <View style={styles.handle} />
-          <Text style={styles.title}>上传作品</Text>
-          <Text style={styles.subtitle}>从文件导入或粘贴文本</Text>
+          <TouchableOpacity
+            style={styles.bottomSheet}
+            activeOpacity={1}
+            onPress={(e) => e.stopPropagation()}
+          >
+            <View style={styles.handle} />
+            <Text style={styles.title}>{UPLOAD_TEXT.title}</Text>
+            <Text style={styles.subtitle}>{UPLOAD_TEXT.subtitle}</Text>
 
-          {uploading ? (
-            <View style={styles.progressContainer}>
-              <View style={styles.progressBar}>
-                <View style={[styles.progressFill, { width: `${progress}%` }]} />
+            {uploading ? (
+              <View style={styles.progressContainer}>
+                <View style={styles.progressBar}>
+                  <View style={[styles.progressFill, { width: `${progress}%` }]} />
+                </View>
+                <Text style={styles.progressPercent}>{progress}%</Text>
+                <Text style={styles.progressText}>{progressText}</Text>
               </View>
-              <Text style={styles.progressPercent}>{progress}%</Text>
-              <Text style={styles.progressText}>{progressText}</Text>
-            </View>
-          ) : (
-            <View style={styles.optionsContainer}>
-              <TouchableOpacity
-                style={styles.optionButton}
-                onPress={handlePickFile}
-                activeOpacity={0.7}
-              >
-                <Text style={styles.optionIcon}>📁</Text>
-                <View style={styles.optionContent}>
-                  <Text style={styles.optionTitle}>选择文件</Text>
-                  <Text style={styles.optionDesc}>支持 .txt .md 格式</Text>
-                </View>
-                <Text style={styles.optionArrow}>›</Text>
+            ) : (
+              <View style={styles.optionsContainer}>
+                <TouchableOpacity
+                  style={styles.optionButton}
+                  onPress={handlePickFile}
+                  activeOpacity={UPLOAD_TEXT.activeOpacity}
+                >
+                  <Text style={styles.optionIcon}>{UPLOAD_TEXT.options.pickFile.icon}</Text>
+                  <View style={styles.optionContent}>
+                    <Text style={styles.optionTitle}>{UPLOAD_TEXT.options.pickFile.title}</Text>
+                    <Text style={styles.optionDesc}>{UPLOAD_TEXT.options.pickFile.desc}</Text>
+                  </View>
+                  <Text style={styles.optionArrow}>{UPLOAD_TEXT.arrow}</Text>
+                </TouchableOpacity>
+
+                <TouchableOpacity
+                  style={styles.optionButton}
+                  onPress={handlePasteText}
+                  activeOpacity={UPLOAD_TEXT.activeOpacity}
+                >
+                  <Text style={styles.optionIcon}>{UPLOAD_TEXT.options.pasteText.icon}</Text>
+                  <View style={styles.optionContent}>
+                    <Text style={styles.optionTitle}>{UPLOAD_TEXT.options.pasteText.title}</Text>
+                    <Text style={styles.optionDesc}>{UPLOAD_TEXT.options.pasteText.desc}</Text>
+                  </View>
+                  <Text style={styles.optionArrow}>{UPLOAD_TEXT.arrow}</Text>
+                </TouchableOpacity>
+              </View>
+            )}
+
+            {error && (
+              <View style={styles.errorBox}>
+                <Text style={styles.errorText}>{error}</Text>
+              </View>
+            )}
+
+            {!uploading && (
+              <TouchableOpacity style={styles.cancelBtn} onPress={onClose}>
+                <Text style={styles.cancelText}>{UPLOAD_TEXT.cancel}</Text>
               </TouchableOpacity>
-
-              <TouchableOpacity
-                style={[styles.optionButton, styles.optionDisabled]}
-                onPress={handlePasteText}
-                activeOpacity={0.7}
-              >
-                <Text style={styles.optionIcon}>📋</Text>
-                <View style={styles.optionContent}>
-                  <Text style={styles.optionTitle}>粘贴文本</Text>
-                  <Text style={styles.optionDesc}>直接粘贴小说内容</Text>
-                </View>
-                <Text style={styles.optionTag}>开发中</Text>
-              </TouchableOpacity>
-            </View>
-          )}
-
-          {error && (
-            <View style={styles.errorBox}>
-              <Text style={styles.errorText}>{error}</Text>
-            </View>
-          )}
-
-          {!uploading && (
-            <TouchableOpacity style={styles.cancelBtn} onPress={onClose}>
-              <Text style={styles.cancelText}>取消</Text>
-            </TouchableOpacity>
-          )}
+            )}
+          </TouchableOpacity>
         </TouchableOpacity>
-      </TouchableOpacity>
-    </Modal>
+      </Modal>
+
+      {/* 粘贴文本 Modal */}
+      <Modal
+        visible={showPasteModal}
+        transparent
+        animationType="fade"
+        onRequestClose={() => { setPasteContent(''); setShowPasteModal(false); }}
+      >
+        <TouchableOpacity
+          style={styles.overlay}
+          activeOpacity={1}
+          onPress={() => { setPasteContent(''); setShowPasteModal(false); }}
+        >
+          <TouchableOpacity
+            style={styles.pasteModal}
+            activeOpacity={1}
+            onPress={(e) => e.stopPropagation()}
+          >
+            <Text style={styles.pasteTitle}>{UPLOAD_TEXT.pasteTitle}</Text>
+            <TextInput
+              style={styles.pasteInput}
+              value={pasteContent}
+              onChangeText={setPasteContent}
+              placeholder={UPLOAD_TEXT.pastePlaceholder}
+              placeholderTextColor={colors.textDisabled}
+              multiline
+              textAlignVertical="top"
+            />
+            <View style={styles.pasteActions}>
+              <TouchableOpacity
+                style={styles.cancelBtn}
+                onPress={() => { setPasteContent(''); setShowPasteModal(false); }}
+              >
+                <Text style={styles.cancelText}>{UPLOAD_TEXT.cancel}</Text>
+              </TouchableOpacity>
+              <TouchableOpacity style={styles.pasteConfirmBtn} onPress={handlePasteConfirm}>
+                <Text style={styles.pasteConfirmText}>{UPLOAD_TEXT.pasteConfirm}</Text>
+              </TouchableOpacity>
+            </View>
+          </TouchableOpacity>
+        </TouchableOpacity>
+      </Modal>
+    </>
   );
 }
 
 const styles = StyleSheet.create({
   overlay: {
     flex: 1,
-    backgroundColor: 'rgba(0, 0, 0, 0.5)',
+    backgroundColor: colors.overlayStrong,
     justifyContent: 'flex-end',
   },
   bottomSheet: {
-    backgroundColor: '#ffffff',
-    borderTopLeftRadius: 20,
-    borderTopRightRadius: 20,
-    paddingTop: 8,
-    paddingBottom: 24,
+    backgroundColor: colors.bgApp,
+    borderTopLeftRadius: radius.xxl,
+    borderTopRightRadius: radius.xxl,
+    paddingTop: spacing.md,
+    paddingBottom: spacing.xl,
   },
   handle: {
-    width: 40,
+    width: spacing.xxxl,
     height: 4,
-    borderRadius: 2,
-    backgroundColor: '#e5e7eb',
+    borderRadius: radius.xs,
+    backgroundColor: colors.borderSolid,
     alignSelf: 'center',
-    marginBottom: 12,
+    marginBottom: spacing.base,
   },
   title: {
-    fontSize: 18,
+    fontSize: typography.xl.fontSize,
     fontWeight: '600',
-    color: '#1f2937',
+    color: colors.textPrimary,
     textAlign: 'center',
-    marginBottom: 4,
+    marginBottom: spacing.sm,
   },
   subtitle: {
-    fontSize: 14,
-    color: '#6b7280',
+    fontSize: typography.base.fontSize,
+    color: colors.textTertiary,
     textAlign: 'center',
-    marginBottom: 20,
+    marginBottom: spacing.lg2,
   },
   optionsContainer: {
-    paddingHorizontal: 16,
-    gap: 12,
+    paddingHorizontal: spacing.lg,
+    gap: spacing.base,
   },
   optionButton: {
     flexDirection: 'row',
     alignItems: 'center',
-    padding: 16,
-    backgroundColor: '#f9fafb',
-    borderRadius: 12,
-    gap: 12,
-  },
-  optionDisabled: {
-    opacity: 0.5,
+    padding: spacing.lg,
+    backgroundColor: colors.bgSoftest,
+    borderRadius: radius.lg,
+    gap: spacing.base,
   },
   optionIcon: {
-    fontSize: 28,
+    fontSize: typography.title.fontSize,
   },
   optionContent: {
     flex: 1,
   },
   optionTitle: {
-    fontSize: 16,
+    fontSize: typography.lg.fontSize,
     fontWeight: '500',
-    color: '#1f2937',
-    marginBottom: 2,
+    color: colors.textPrimary,
+    marginBottom: spacing.xs,
   },
   optionDesc: {
-    fontSize: 13,
-    color: '#6b7280',
+    fontSize: typography.headingXs.fontSize,
+    color: colors.textTertiary,
   },
   optionArrow: {
-    fontSize: 24,
-    color: '#9ca3af',
-  },
-  optionTag: {
-    fontSize: 11,
-    color: '#f59e0b',
-    backgroundColor: '#fef3c7',
-    paddingHorizontal: 8,
-    paddingVertical: 2,
-    borderRadius: 8,
-    overflow: 'hidden',
+    fontSize: typography.xxl.fontSize + 4,
+    color: colors.textDisabled,
   },
   progressContainer: {
-    paddingHorizontal: 24,
-    paddingVertical: 20,
+    paddingHorizontal: spacing.xl,
+    paddingVertical: spacing.lg2,
     alignItems: 'center',
   },
   progressBar: {
     width: '100%',
-    height: 8,
-    backgroundColor: '#e5e7eb',
-    borderRadius: 4,
-    marginBottom: 12,
+    height: spacing.md,
+    backgroundColor: colors.borderSolid,
+    borderRadius: radius.sm,
+    marginBottom: spacing.base,
     overflow: 'hidden',
   },
   progressFill: {
     height: '100%',
-    backgroundColor: '#6366f1',
-    borderRadius: 4,
+    backgroundColor: colors.brand,
+    borderRadius: radius.sm,
   },
   progressPercent: {
-    fontSize: 24,
+    fontSize: typography.title.fontSize - 4,
     fontWeight: '700',
-    color: '#1f2937',
-    marginBottom: 8,
+    color: colors.textPrimary,
+    marginBottom: spacing.md,
   },
   progressText: {
-    fontSize: 14,
-    color: '#6b7280',
+    fontSize: typography.base.fontSize,
+    color: colors.textTertiary,
   },
   errorBox: {
-    marginHorizontal: 16,
-    marginTop: 12,
-    padding: 12,
-    backgroundColor: '#fef2f2',
-    borderRadius: 8,
+    marginHorizontal: spacing.lg,
+    marginTop: spacing.base,
+    padding: spacing.base,
+    backgroundColor: colors.dangerBg,
+    borderRadius: radius.base,
   },
   errorText: {
-    fontSize: 13,
-    color: '#dc2626',
+    fontSize: typography.headingXs.fontSize,
+    color: colors.dangerText,
     textAlign: 'center',
   },
   cancelBtn: {
-    marginHorizontal: 16,
-    marginTop: 20,
+    marginHorizontal: spacing.lg,
+    marginTop: spacing.lg2,
     paddingVertical: 14,
-    backgroundColor: '#f3f4f6',
-    borderRadius: 10,
+    backgroundColor: colors.bgTint,
+    borderRadius: radius.xl,
     alignItems: 'center',
   },
   cancelText: {
-    fontSize: 15,
-    color: '#374151',
+    fontSize: typography.lg.fontSize,
+    color: colors.textSecondary,
     fontWeight: '500',
+  },
+  // ── 粘贴 Modal ──
+  pasteModal: {
+    backgroundColor: colors.bgApp,
+    borderRadius: radius.xxl,
+    margin: spacing.xl,
+    padding: spacing.lg,
+    maxHeight: '80%',
+  },
+  pasteTitle: {
+    fontSize: typography.xl.fontSize,
+    fontWeight: '600',
+    color: colors.textPrimary,
+    textAlign: 'center',
+    marginBottom: spacing.lg,
+  },
+  pasteInput: {
+    fontSize: typography.base.fontSize,
+    color: colors.textPrimary,
+    backgroundColor: colors.bgSoftest,
+    borderRadius: radius.lg,
+    padding: spacing.base,
+    minHeight: 200,
+    borderWidth: 1,
+    borderColor: colors.divider,
+  },
+  pasteActions: {
+    flexDirection: 'row',
+    gap: spacing.base,
+    marginTop: spacing.lg,
+  },
+  pasteConfirmBtn: {
+    flex: 1,
+    paddingVertical: 14,
+    backgroundColor: colors.brand,
+    borderRadius: radius.xl,
+    alignItems: 'center',
+  },
+  pasteConfirmText: {
+    fontSize: typography.lg.fontSize,
+    color: colors.textOnBrand,
+    fontWeight: '600',
   },
 });

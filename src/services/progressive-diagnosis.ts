@@ -1,6 +1,8 @@
 import { chatCompletion, streamChat, type ChatMessage } from './llm-client';
 import { getDb } from '../db/index';
 import { content as SYNDROME_DIAGNOSIS_SKILL } from '../assets/skills/syndrome-diagnosis';
+import { listActiveProblems } from '../db/dao/diagnosis-dao';
+import { DIAGNOSIS_CHUNK } from '@/config/shared-constants';
 
 interface ChunkNote {
   syndromeId: string;
@@ -18,6 +20,10 @@ interface ChunkAnalysisResult {
 export interface ProgressiveDiagnosisOptions {
   content: string;
   title: string;
+  /** 会话 ID（用于累积前次诊断上下文） */
+  sessionId?: string;
+  /** 诊断目的（'new' 新诊断 / 'followup' 跟进已有症候 / 'recheck' 复检） */
+  intent?: 'new' | 'followup' | 'recheck';
 }
 
 export interface ProgressiveResult {
@@ -26,10 +32,109 @@ export interface ProgressiveResult {
   failedChunks: number;
 }
 
-const CHUNK_THRESHOLD = 4000;
-const CHUNK_SIZE = 3000;
-const CHUNK_OVERLAP = 200;
-const MIN_LAST_CHUNK = 500;
+// ── 诊断触发时机评估（P3-B-4）──
+
+/** 距上次诊断至少间隔 N 条消息才允许再次触发 */
+const MIN_MESSAGES_BETWEEN_DIAGNOSES = 3;
+
+/**
+ * 评估当前是否应该触发诊断。
+ * 条件：会话中至少 N 条用户消息 + 距上次诊断至少 N 条消息。
+ */
+export async function shouldTriggerDiagnosis(sessionId: string): Promise<{
+  shouldTrigger: boolean;
+  reason: string;
+  messagesSinceLastDiagnosis: number;
+}> {
+  const db = await getDb();
+
+  // 距上次诊断的消息数
+  const lastDiagRow = await db.getFirstAsync<{ timestamp: number }>(
+    `SELECT timestamp FROM diagnosis_results
+       WHERE session_id = ? ORDER BY timestamp DESC LIMIT 1`,
+    [sessionId],
+  );
+
+  if (!lastDiagRow) {
+    // 从未诊断过：检查是否有足够的用户消息
+    const msgCountRow = await db.getFirstAsync<{ cnt: number }>(
+      `SELECT COUNT(*) as cnt FROM messages
+         WHERE session_id = ? AND role = 'user'`,
+      [sessionId],
+    );
+    const userMsgCount = msgCountRow?.cnt ?? 0;
+    if (userMsgCount >= MIN_MESSAGES_BETWEEN_DIAGNOSES) {
+      return {
+        shouldTrigger: true,
+        reason: `已积累 ${userMsgCount} 条用户消息，可以首次诊断`,
+        messagesSinceLastDiagnosis: userMsgCount,
+      };
+    }
+    return {
+      shouldTrigger: false,
+      reason: `用户消息仅 ${userMsgCount} 条，需至少 ${MIN_MESSAGES_BETWEEN_DIAGNOSES} 条`,
+      messagesSinceLastDiagnosis: userMsgCount,
+    };
+  }
+
+  // 已有诊断：计算距上次诊断后的消息数
+  const msgCountRow = await db.getFirstAsync<{ cnt: number }>(
+    `SELECT COUNT(*) as cnt FROM messages
+       WHERE session_id = ? AND role = 'user' AND created_at > ?`,
+    [sessionId, lastDiagRow.timestamp],
+  );
+  const msgsSince = msgCountRow?.cnt ?? 0;
+
+  if (msgsSince >= MIN_MESSAGES_BETWEEN_DIAGNOSES) {
+    return {
+      shouldTrigger: true,
+      reason: `距上次诊断已有 ${msgsSince} 条用户消息，可以重新诊断`,
+      messagesSinceLastDiagnosis: msgsSince,
+    };
+  }
+
+  return {
+    shouldTrigger: false,
+    reason: `距上次诊断仅 ${msgsSince} 条消息，需至少 ${MIN_MESSAGES_BETWEEN_DIAGNOSES} 条`,
+    messagesSinceLastDiagnosis: msgsSince,
+  };
+}
+
+// ── 诊断上下文累积（P3-B-3）──
+
+/**
+ * 构建诊断上下文累积文本，将前次诊断结果注入后续诊断的 prompt。
+ * 帮助 AI 理解症候演化历史，避免重复诊断已解决的症候。
+ */
+async function buildDiagnosisContext(sessionId: string): Promise<string> {
+  try {
+    const activeProblems = await listActiveProblems(sessionId);
+    if (activeProblems.length === 0) return '';
+
+    const lines = activeProblems.map(p =>
+      `- ${p.syndrome_id} ${p.syndrome_name}（当前严重度: ${p.severity}）`
+    );
+
+    return `## 前次诊断上下文
+
+本会话中已识别以下活跃症候。请在本次诊断中重点关注这些症候的变化趋势（好转/稳定/加重），而不是从头扫描所有问题。
+
+${lines.join('\n')}
+
+指引：
+- 如果某个已锁定的症候在本次文本中已有明显改善，可标注严重度下降或标记为"已缓解"
+- 如果某个已锁定症候在本次文本中仍然存在但无新证据，保持原严重度
+- 仅在发现全新的、与已锁定症候不同的问题时，才输出新症候
+`;
+  } catch {
+    return '';
+  }
+}
+
+const CHUNK_THRESHOLD = DIAGNOSIS_CHUNK.THRESHOLD;
+const CHUNK_SIZE = DIAGNOSIS_CHUNK.SIZE;
+const CHUNK_OVERLAP = DIAGNOSIS_CHUNK.OVERLAP;
+const MIN_LAST_CHUNK = DIAGNOSIS_CHUNK.MIN_LAST_CHUNK;
 
 const CHUNK_SYSTEM_PROMPT = `你是一个专业的写作诊断助手。请阅读以下文本片段，识别其中存在的写作问题。
 
@@ -171,6 +276,7 @@ async function analyzeChunk(
 
 function buildMergePrompt(
   chunkResults: ChunkAnalysisResult[],
+  diagnosisContext: string = '',
 ): string {
   const allNotesJson: string[] = [];
 
@@ -183,7 +289,11 @@ function buildMergePrompt(
     }
   }
 
-  return `# SKILL: 症候诊断手册
+  const contextSection = diagnosisContext
+    ? `${diagnosisContext}\n---\n\n`
+    : '';
+
+  return `${contextSection}# SKILL: 症候诊断手册
 ${SYNDROME_DIAGNOSIS_SKILL}
 
 ---
@@ -224,6 +334,10 @@ export type ProgressCallback = (phase: 'chunk' | 'merge', current: number, total
 /**
  * 渐进式诊断：判断内容长度，决定是否走分片流程。
  *
+ * P3-B 增强：
+ * - 支持诊断上下文累积（sessionId 传入时，注入前次活跃症候）
+ * - 支持诊断意图标注（new / followup / recheck）
+ *
  * @returns ProgressiveResult 或 null（走现有流程时返回 null）
  */
 export async function runProgressiveDiagnosis(
@@ -231,11 +345,16 @@ export async function runProgressiveDiagnosis(
   onContent: (content: string) => void,
   onProgress?: ProgressCallback,
 ): Promise<ProgressiveResult | null> {
-  const { content, title } = options;
+  const { content, title, sessionId } = options;
 
   if (content.length <= CHUNK_THRESHOLD) {
     return null;
   }
+
+  // P3-B-3: 累积前次诊断上下文
+  const diagnosisContext = sessionId
+    ? await buildDiagnosisContext(sessionId)
+    : '';
 
   const chunks = splitContent(content);
 
@@ -252,33 +371,17 @@ export async function runProgressiveDiagnosis(
     return null;
   }
 
-  const db = await getDb();
-  const tempSessionId = crypto.randomUUID();
-  await db.runAsync(
-    `INSERT INTO diagnosis_results (id, session_id, syndromes, raw_response, timestamp)
-     VALUES (?, ?, ?, ?, ?)`,
-    [
-      crypto.randomUUID(),
-      tempSessionId,
-      JSON.stringify(chunkResults.flatMap(r => r.notes.map(n => ({
-        syndrome_id: n.syndromeId,
-        name: '',
-        severity: n.severity,
-        description: n.description,
-        evidence: n.evidence,
-      })))),
-      `Progressive diagnosis: ${chunks.length} chunks, ${failedChunks} failed`,
-      Math.floor(Date.now() / 1000),
-    ],
-  );
-
   onProgress?.('merge', 0, 1);
 
-  const mergeSystemPrompt = buildMergePrompt(chunkResults);
+  const mergeSystemPrompt = buildMergePrompt(chunkResults, diagnosisContext);
+
+  const intentLabel = options.intent === 'followup' ? '（跟进已有症候）'
+    : options.intent === 'recheck' ? '（复检已有症候）'
+    : '';
 
   const messages: ChatMessage[] = [
     { role: 'system', content: mergeSystemPrompt },
-    { role: 'user', content: `请对以下章节进行写作诊断分析：\n\n【${title}】\n\n请基于上述分片分析结果进行综合诊断。` },
+    { role: 'user', content: `请对以下章节进行写作诊断分析${intentLabel}：\n\n【${title}】\n\n请基于上述分片分析结果进行综合诊断。` },
   ];
 
   let fullContent = '';

@@ -14,6 +14,8 @@
  * - 不做 embedding / 语义检索（症候 ID 精确匹配即可）
  */
 
+import { FSRS_PARAMS, TIME_CONSTANTS } from '@/config/shared-constants';
+
 // ── 类型定义 ──
 
 export type FsrsRating = 1 | 2 | 3 | 4;  // Again / Hard / Good / Easy
@@ -56,9 +58,9 @@ const DEFAULT_PARAMS = {
   w13: 0.003,
 };
 
-const SECONDS_PER_DAY = 86400;
-const MAX_DIFFICULTY = 10;
-const INITIAL_STABILITY_DAYS = 1;
+const SECONDS_PER_DAY = TIME_CONSTANTS.SECONDS_PER_DAY;
+const MAX_DIFFICULTY = FSRS_PARAMS.MAX_DIFFICULTY;
+const INITIAL_STABILITY_DAYS = FSRS_PARAMS.INITIAL_STABILITY_DAYS;
 
 // ── 评级映射（Severity → Rating） ──
 
@@ -96,9 +98,9 @@ function nextStability(s: number, d: number, rating: FsrsRating): number {
   if (rating === 1) {
     return DEFAULT_PARAMS.w11 * Math.pow(d, -DEFAULT_PARAMS.w12) * (Math.pow(s + 1, DEFAULT_PARAMS.w13) - 1);
   }
-  const factor = rating === 2 ? 1 : rating === 3 ? 1.5 : 2.0;
-  const base = 1 + DEFAULT_PARAMS.w6 * Math.exp(DEFAULT_PARAMS.w7) * (11 - s) * Math.pow(s / 11, DEFAULT_PARAMS.w8 - 1) * (factor - 1);
-  return s * Math.max(0.1, base);
+  const factor = rating === 2 ? FSRS_PARAMS.FACTOR_HARD : rating === 3 ? FSRS_PARAMS.FACTOR_GOOD : FSRS_PARAMS.FACTOR_EASY;
+  const base = 1 + DEFAULT_PARAMS.w6 * Math.exp(DEFAULT_PARAMS.w7) * (FSRS_PARAMS.STABILITY_FACTOR - s) * Math.pow(s / FSRS_PARAMS.STABILITY_FACTOR, DEFAULT_PARAMS.w8 - 1) * (factor - 1);
+  return s * Math.max(FSRS_PARAMS.MIN_MULTIPLIER, base);
 }
 
 function computeRetrievability(s: number, elapsed: number): number {
@@ -188,8 +190,8 @@ export function daysUntilDue(card: FsrsCard, now: number): number {
 
 export function formatRetrievability(s: number, elapsed: number): string {
   const r = computeRetrievability(s, elapsed);
-  if (r >= 0.9) return '高';
-  if (r >= 0.7) return '中';
+  if (r >= FSRS_PARAMS.RETRIEVABILITY_HIGH) return '高';
+  if (r >= FSRS_PARAMS.RETRIEVABILITY_MEDIUM) return '中';
   return '低';
 }
 
@@ -197,10 +199,10 @@ export function formatFsrsInterval(seconds: number): string {
   const days = Math.round(seconds / SECONDS_PER_DAY);
   if (days <= 0) return '今天';
   if (days === 1) return '明天';
-  if (days < 7) return `${days} 天后`;
-  if (days < 30) return `${Math.round(days / 7)} 周后`;
-  if (days < 365) return `${Math.round(days / 30)} 个月后`;
-  return `${Math.round(days / 365)} 年后`;
+  if (days < TIME_CONSTANTS.DAYS_PER_WEEK) return `${days} 天后`;
+  if (days < TIME_CONSTANTS.DAYS_TO_WEEKS_THRESHOLD) return `${Math.round(days / TIME_CONSTANTS.DAYS_PER_WEEK)} 周后`;
+  if (days < TIME_CONSTANTS.DAYS_TO_MONTHS_THRESHOLD) return `${Math.round(days / 30)} 个月后`;
+  return `${Math.round(days / TIME_CONSTANTS.DAYS_TO_MONTHS_THRESHOLD)} 年后`;
 }
 
 // ── 序列化/反序列化（用于 JSON 存储） ──

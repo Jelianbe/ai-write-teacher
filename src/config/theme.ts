@@ -69,12 +69,47 @@ export const colors = {
     P4_REVIEW: '#9570FF',
   },
 
+  // ── 卡片专用背景 ──
+  bgSoftest: '#F9FAFB',
+  bgTint: '#F3F4F6',
+
+  // ── 结果状态背景色（阶段总结/评估报告用）──
+  resultBg: {
+    passed: '#DCFCE7',
+    partial: '#FEF3C7',
+    failed: '#FEE2E2',
+    default: '#EEF2FF',
+  },
+
+  // ── 提示/建议区域 ──
+  suggestBg: '#FEFCE8',
+  suggestText: '#713F12',
+  suggestTitle: '#854D0E',
+  suggestBullet: '#CA8A04',
+
+  // ── 练习目标区域 ──
+  goalBg: '#ECFDF5',
+  goalText: '#065F46',
+
   // ── 分隔线 / 边框 ──
   divider: 'rgba(115, 115, 115, 0.12)',
   border: 'rgba(115, 115, 115, 0.12)',
   borderStrong: 'rgba(115, 115, 115, 0.18)',
   borderSoft: 'rgba(115, 115, 115, 0.12)',
+  borderSolid: '#E5E7EB',
   borderContrast: '#000000',
+
+  // ── 遮罩层（Modal/Sheet 背景） ──
+  overlayStrong: 'rgba(0, 0, 0, 0.5)',
+  overlayMedium: 'rgba(0, 0, 0, 0.4)',
+  overlayLight: 'rgba(0, 0, 0, 0.32)',
+  overlaySubtle: 'rgba(0, 0, 0, 0.04)',
+
+  // ── 页面背景 / 文字辅助色（progress-detail 等页面用） ──
+  bgPageTint: '#F9F8FB',
+  textGrayStrong: '#1F2937',
+  dangerDeep: '#991B1B',
+  indigo: '#6366F1',
 } as const;
 
 export const spacing = {
@@ -84,9 +119,11 @@ export const spacing = {
   md: 8,
   md2: 10,
   base: 12,
+  md3: 14,
   lg: 16,
   lg2: 20,
   xl: 24,
+  xl2: 28,
   xxl: 32,
   xxxl: 40,
   huge: 48,
@@ -95,10 +132,12 @@ export const spacing = {
 
 export const radius = {
   xs: 2,
+  sm2: 3,
   sm: 4,
   md: 6,
   base: 8,
   xl: 10,
+  xl3: 11,
   lg: 12,
   xl2: 16,
   xxl: 20,
@@ -112,10 +151,13 @@ export const typography = {
   sm: { fontSize: 11, lineHeight: 16, fontWeight: '400' as const },
   md: { fontSize: 12, lineHeight: 18, fontWeight: '400' as const },
   base: { fontSize: 14, lineHeight: 20, fontWeight: '400' as const },
+  base2: { fontSize: 15, lineHeight: 22, fontWeight: '400' as const },
   lg: { fontSize: 16, lineHeight: 24, fontWeight: '600' as const },
   xl: { fontSize: 18, lineHeight: 28, fontWeight: '600' as const },
   xxl: { fontSize: 20, lineHeight: 28, fontWeight: '600' as const },
+  xxl2: { fontSize: 24, lineHeight: 32, fontWeight: '600' as const },
   title: { fontSize: 28, lineHeight: 36, fontWeight: '700' as const },
+  hero: { fontSize: 32, lineHeight: 40, fontWeight: '700' as const },
   headingXs: { fontSize: 13, lineHeight: 20, fontWeight: '600' as const },
   headingSm: { fontSize: 16, lineHeight: 24, fontWeight: '600' as const },
   bodySm: { fontSize: 11, lineHeight: 16 },
@@ -129,6 +171,14 @@ export const shadows = {
     shadowOpacity: 0.05,
     shadowRadius: 2,
   },
+  /** message-card / panel 使用的较大阴影 */
+  cardElevated: {
+    shadowColor: '#000',
+    shadowOffset: { width: 0, height: 2 },
+    shadowOpacity: 0.05,
+    shadowRadius: 8,
+    elevation: 2,
+  },
 } as const;
 
 export const fontFamily = {
@@ -141,7 +191,9 @@ export const iconSize = {
   sm: 12,
   md: 14,
   base: 16,
+  md2: 18,
   lg: 20,
+  lg2: 22,
   xl: 24,
 } as const;
 

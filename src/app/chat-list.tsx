@@ -7,6 +7,7 @@ import {
   ChatSessionCard,
 } from '@/components/chat/ChatSessionCard';
 import { EmptyState } from '@/components/shared/EmptyState';
+import { listManuscripts } from '@/db/dao/basic-dao';
 import { colors, spacing, radius, typography } from '@/config/theme';
 
 export default function ChatListPage() {
@@ -18,17 +19,31 @@ export default function ChatListPage() {
     switchSession,
   } = useChatStore();
   const [loading, setLoading] = useState(true);
+  const [manuscriptTitles, setManuscriptTitles] = useState<Record<string, string>>({});
 
-  // 每次获得焦点时刷新会话列表（从聊天页返回、从其他页跳转等）
+  const loadManuscriptTitles = useCallback(async () => {
+    try {
+      const manuscripts = await listManuscripts();
+      const map: Record<string, string> = {};
+      manuscripts.forEach((m) => {
+        map[m.id] = m.title;
+      });
+      setManuscriptTitles(map);
+    } catch {
+      // 静默失败，不影响主流程
+    }
+  }, []);
+
+  // 每次获得焦点时刷新会话列表与作品标题映射
   useFocusRefresh(() => {
-    loadSessions().finally(() => setLoading(false));
+    Promise.all([loadSessions(), loadManuscriptTitles()]).finally(() => setLoading(false));
   }, []);
 
   const handleSessionPress = async (session: { id: string }) => {
     if (session.id !== currentSessionId) {
       await switchSession(session.id);
     }
-    router.push('/');
+    router.push({ pathname: '/', params: { entryPoint: 'global' } });
   };
 
   const handleNewChat = async () => {
@@ -75,15 +90,21 @@ export default function ChatListPage() {
       {sessions.length === 0 ? (
         <EmptyState
           icon="💬"
-          title="还没有对话记录"
-          description="提交章节诊断后，对话记录会出现在这里"
+          title="还没有活跃对话"
+          description="打开作品开始诊断，对话记录会出现在这里"
+          ctaText="打开作品开始诊断"
+          onCtaPress={() => router.push('/bookshelf')}
         />
       ) : (
         <FlatList
           data={sessions}
           keyExtractor={(item) => item.id}
           renderItem={({ item }) => (
-            <ChatSessionCard session={item} onPress={handleSessionPress} />
+            <ChatSessionCard
+              session={item}
+              onPress={handleSessionPress}
+              manuscriptTitle={item.manuscript_id ? manuscriptTitles[item.manuscript_id] : undefined}
+            />
           )}
           contentContainerStyle={styles.listContent}
           showsVerticalScrollIndicator={false}

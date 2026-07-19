@@ -4,6 +4,8 @@
  * 开发环境自动输出到 console，生产环境静默
  */
 
+import { PERFORMANCE_LIMITS } from '@/config/shared-constants';
+
 export interface PerfMetric {
   name: string;
   duration: number;
@@ -15,7 +17,7 @@ type Reporter = (metric: PerfMetric) => void;
 
 const marks = new Map<string, number>();
 const metrics: PerfMetric[] = [];
-const MAX_METRICS = 200;
+const MAX_METRICS = PERFORMANCE_LIMITS.MAX_METRICS;
 
 let reporter: Reporter | null = null;
 
