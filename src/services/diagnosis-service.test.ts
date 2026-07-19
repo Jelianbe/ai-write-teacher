@@ -20,13 +20,18 @@ jest.mock('../db/dao/diagnosis-dao', () => ({
 
 // Wave 6 后 commitDiagnosisWithHistory 内部 autoCheckAndUnlock 会调用 getDb，
 // 需要显式 mock '../db/index' 以返回空查询结果（jest.setup.ts 只 mock 了 openDatabaseSync）
+// Wave 6 followup：commitDiagnosisWithHistory 用 db.withTransactionAsync 包裹，
+// mock 需要支持 withTransactionAsync 直接执行回调
+const mockDb = {
+  getAllAsync: jest.fn(() => Promise.resolve([])),
+  getFirstAsync: jest.fn(() => Promise.resolve(null)),
+  runAsync: jest.fn(() => Promise.resolve({ changes: 0, lastInsertRowId: 0 })),
+  execAsync: jest.fn(() => Promise.resolve()),
+  withTransactionAsync: jest.fn(async (cb: () => Promise<unknown>) => cb()),
+};
+
 jest.mock('../db/index', () => ({
-  getDb: jest.fn(async () => ({
-    getAllAsync: jest.fn(() => Promise.resolve([])),
-    getFirstAsync: jest.fn(() => Promise.resolve(null)),
-    runAsync: jest.fn(() => Promise.resolve({ changes: 0, lastInsertRowId: 0 })),
-    execAsync: jest.fn(() => Promise.resolve()),
-  })),
+  getDb: jest.fn(async () => mockDb),
   nowSec: jest.fn(() => 1700000000),
   uuid: jest.fn(() => 'mock-svc-uuid'),
   stringifyJson: (v: unknown) => JSON.stringify(v ?? null),
@@ -217,7 +222,7 @@ describe('commitDiagnosisWithHistory', () => {
       commitDiagnosisWithHistory(makeDiagnosis(), 'session-1', 'msg-1'),
     ).resolves.not.toThrow();
 
-    // commitDiagnosis 仍然被调用了
+    // Wave 6 followup：事务内 appendTeachingHistory 失败，commitDiagnosis 仍被调用过
     expect(commitDiagnosis).toHaveBeenCalledTimes(1);
   });
 
@@ -245,6 +250,52 @@ describe('commitDiagnosisWithHistory', () => {
 
     // 诊断写入失败后，不应该再尝试写 teaching_history
     expect(appendTeachingHistory).not.toHaveBeenCalled();
+  });
+
+  // ========== Wave 6 followup：事务回滚验证（负向测试）==========
+
+  it('Wave 6 followup: should wrap writes in db.withTransactionAsync', async () => {
+    await commitDiagnosisWithHistory(makeDiagnosis(), 'session-1', 'msg-1');
+
+    expect(mockDb.withTransactionAsync).toHaveBeenCalledTimes(1);
+    // 验证传入的是函数
+    const arg = (mockDb.withTransactionAsync as jest.Mock).mock.calls[0][0];
+    expect(typeof arg).toBe('function');
+  });
+
+  it('Wave 6 followup: appendTeachingHistory 失败时 processNewDiagnosis 不应被调用（事务回滚）', async () => {
+    (commitDiagnosis as jest.Mock).mockResolvedValueOnce(undefined);
+    (appendTeachingHistory as jest.Mock).mockRejectedValueOnce(
+      new Error('TeachingHistory write error'),
+    );
+
+    await expect(
+      commitDiagnosisWithHistory(makeDiagnosis(), 'session-1', 'msg-1'),
+    ).resolves.not.toThrow();
+
+    // 事务语义：appendTeachingHistory 失败 → 后续 processNewDiagnosis 不应执行
+    expect(commitDiagnosis).toHaveBeenCalledTimes(1);
+    expect(appendTeachingHistory).toHaveBeenCalledTimes(1);
+    expect(processNewDiagnosis).not.toHaveBeenCalled();
+  });
+
+  it('Wave 6 followup: processNewDiagnosis 失败时 autoCheckAndUnlock 不应被调用（事务回滚）', async () => {
+    (commitDiagnosis as jest.Mock).mockResolvedValueOnce(undefined);
+    (processNewDiagnosis as jest.Mock).mockRejectedValueOnce(
+      new Error('FSRS write error'),
+    );
+
+    await expect(
+      commitDiagnosisWithHistory(makeDiagnosis(), 'session-1', 'msg-1'),
+    ).resolves.not.toThrow();
+
+    // 事务语义：processNewDiagnosis 失败 → 后续 autoCheckAndUnlock 不应执行
+    expect(commitDiagnosis).toHaveBeenCalledTimes(1);
+    expect(appendTeachingHistory).toHaveBeenCalledTimes(1);
+    expect(processNewDiagnosis).toHaveBeenCalledTimes(1);
+    // autoCheckAndUnlock 内部会调用 getDb().getAllAsync，失败时不应触达
+    // 通过验证 getAllAsync 调用次数判断（成功路径下 autoCheckAndUnlock 会查 active_problem）
+    expect(mockDb.getAllAsync).not.toHaveBeenCalled();
   });
 
   it('should include syndrome list in history record', async () => {

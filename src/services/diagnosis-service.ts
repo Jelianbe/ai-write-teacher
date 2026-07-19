@@ -395,28 +395,31 @@ export async function commitDiagnosisWithHistory(
   sessionId: string,
   messageId: string,
 ): Promise<void> {
+  const db = await getDb();
   try {
-    await commitDiagnosis({
-      ...diagnosis,
-      session_id: sessionId,
-      message_id: messageId,
-    });
-    if (__DEV__) {
-      console.log(
-        '[commitDiagnosis] 诊断已写入',
-        diagnosis.syndromes.length,
-        '条症候',
-      );
-    }
+    // ★ Wave 6 followup：用事务包裹 4 个写入点，保证「全有或全无」一致性
+    // 任一失败 → 整体回滚 + 外层 console.warn 一次
+    await db.withTransactionAsync(async () => {
+      await commitDiagnosis({
+        ...diagnosis,
+        session_id: sessionId,
+        message_id: messageId,
+      });
+      if (__DEV__) {
+        console.log(
+          '[commitDiagnosis] 诊断已写入',
+          diagnosis.syndromes.length,
+          '条症候',
+        );
+      }
 
-    const maxSeverity = diagnosis.syndromes.reduce<Severity>((max, s) => {
-      const order: Record<string, number> = { L1: 1, L2: 2, L3: 3 };
-      return order[s.severity] > order[max] ? s.severity : max;
-    }, 'L1' as Severity);
+      const maxSeverity = diagnosis.syndromes.reduce<Severity>((max, s) => {
+        const order: Record<string, number> = { L1: 1, L2: 2, L3: 3 };
+        return order[s.severity] > order[max] ? s.severity : max;
+      }, 'L1' as Severity);
 
-    const effectiveness = await calculateEffectiveness(diagnosis);
+      const effectiveness = await calculateEffectiveness(diagnosis);
 
-    try {
       const historyRecord: Record<string, unknown> = {
         type: 'diagnosis',
         syndromes: diagnosis.syndromes.map(s => s.syndrome_id),
@@ -439,31 +442,22 @@ export async function commitDiagnosisWithHistory(
           effectiveness ? `效果:${effectiveness}` : '',
         );
       }
-    } catch (e) {
-      if (__DEV__) console.warn('[TeachingHistory] 写入失败', e);
-    }
 
-    try {
       await processNewDiagnosis(
         diagnosis.syndromes.map(s => ({ syndromeId: s.syndrome_id, severity: s.severity }))
       );
       if (__DEV__) {
         console.log('[FSRS] 卡片状态已更新');
       }
-    } catch (e) {
-      if (__DEV__) console.warn('[FSRS] 卡片更新失败', e);
-    }
 
-    // CAL-5: 诊断提交后自动检测应解锁的症候
-    try {
+      // CAL-5: 诊断提交后自动检测应解锁的症候（事务内执行，保证解锁与诊断一致）
       const unlocked = await autoCheckAndUnlock(sessionId);
       if (unlocked.length > 0 && __DEV__) {
         console.log('[DiagnosisLock] 自动解锁症候', unlocked.length, '个:', unlocked.join(', '));
       }
-    } catch (e) {
-      if (__DEV__) console.warn('[DiagnosisLock] 自动解锁检测失败', e);
-    }
+    });
   } catch (e) {
-    if (__DEV__) console.warn('[commitDiagnosis] 诊断写入失败', e);
+    // 事务任一阶段失败 → 整体回滚，外层只 warn 一次
+    if (__DEV__) console.warn('[commitDiagnosis] 诊断事务失败已回滚', e);
   }
 }
