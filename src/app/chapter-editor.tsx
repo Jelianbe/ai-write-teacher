@@ -21,12 +21,14 @@ import {
   updateChapterDiagnosedAt,
 } from '@/db/dao/basic-dao';
 import { saveChapterDraft, getChapterDraft, clearChapterDraft } from '@/db/dao/chapter-draft-dao';
+import { getLatestDiagnosis } from '@/db/dao/diagnosis-dao';
 import { useBookStore } from '@/store/book-store';
 import { useUndoRedo } from '@/hooks/useUndoRedo';
 import { DiagnosisFloatingPanel } from '@/components/diagnosis/DiagnosisFloatingPanel';
 import type { DiagnosisItem } from '@/components/diagnosis/DiagnosisFloatingPanel';
 import { colors, spacing, radius, typography } from '@/config/theme';
 import { CHAPTER_LIMITS, DEBOUNCE } from '@/config/shared-constants';
+import type { Syndrome } from '@/types/db';
 
 const MAX_CONTENT_LENGTH = CHAPTER_LIMITS.MAX_CONTENT_LENGTH;
 const SAVE_DEBOUNCE_MS = DEBOUNCE.SAVE_MS;
@@ -48,8 +50,10 @@ export default function ChapterEditorPage() {
   const [lastSaved, setLastSaved] = useState<Date | null>(null);
   const [hasDraft, setHasDraft] = useState(false);
   const [showDiagnoseModal, setShowDiagnoseModal] = useState(false);
-  const [selectedDiagnosis] = useState<DiagnosisItem | null>(null);
+  const [selectedDiagnosis, setSelectedDiagnosis] = useState<DiagnosisItem | null>(null);
   const [showDiagnosisPanel, setShowDiagnosisPanel] = useState(false);
+  const [diagnosisItems, setDiagnosisItems] = useState<DiagnosisItem[]>([]);
+  const [diagnosisIndex, setDiagnosisIndex] = useState(0);
   const [diagnosisCounts, setDiagnosisCounts] = useState<{ L1: number; L2: number; L3: number }>({
     L1: 0,
     L2: 0,
@@ -304,6 +308,42 @@ export default function ChapterEditorPage() {
     setShowDiagnosisPanel(false);
   };
 
+  /** 将 Syndrome 映射为 DiagnosisItem */
+  const mapSyndromeToItem = (s: Syndrome): DiagnosisItem => ({
+    id: s.syndrome_id,
+    severity: s.severity as 'L1' | 'L2' | 'L3',
+    category: '写作诊断',
+    title: s.name,
+    summary: s.explanation,
+    suggestion: s.evidence.length > 0 ? s.evidence.join('；') : s.explanation,
+    originalText: s.evidence[0],
+  });
+
+  /** 点击诊断概要条中的严重度标记，加载该严重度下所有诊断条目并弹出面板 */
+  const handleDiagnosisTagPress = async (severity: 'L1' | 'L2' | 'L3') => {
+    if (!chapterId || !manuscriptId) return;
+    try {
+      const sessionId = await getOrCreateSessionForManuscript(manuscriptId, chapterId);
+      const row = await getLatestDiagnosis(sessionId);
+      if (!row?.syndromes) return;
+      const syndromes: Syndrome[] =
+        typeof row.syndromes === 'string' ? JSON.parse(row.syndromes) : row.syndromes;
+      const filtered = syndromes.filter((s) => s.severity === severity).map(mapSyndromeToItem);
+      if (filtered.length === 0) return;
+      setDiagnosisItems(filtered);
+      setDiagnosisIndex(0);
+      setSelectedDiagnosis(filtered[0]);
+      setShowDiagnosisPanel(true);
+    } catch (e) {
+      Alert.alert('提示', '加载诊断详情失败');
+    }
+  };
+
+  const handleDiagnosisIndexChange = (index: number) => {
+    setDiagnosisIndex(index);
+    setSelectedDiagnosis(diagnosisItems[index] ?? null);
+  };
+
   const hasDiagnosisResult = diagnosisCounts.L1 + diagnosisCounts.L2 + diagnosisCounts.L3 > 0;
   const wordCount = content.length;
   const isOverLimit = wordCount > MAX_CONTENT_LENGTH;
@@ -375,25 +415,37 @@ export default function ChapterEditorPage() {
         <View style={styles.diagnosisSummary}>
           <Text style={styles.diagnosisSummaryTitle}>当前诊断: </Text>
           {diagnosisCounts.L3 > 0 && (
-            <View style={[styles.countTag, { backgroundColor: colors.severityBg.L3 }]}>
+            <TouchableOpacity
+              style={[styles.countTag, { backgroundColor: colors.severityBg.L3 }]}
+              onPress={() => handleDiagnosisTagPress('L3')}
+              activeOpacity={0.7}
+            >
               <Text style={[styles.countTagText, { color: colors.severity.L3 }]}>
                 L3×{diagnosisCounts.L3}
               </Text>
-            </View>
+            </TouchableOpacity>
           )}
           {diagnosisCounts.L2 > 0 && (
-            <View style={[styles.countTag, { backgroundColor: colors.severityBg.L2 }]}>
+            <TouchableOpacity
+              style={[styles.countTag, { backgroundColor: colors.severityBg.L2 }]}
+              onPress={() => handleDiagnosisTagPress('L2')}
+              activeOpacity={0.7}
+            >
               <Text style={[styles.countTagText, { color: colors.severity.L2 }]}>
                 L2×{diagnosisCounts.L2}
               </Text>
-            </View>
+            </TouchableOpacity>
           )}
           {diagnosisCounts.L1 > 0 && (
-            <View style={[styles.countTag, { backgroundColor: colors.severityBg.L1 }]}>
+            <TouchableOpacity
+              style={[styles.countTag, { backgroundColor: colors.severityBg.L1 }]}
+              onPress={() => handleDiagnosisTagPress('L1')}
+              activeOpacity={0.7}
+            >
               <Text style={[styles.countTagText, { color: colors.severity.L1 }]}>
                 L1×{diagnosisCounts.L1}
               </Text>
-            </View>
+            </TouchableOpacity>
           )}
           <Text style={styles.diagnosisSummaryHint}>点击标记查看详情</Text>
         </View>
@@ -506,6 +558,9 @@ export default function ChapterEditorPage() {
       <DiagnosisFloatingPanel
         visible={showDiagnosisPanel}
         item={selectedDiagnosis}
+        items={diagnosisItems}
+        currentIndex={diagnosisIndex}
+        onIndexChange={handleDiagnosisIndexChange}
         onClose={() => setShowDiagnosisPanel(false)}
         onApplyRewrite={handleApplyRewrite}
         onIgnore={handleIgnoreDiagnosis}

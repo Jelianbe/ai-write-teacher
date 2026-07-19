@@ -8,6 +8,8 @@ const HEADER_TEXT = {
   session: '会话',
   profile: '画像',
   start: '开始',
+  entryManuscript: '诊断模式',
+  entryGlobal: '自由对话',
 } as const;
 
 const HEADER_LAYOUT = {
@@ -27,6 +29,8 @@ interface ChatHeaderProps {
   phaseLabels: Record<TeachingPhase, string>;
   subphaseDisplay: Record<TeachingSubphase, string>;
   subphaseOptions: TeachingSubphase[];
+  /** 入口标识：'manuscript' 显示"诊断模式"，其他显示"自由对话" */
+  entryPoint?: string;
 }
 
 export function ChatHeader({
@@ -39,8 +43,11 @@ export function ChatHeader({
   onOpenProfile,
   phaseLabels,
   subphaseDisplay,
+  entryPoint,
 }: ChatHeaderProps) {
   const isP2Phase = currentPhase === 'P2_PRACTICE_LOOP';
+  const isManuscriptEntry = entryPoint === 'manuscript';
+  const entryLabel = isManuscriptEntry ? HEADER_TEXT.entryManuscript : HEADER_TEXT.entryGlobal;
 
   return (
     <View style={styles.headerBar}>
@@ -51,6 +58,11 @@ export function ChatHeader({
         >
           <Text style={styles.sessionButtonText}>{HEADER_TEXT.session}</Text>
         </TouchableOpacity>
+        <View style={[styles.entryBadge, isManuscriptEntry && styles.entryBadgeManuscript]}>
+          <Text style={[styles.entryBadgeText, isManuscriptEntry && styles.entryBadgeTextManuscript]}>
+            {entryLabel}
+          </Text>
+        </View>
         <Text style={styles.phaseLabel}>
           {phaseLabels[currentPhase]}
         </Text>
@@ -113,6 +125,26 @@ const styles = StyleSheet.create({
     fontSize: typography.md.fontSize,
     color: colors.textBrand,
     fontWeight: '500',
+  },
+  entryBadge: {
+    paddingHorizontal: spacing.sm + spacing.xs,
+    paddingVertical: spacing.xs,
+    borderRadius: radius.sm,
+    backgroundColor: colors.bgSubtle,
+    borderWidth: 1,
+    borderColor: colors.divider,
+  },
+  entryBadgeManuscript: {
+    backgroundColor: colors.severityBg.L2,
+    borderColor: colors.severity.L2,
+  },
+  entryBadgeText: {
+    fontSize: typography.sm.fontSize,
+    color: colors.textTertiary,
+    fontWeight: '500',
+  },
+  entryBadgeTextManuscript: {
+    color: colors.severity.L2,
   },
   profileButton: {
     paddingHorizontal: spacing.md2,

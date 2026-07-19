@@ -18,6 +18,12 @@ interface DiagnosisFloatingPanelProps {
   onClose: () => void;
   onApplyRewrite?: (item: DiagnosisItem) => void;
   onIgnore?: (item: DiagnosisItem) => void;
+  /** 当前面板内可切换的诊断条目列表（同严重度） */
+  items?: DiagnosisItem[];
+  /** 当前展示的条目索引 */
+  currentIndex?: number;
+  /** 切换到指定索引 */
+  onIndexChange?: (index: number) => void;
 }
 
 const SEVERITY_CONFIG = {
@@ -53,10 +59,17 @@ export function DiagnosisFloatingPanel({
   onClose,
   onApplyRewrite,
   onIgnore,
+  items,
+  currentIndex,
+  onIndexChange,
 }: DiagnosisFloatingPanelProps) {
   if (!item) return null;
 
   const sev = SEVERITY_CONFIG[item.severity];
+  const hasMultiple = (items?.length ?? 0) > 1;
+  const index = currentIndex ?? 0;
+  const canPrev = hasMultiple && index > 0;
+  const canNext = hasMultiple && index < (items?.length ?? 0) - 1;
 
   return (
     <Modal visible={visible} transparent animationType="slide" onRequestClose={onClose}>
@@ -73,6 +86,29 @@ export function DiagnosisFloatingPanel({
               <Text style={[styles.severityText, { color: sev.color }]}>{sev.label}</Text>
             </View>
             <Text style={styles.category}>{item.category}</Text>
+            {hasMultiple && (
+              <View style={styles.navRow}>
+                <TouchableOpacity
+                  style={[styles.navBtn, !canPrev && styles.navBtnDisabled]}
+                  onPress={() => canPrev && onIndexChange?.(index - 1)}
+                  disabled={!canPrev}
+                  activeOpacity={0.7}
+                >
+                  <Text style={styles.navBtnText}>‹</Text>
+                </TouchableOpacity>
+                <Text style={styles.navIndex}>
+                  {index + 1}/{items?.length}
+                </Text>
+                <TouchableOpacity
+                  style={[styles.navBtn, !canNext && styles.navBtnDisabled]}
+                  onPress={() => canNext && onIndexChange?.(index + 1)}
+                  disabled={!canNext}
+                  activeOpacity={0.7}
+                >
+                  <Text style={styles.navBtnText}>›</Text>
+                </TouchableOpacity>
+              </View>
+            )}
           </View>
 
           <Text style={styles.title}>{item.title}</Text>
@@ -181,6 +217,35 @@ const styles = StyleSheet.create({
   category: {
     fontSize: typography.md.fontSize,
     color: colors.textTertiary,
+  },
+  navRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: spacing.sm,
+    marginLeft: 'auto',
+  },
+  navBtn: {
+    width: 28,
+    height: 28,
+    borderRadius: radius.base,
+    backgroundColor: colors.bgSubtle,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  navBtnDisabled: {
+    opacity: 0.3,
+  },
+  navBtnText: {
+    fontSize: 20,
+    color: colors.textPrimary,
+    lineHeight: 22,
+  },
+  navIndex: {
+    fontSize: typography.sm.fontSize,
+    color: colors.textTertiary,
+    fontWeight: '500',
+    minWidth: 32,
+    textAlign: 'center',
   },
   title: {
     fontSize: typography.lg.fontSize,

@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useState, useMemo } from 'react';
 import {
   View,
   Text,
@@ -15,6 +15,7 @@ import { useBookStore, type ChapterDiagnosisSnapshot } from '@/store/book-store'
 import type { Chapter, ChapterStatus } from '@/types/db';
 import { EmptyState } from '@/components/shared/EmptyState';
 import { colors, radius, spacing, typography } from '@/config/theme';
+import { UI_LIMITS } from '@/config/shared-constants';
 
 const CHAPTER_STATUS_DISPLAY: Record<ChapterStatus, { label: string; color: string }> = {
   draft: { label: '草稿', color: '#9ca3af' },
@@ -44,6 +45,8 @@ export function ChapterSection({
   const [activeFilter, setActiveFilter] = useState<string>('全部');
   const [showCreateModal, setShowCreateModal] = useState(false);
   const [newChapterTitle, setNewChapterTitle] = useState('');
+  const [searchQuery, setSearchQuery] = useState('');
+  const [visibleCount, setVisibleCount] = useState<number>(UI_LIMITS.CHAPTER_LIST_INITIAL);
 
   const handleCreateChapter = async () => {
     if (!newChapterTitle.trim() || !manuscriptId) {
@@ -83,12 +86,35 @@ export function ChapterSection({
     });
   };
 
-  const filteredChapters = chapters.filter((ch) => {
-    if (activeFilter === '全部') return true;
-    if (activeFilter === '已完成') return ch.status === 'complete';
-    if (activeFilter === '待诊断') return !ch.last_diagnosed_at;
-    return true;
-  });
+  const filteredChapters = useMemo(() => {
+    const q = searchQuery.trim().toLowerCase();
+    return chapters.filter((ch) => {
+      // 状态筛选
+      if (activeFilter === '已完成' && ch.status !== 'complete') return false;
+      if (activeFilter === '待诊断' && ch.last_diagnosed_at) return false;
+      // 搜索过滤
+      if (q && !ch.title.toLowerCase().includes(q)) return false;
+      return true;
+    });
+  }, [chapters, activeFilter, searchQuery]);
+
+  // 搜索态显示全部结果；非搜索态分页切片
+  const visibleChapters = searchQuery.trim()
+    ? filteredChapters
+    : filteredChapters.slice(0, visibleCount);
+  const hasMore = !searchQuery.trim() && filteredChapters.length > visibleCount;
+
+  const handleLoadMore = () => {
+    setVisibleCount((c) => c + UI_LIMITS.CHAPTER_LIST_LOAD_MORE);
+  };
+
+  const handleSearchChange = (text: string) => {
+    setSearchQuery(text);
+    // 退出搜索态时重置分页
+    if (!text.trim()) {
+      setVisibleCount(UI_LIMITS.CHAPTER_LIST_INITIAL);
+    }
+  };
 
   return (
     <>
@@ -110,6 +136,18 @@ export function ChapterSection({
           </TouchableOpacity>
         ))}
       </ScrollView>
+
+      {chapters.length > UI_LIMITS.CHAPTER_LIST_INITIAL && (
+        <View style={styles.searchBox}>
+          <TextInput
+            style={styles.searchInput}
+            value={searchQuery}
+            onChangeText={handleSearchChange}
+            placeholder="搜索章节标题"
+            placeholderTextColor={colors.textTertiary}
+          />
+        </View>
+      )}
 
       <View style={styles.sectionHeader}>
         <Text style={styles.sectionTitle}>章节列表</Text>
@@ -137,7 +175,8 @@ export function ChapterSection({
           />
         )
       ) : (
-        filteredChapters.map((chapter, index) => {
+        <View>
+        {visibleChapters.map((chapter, index) => {
           const statusInfo = CHAPTER_STATUS_DISPLAY[chapter.status];
           const isDiagnosed = chapter.last_diagnosed_at !== null;
           const diagSnapshot: ChapterDiagnosisSnapshot | undefined = chapterDiagnoses[chapter.id];
@@ -208,7 +247,15 @@ export function ChapterSection({
               </TouchableOpacity>
             </TouchableOpacity>
           );
-        })
+        })}
+        {hasMore && (
+          <TouchableOpacity style={styles.loadMoreBtn} onPress={handleLoadMore} activeOpacity={0.7}>
+            <Text style={styles.loadMoreText}>
+              加载更多（剩余 {filteredChapters.length - visibleCount} 章）
+            </Text>
+          </TouchableOpacity>
+        )}
+        </View>
       )}
 
       <Modal
@@ -281,6 +328,33 @@ const styles = StyleSheet.create({
   },
   filterChipTextActive: {
     color: colors.brand,
+  },
+  searchBox: {
+    marginBottom: spacing.base,
+  },
+  searchInput: {
+    borderWidth: 1,
+    borderColor: colors.divider,
+    borderRadius: radius.base,
+    paddingHorizontal: spacing.base,
+    paddingVertical: spacing.md2,
+    fontSize: typography.base.fontSize,
+    color: colors.textPrimary,
+    backgroundColor: colors.bgSubtle,
+  },
+  loadMoreBtn: {
+    paddingVertical: spacing.md2,
+    alignItems: 'center',
+    marginTop: spacing.sm,
+    borderWidth: 1,
+    borderColor: colors.divider,
+    borderRadius: radius.base,
+    borderStyle: 'dashed',
+  },
+  loadMoreText: {
+    fontSize: typography.md.fontSize,
+    color: colors.textSecondary,
+    fontWeight: '500',
   },
   sectionHeader: {
     flexDirection: 'row',

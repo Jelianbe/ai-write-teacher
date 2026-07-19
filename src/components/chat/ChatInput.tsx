@@ -2,7 +2,8 @@ import { View, Text, TextInput, TouchableOpacity, StyleSheet } from 'react-nativ
 import { colors, spacing, radius, typography } from '@/config/theme';
 
 const INPUT_TEXT = {
-  placeholder: '输入你的问题...',
+  placeholderGlobal: '和月笙聊聊...',
+  placeholderManuscript: '描述你遇到的写作问题...',
   plusIcon: '+',
   atIcon: '@',
   sendIcon: '↑',
@@ -22,6 +23,8 @@ interface ChatInputProps {
   onInputChange: (text: string) => void;
   onSend: () => void;
   onUploadFile: () => void;
+  /** 入口标识：'manuscript' 显示诊断模式占位符 */
+  entryPoint?: string;
 }
 
 export function ChatInput({
@@ -30,7 +33,11 @@ export function ChatInput({
   onInputChange,
   onSend,
   onUploadFile,
+  entryPoint,
 }: ChatInputProps) {
+  const placeholder = entryPoint === 'manuscript'
+    ? INPUT_TEXT.placeholderManuscript
+    : INPUT_TEXT.placeholderGlobal;
   return (
     <View style={styles.inputBar}>
       {/* + 按钮 (secondary) */}
@@ -56,7 +63,7 @@ export function ChatInput({
         style={styles.input}
         value={input}
         onChangeText={onInputChange}
-        placeholder={INPUT_TEXT.placeholder}
+        placeholder={placeholder}
         placeholderTextColor={colors.textTertiary}
         multiline
         editable={!isStreaming}

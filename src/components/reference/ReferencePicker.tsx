@@ -1,4 +1,4 @@
-import { useEffect, useState, useMemo, useCallback } from 'react';
+import { useEffect, useState, useMemo, useCallback, useRef } from 'react';
 import {
   View,
   Text,
@@ -27,7 +27,20 @@ export function ReferencePicker({ visible, onClose, onSelect }: ReferencePickerP
   const [chaptersMap, setChaptersMap] = useState<Record<string, Chapter[]>>({});
   const [loadingChapters, setLoadingChapters] = useState(false);
   const [searchQuery, setSearchQuery] = useState('');
+  const [debouncedQuery, setDebouncedQuery] = useState('');
   const [visibleCountMap, setVisibleCountMap] = useState<Record<string, number>>({});
+  const debounceTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
+
+  // 搜索防抖：避免每次按键触发全文扫描
+  useEffect(() => {
+    if (debounceTimerRef.current) clearTimeout(debounceTimerRef.current);
+    debounceTimerRef.current = setTimeout(() => {
+      setDebouncedQuery(searchQuery);
+    }, 300);
+    return () => {
+      if (debounceTimerRef.current) clearTimeout(debounceTimerRef.current);
+    };
+  }, [searchQuery]);
 
   useEffect(() => {
     if (visible) {
@@ -65,8 +78,8 @@ export function ReferencePicker({ visible, onClose, onSelect }: ReferencePickerP
   }, []);
 
   const filteredChapters = useMemo(() => {
-    if (!searchQuery.trim()) return chaptersMap;
-    const query = searchQuery.toLowerCase();
+    if (!debouncedQuery.trim()) return chaptersMap;
+    const query = debouncedQuery.toLowerCase();
     const filtered: Record<string, Chapter[]> = {};
     for (const [manuscriptId, chapters] of Object.entries(chaptersMap)) {
       const matches = chapters.filter(
@@ -79,7 +92,7 @@ export function ReferencePicker({ visible, onClose, onSelect }: ReferencePickerP
       }
     }
     return filtered;
-  }, [chaptersMap, searchQuery]);
+  }, [chaptersMap, debouncedQuery]);
 
   const handleSelectManuscript = (manuscript: Manuscript) => {
     onSelect('manuscript', manuscript.id, manuscript.title);
@@ -167,17 +180,17 @@ export function ReferencePicker({ visible, onClose, onSelect }: ReferencePickerP
                           {loadingChapters ? (
                             <ActivityIndicator style={styles.loader} color={colors.brand} />
                           ) : (() => {
-                            const allChapters = searchQuery.trim()
+                            const allChapters = debouncedQuery.trim()
                               ? filteredChapters[m.id]
                               : chaptersMap[m.id];
                             if (!allChapters || allChapters.length === 0) {
                               return (
                                 <Text style={styles.noChapters}>
-                                  {searchQuery.trim() ? '未找到匹配章节' : '暂无章节'}
+                                  {debouncedQuery.trim() ? '未找到匹配章节' : '暂无章节'}
                                 </Text>
                               );
                             }
-                            const isSearching = searchQuery.trim().length > 0;
+                            const isSearching = debouncedQuery.trim().length > 0;
                             const visibleCount = isSearching
                               ? allChapters.length
                               : Math.min(

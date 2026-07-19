@@ -89,6 +89,9 @@ export async function getAbilityScores(): Promise<AbilityScore[]> {
     dimensionMap[dim.key] = { detected: 0, resolved: 0 };
   }
 
+  // 新用户无诊断记录时返回空数组，触发 UI 空态引导文案
+  if (rows.length === 0) return [];
+
   const classifyDimension = (syndromeName: string): string => {
     if (/情节|结构|节奏|冲突|大纲/.test(syndromeName)) return 'plot';
     if (/人物|角色|动机|心理/.test(syndromeName)) return 'character';
@@ -158,6 +161,10 @@ export async function getWritingCurve(days = 14): Promise<WritingDataPoint[]> {
 
   // 按日期合并
   const byDate = new Map<string, WritingDataPoint>();
+
+  // 新用户无写作和诊断记录时返回空数组，触发 UI 空态引导文案
+  if (chapterRows.length === 0 && diagnosisRows.length === 0) return [];
+
   const today = new Date();
   for (let i = days - 1; i >= 0; i--) {
     const d = new Date(today);

@@ -165,7 +165,7 @@ export default function GrowthPage() {
 
       <TouchableOpacity
         style={styles.progressLink}
-        onPress={() => router.push('/(tabs)/apps')}
+        onPress={() => router.push('/(tabs)/bookshelf')}
         activeOpacity={0.7}
       >
         <Text style={styles.progressLinkText}>{GROWTH_PAGE_TEXT.viewProgressBtn}</Text>

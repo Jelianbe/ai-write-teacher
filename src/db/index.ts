@@ -13,21 +13,53 @@ import { perf } from '../services/performance';
 
 const DB_NAME = 'yuesheng.db';
 let _db: SQLiteDatabase | null = null;
+let _dbInitPromise: Promise<SQLiteDatabase> | null = null;
 
-export async function getDb(): Promise<SQLiteDatabase> {
-  if (_db) return _db;
-
+async function openAndConfigureDb(): Promise<SQLiteDatabase> {
   const db = await openDatabaseAsync(DB_NAME);
-
-  // PRAGMA 必须在建表/迁移之前设置。
-  // 注意：journal_mode=WAL 需在事务外单独执行。
   await db.execAsync('PRAGMA journal_mode = WAL;');
   await db.execAsync('PRAGMA foreign_keys = ON;');
-
   await runMigrations(db);
-
-  _db = db;
   return db;
+}
+
+async function verifyDbConnection(db: SQLiteDatabase): Promise<boolean> {
+  try {
+    await db.getFirstAsync('SELECT 1 AS ok');
+    return true;
+  } catch {
+    return false;
+  }
+}
+
+export async function getDb(): Promise<SQLiteDatabase> {
+  if (_db) {
+    const isHealthy = await verifyDbConnection(_db);
+    if (isHealthy) return _db;
+    if (__DEV__) {
+      console.warn('[db] 检测到连接失效，正在重建数据库连接...');
+    }
+    try {
+      await _db.closeAsync();
+    } catch {
+      // ignore close errors
+    }
+    _db = null;
+  }
+
+  if (_dbInitPromise) return _dbInitPromise;
+
+  _dbInitPromise = (async () => {
+    try {
+      const db = await openAndConfigureDb();
+      _db = db;
+      return db;
+    } finally {
+      _dbInitPromise = null;
+    }
+  })();
+
+  return _dbInitPromise;
 }
 
 /** 测试/登出时重置（关闭连接，清空单例） */

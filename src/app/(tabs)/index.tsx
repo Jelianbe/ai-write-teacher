@@ -271,6 +271,7 @@ export default function ChatPage() {
         onAttitudeChange={setAttitude} onSubphaseChange={setSubphase} onNextSubphase={handleNextSubphase}
         onOpenSessionDrawer={() => setShowSessionDrawer(true)} onOpenProfile={openStudentProfile}
         phaseLabels={PHASE_LABELS} subphaseDisplay={SUBPHASE_DISPLAY} subphaseOptions={SUBPHASE_OPTIONS}
+        entryPoint={params.entryPoint}
       />
 
       <ChatBreadcrumb primaryRef={primaryRef} />
@@ -360,6 +361,7 @@ export default function ChatPage() {
         input={input} isStreaming={isStreaming}
         onInputChange={(text) => { setInput(text); saveDraft(text); }}
         onSend={handleSend} onUploadFile={() => setShowUploadModal(true)}
+        entryPoint={params.entryPoint}
       />
 
       <ChatModals
