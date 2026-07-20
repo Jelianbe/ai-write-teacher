@@ -1,0 +1,7 @@
+# 此目录存放具体的任务交接文档和完成报告
+# 文件命名规则：
+#   - 交接文档：T-XXX-slug.md
+#   - 完成报告：T-XXX-slug-completion.md
+# 示例：
+#   - T-013-merge-devdocs.md
+#   - T-013-merge-devdocs-completion.md
