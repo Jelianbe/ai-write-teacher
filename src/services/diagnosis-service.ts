@@ -27,7 +27,7 @@ import { appendTeachingHistory, getTeachingHistory } from '../db/dao/student-mod
 import type { ConfirmationRecord } from '../db/dao/student-model-dao';
 import { getDb } from '../db/index';
 import { buildStudentContext } from './student-profile';
-import { processNewDiagnosis } from './syndrome-scheduler';
+// T-011: syndrome-scheduler 已从 import 链移除（FSRS 间隔重复算法，P1 阶段不必要）
 import type { DiagnosisResult, Severity } from '../types/db';
 import type { TeachingState } from '../types/profile';
 import { DIAGNOSIS_LOCK, DIAGNOSIS_LIMITS } from '@/config/shared-constants';
@@ -428,12 +428,9 @@ export async function commitDiagnosisWithHistory(
         );
       }
 
-      await processNewDiagnosis(
-        diagnosis.syndromes.map(s => ({ syndromeId: s.syndrome_id, severity: s.severity }))
-      );
-      if (__DEV__) {
-        console.log('[FSRS] 卡片状态已更新');
-      }
+      // T-011: processNewDiagnosis（FSRS 卡片状态更新）已移除
+      // 原本调用 syndrome-scheduler.processNewDiagnosis 更新 FSRS 间隔重复卡片，
+      // P1 阶段不需要间隔重复，移出 import 链
 
       // CAL-5: 诊断提交后自动检测应解锁的症候（事务内执行，保证解锁与诊断一致）
       const unlocked = await autoCheckAndUnlock(sessionId);

@@ -33,12 +33,12 @@ import { CHAT_DELAYS } from '@/config/shared-constants';
 import { addReference } from '@/db/dao/reference-dao';
 import { parseMentions } from '@/services/mention-parser';
 import type { Message, TeachingPhase, TeachingSubphase, RefType } from '@/types/db';
-import { runProgressiveDiagnosis } from '@/services/progressive-diagnosis';
+// T-011: progressive-diagnosis 已从 import 链移除（分块诊断过度工程，P1 阶段直接 sendMessage）
 import { useDiagnosis } from '@/hooks/useDiagnosis';
 import { usePractice } from '@/hooks/usePractice';
 import { useBootstrap } from '@/hooks/useBootstrap';
 import { usePrimaryReference } from '@/hooks/usePrimaryReference';
-import { logWarn, logInfo } from '@/services/error-logger';
+import { logWarn } from '@/services/error-logger';
 
 const PHASE_LABELS: Record<TeachingPhase, string> = {
   P0_ENGAGE: '建立投入',
@@ -189,14 +189,8 @@ export default function ChatPage() {
     const { getChapter } = await import('@/db/dao/basic-dao');
     const chapter = await getChapter(chapterId);
     if (!chapter) return;
-    const result = await runProgressiveDiagnosis(
-      { content: chapter.content, title: chapter.title },
-      (content) => sendMessage(content),
-      (phase, current, total) => { if (__DEV__) logInfo('[Progressive] 诊断进度', { context: { phase, current, total } }); },
-    );
-    if (!result) {
-      await sendMessage(`请对以下章节内容进行写作诊断分析：\n\n【${chapter.title}】\n\n${chapter.content}`);
-    }
+    // T-011: 直接 sendMessage 替换 runProgressiveDiagnosis（分块诊断过度工程）
+    await sendMessage(`请对以下章节内容进行写作诊断分析：\n\n【${chapter.title}】\n\n${chapter.content}`);
     setTimeout(() => refreshChapterDiagnosis(chapterId), CHAT_DELAYS.DIAGNOSIS_REFRESH_MS);
   };
 
@@ -217,11 +211,8 @@ export default function ChatPage() {
       const { getChapter } = await import('@/db/dao/basic-dao');
       const chapter = await getChapter(firstChapterId);
       if (chapter) {
-        await runProgressiveDiagnosis(
-          { content: chapter.content, title: chapter.title },
-          (content) => sendMessage(content),
-          () => {},
-        );
+        // T-011: 直接 sendMessage 替换 runProgressiveDiagnosis（分块诊断过度工程）
+        await sendMessage(`请对以下章节内容进行写作诊断分析：\n\n【${chapter.title}】\n\n${chapter.content}`);
       }
     } catch (e) {
       logWarn('自动诊断失败', { context: { error: e instanceof Error ? e.message : String(e) } });

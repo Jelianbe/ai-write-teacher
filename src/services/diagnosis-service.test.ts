@@ -56,13 +56,10 @@ jest.mock('./student-profile', () => ({
   ),
 }));
 
-jest.mock('./syndrome-scheduler', () => ({
-  processNewDiagnosis: jest.fn(() => Promise.resolve()),
-}));
+// T-011: syndrome-scheduler mock 已移除（processNewDiagnosis 调用已从 commitDiagnosisWithHistory 砍除）
 
 import { commitDiagnosis } from '../db/dao/diagnosis-dao';
 import { appendTeachingHistory } from '../db/dao/student-model-dao';
-import { processNewDiagnosis } from './syndrome-scheduler';
 import type { DiagnosisResult, Severity } from '../types/db';
 
 // ========== 辅助 ==========
@@ -184,33 +181,8 @@ describe('commitDiagnosisWithHistory', () => {
     expect(record.maxSeverity).toBe('L2');
   });
 
-  it('should call processNewDiagnosis with correct syndrome list', async () => {
-    const diagnosis = makeDiagnosis({
-      syndromes: [
-        {
-          syndrome_id: 'P003',
-          name: '情绪标签化',
-          severity: 'L3' as Severity,
-          evidence: ['test'],
-          explanation: '',
-        },
-        {
-          syndrome_id: 'P004',
-          name: '信息倾泻症',
-          severity: 'L2' as Severity,
-          evidence: ['test'],
-          explanation: '',
-        },
-      ],
-    });
-
-    await commitDiagnosisWithHistory(diagnosis, 'session-1', 'msg-1');
-
-    expect(processNewDiagnosis).toHaveBeenCalledWith([
-      { syndromeId: 'P003', severity: 'L3' },
-      { syndromeId: 'P004', severity: 'L2' },
-    ]);
-  });
+  // T-011: 'should call processNewDiagnosis with correct syndrome list' 已移除
+  // processNewDiagnosis 调用已从 commitDiagnosisWithHistory 砍除
 
   it('should not throw when appendTeachingHistory fails', async () => {
     (appendTeachingHistory as jest.Mock).mockRejectedValueOnce(
@@ -227,18 +199,8 @@ describe('commitDiagnosisWithHistory', () => {
     expect(commitDiagnosis).toHaveBeenCalledTimes(1);
   });
 
-  it('should not throw when processNewDiagnosis fails', async () => {
-    (processNewDiagnosis as jest.Mock).mockRejectedValueOnce(
-      new Error('FSRS error'),
-    );
-
-    await expect(
-      commitDiagnosisWithHistory(makeDiagnosis(), 'session-1', 'msg-1'),
-    ).resolves.not.toThrow();
-
-    expect(commitDiagnosis).toHaveBeenCalledTimes(1);
-    expect(appendTeachingHistory).toHaveBeenCalledTimes(1);
-  });
+  // T-011: 'should not throw when processNewDiagnosis fails' 已移除
+  // processNewDiagnosis 调用已从 commitDiagnosisWithHistory 砍除
 
   it('should not throw when commitDiagnosis itself fails', async () => {
     (commitDiagnosis as jest.Mock).mockRejectedValueOnce(
@@ -264,7 +226,7 @@ describe('commitDiagnosisWithHistory', () => {
     expect(typeof arg).toBe('function');
   });
 
-  it('Wave 6 followup: appendTeachingHistory 失败时 processNewDiagnosis 不应被调用（事务回滚）', async () => {
+  it('Wave 6 followup: appendTeachingHistory 失败时事务回滚（T-011 后无 processNewDiagnosis）', async () => {
     (commitDiagnosis as jest.Mock).mockResolvedValueOnce(undefined);
     (appendTeachingHistory as jest.Mock).mockRejectedValueOnce(
       new Error('TeachingHistory write error'),
@@ -274,30 +236,16 @@ describe('commitDiagnosisWithHistory', () => {
       commitDiagnosisWithHistory(makeDiagnosis(), 'session-1', 'msg-1'),
     ).resolves.not.toThrow();
 
-    // 事务语义：appendTeachingHistory 失败 → 后续 processNewDiagnosis 不应执行
+    // 事务语义：appendTeachingHistory 失败 → 后续 autoCheckAndUnlock 不应执行
     expect(commitDiagnosis).toHaveBeenCalledTimes(1);
     expect(appendTeachingHistory).toHaveBeenCalledTimes(1);
-    expect(processNewDiagnosis).not.toHaveBeenCalled();
-  });
-
-  it('Wave 6 followup: processNewDiagnosis 失败时 autoCheckAndUnlock 不应被调用（事务回滚）', async () => {
-    (commitDiagnosis as jest.Mock).mockResolvedValueOnce(undefined);
-    (processNewDiagnosis as jest.Mock).mockRejectedValueOnce(
-      new Error('FSRS write error'),
-    );
-
-    await expect(
-      commitDiagnosisWithHistory(makeDiagnosis(), 'session-1', 'msg-1'),
-    ).resolves.not.toThrow();
-
-    // 事务语义：processNewDiagnosis 失败 → 后续 autoCheckAndUnlock 不应执行
-    expect(commitDiagnosis).toHaveBeenCalledTimes(1);
-    expect(appendTeachingHistory).toHaveBeenCalledTimes(1);
-    expect(processNewDiagnosis).toHaveBeenCalledTimes(1);
+    // T-011: processNewDiagnosis 已移除，不再断言
     // autoCheckAndUnlock 内部会调用 getDb().getAllAsync，失败时不应触达
-    // 通过验证 getAllAsync 调用次数判断（成功路径下 autoCheckAndUnlock 会查 active_problem）
     expect(mockDb.getAllAsync).not.toHaveBeenCalled();
   });
+
+  // T-011: 'Wave 6 followup: processNewDiagnosis 失败时 autoCheckAndUnlock 不应被调用' 已移除
+  // processNewDiagnosis 调用已从 commitDiagnosisWithHistory 砍除
 
   it('should include syndrome list in history record', async () => {
     const diagnosis = makeDiagnosis({

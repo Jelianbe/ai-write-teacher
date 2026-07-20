@@ -14,10 +14,10 @@ import {
 import { getTeachingState, persistAttitudeTx, updateSubphase } from '../db/dao/teaching-state-dao';
 import { listActiveProblems } from '../db/dao/diagnosis-dao';
 import { buildStudentContext } from './student-profile';
-import { buildSchedulingText } from './syndrome-scheduler';
 import { validateDiagnosisOutput, formatValidationErrors } from './diagnosis-validator';
 import { commitDiagnosisWithHistory } from './diagnosis-service';
-import { validateResponseRhythm, formatViolationsLog } from './attitude-rhythm-validator';
+// T-011: attitude-rhythm-validator 已从 import 链移除（过度工程，DEV-only 节奏校验）
+// T-011: syndrome-scheduler 已从 import 链移除（FSRS 间隔重复，P1 阶段不必要）
 import type { AttitudeLevel, Message, Severity, TeachingPhase, TeachingSubphase } from '../types/db';
 import { CONTEXT_BUDGET } from '@/config/shared-constants';
 
@@ -230,25 +230,9 @@ export async function sendMessage(
       }
     }
 
-    // 4.3 FSRS 复习调度注入
-    try {
-      const syndromeNameMap: Record<string, string> = {};
-      for (const p of activeProblems) {
-        syndromeNameMap[p.syndrome_id] = p.syndrome_name;
-      }
-      const schedulingText = await buildSchedulingText(syndromeNameMap);
-      if (schedulingText) {
-        messages.push({
-          role: 'system',
-          content: schedulingText,
-        });
-        if (__DEV__) {
-          console.log('[FSRS] 复习调度已注入');
-        }
-      }
-    } catch (e) {
-      if (__DEV__) console.warn('[FSRS] 调度注入失败', e);
-    }
+    // T-011: 4.3 FSRS 复习调度注入已移除（syndrome-scheduler 砍除）
+    // 4.3 节原本调用 buildSchedulingText 把 FSRS 复习调度作为 system message 注入，
+    // 现已确认 P1 阶段不需要间隔重复算法，移出 import 链避免死代码干扰
 
     messages.push(
       ...history.map((m) => ({ role: m.role, content: m.content })),
@@ -311,13 +295,9 @@ export async function sendMessage(
       }
     }
 
-    // 6.5 态度节奏运行时校验（maxQuestionsPerRound 等）
-    if (__DEV__) {
-      const rhythmResult = validateResponseRhythm(displayContent, options.attitude);
-      if (!rhythmResult.valid) {
-        console.warn(formatViolationsLog(rhythmResult.violations, options.attitude));
-      }
-    }
+    // T-011: 6.5 态度节奏运行时校验已移除（attitude-rhythm-validator 砍除）
+    // 6.5 节原本在 __DEV__ 模式下做 maxQuestionsPerRound 等节奏校验，纯开发期辅助，
+    // 现已移出 import 链
 
     if (displayContent.trim()) {
       const messageId = await addMessage(

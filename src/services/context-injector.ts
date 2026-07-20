@@ -1,27 +1,25 @@
 /**
  * 上下文注入管线
  *
- * 编排三个代码引擎的输出，将其转化为可注入 system prompt 的结构化块。
+ * 编排代码引擎的输出，将其转化为可注入 system prompt 的结构化块。
  *
  * 架构：
  *   调用方 (chat-service) 在构建 system prompt 前调用本模块。
- *   本模块依次运行三个引擎：
+ *   本模块运行训练评估引擎：
  *     1. training-evaluator  → 训练评估/趋势/恶化检测
- *     2. confirmation-state  → 诊断确认状态/话术指引
- *     3. gap-analyzer        → GAP 检测模式/校验上下文
  *   每个引擎产生一个 InjectionBlock，存入 session。
  *
+ * T-011: 已移除以下两个引擎（过度工程）：
+ *     - confirmation-state  → 诊断确认状态/话术指引
+ *     - gap-analyzer        → GAP 检测模式/校验上下文
+ *
  * 注入顺序：
- *   before-l2: GAP 分析上下文 (优先级 100)
- *   before-l2: 确认引擎状态 (优先级 200)
  *   after-l2:  训练评估摘要 (优先级 300)
  *
  * 使用方式：
  *   const session = getOrCreateSession(id);
  *   runInjectionPipeline(session, {
  *     trainingInput: { ... },
- *     confirmationInput: { ... },
- *     gapInput: { ... },
  *   });
  */
 
@@ -36,12 +34,9 @@ import {
   type MinDataCheckInput,
 } from './training-evaluator';
 import type { TeachingState } from '../types/profile';
-import {
-  getConfirmationPhrase,
-  type ConfirmationEntry,
-} from './confirmation-state';
-import { buildGapContext } from './gap-analyzer';
-import type { Syndrome } from '../types/db';
+// T-011: confirmation-state 已从 import 链移除（诊断确认状态机，过度工程）
+// T-011: gap-analyzer 已从 import 链移除（GAP 检测，过度工程）
+// T-011: Syndrome 类型不再需要（仅 GapInjectionInput 用过，已移除）
 
 // ─── 类型 ────────────────────────────────────────────────────
 
@@ -65,25 +60,12 @@ export interface TrainingInjectionInput {
   minDataInput: MinDataCheckInput;
 }
 
-/** 确认状态机的输入数据 */
-export interface ConfirmationInjectionInput {
-  /** 活跃的确认条目列表 */
-  entries: ConfirmationEntry[];
-  /** 学员水平 */
-  level: string;
-}
-
-/** GAP 分析的输入数据 */
-export interface GapInjectionInput {
-  userMessage: string;
-  currentSyndromes: Syndrome[];
-}
+// T-011: ConfirmationInjectionInput / GapInjectionInput 已移除（对应引擎砍除）
 
 /** 管线输入 */
 export interface PipelineInput {
   training?: TrainingInjectionInput;
-  confirmation?: ConfirmationInjectionInput;
-  gap?: GapInjectionInput;
+  // T-011: confirmation / gap 字段已移除（引擎砍除）
 }
 
 /** 管线输出 */
@@ -95,8 +77,7 @@ export interface PipelineOutput {
   /** 各引擎注入详情 */
   details: {
     training: { injected: boolean; tokens: number };
-    confirmation: { injected: boolean; tokens: number };
-    gap: { injected: boolean; tokens: number };
+    // T-011: confirmation / gap 字段已移除（引擎砍除）
   };
 }
 
@@ -132,66 +113,13 @@ function runTrainingEvaluator(
   };
 }
 
-/**
- * 运行确认状态机，生成注入块。
- */
-function runConfirmationState(
-  input: ConfirmationInjectionInput,
-): InjectionBlock | null {
-  if (!input.entries || input.entries.length === 0) return null;
-
-  const lines: string[] = [];
-
-  for (const entry of input.entries) {
-    const phrase = getConfirmationPhrase(entry.status, input.level);
-    if (phrase) {
-      lines.push(phrase);
-    }
-  }
-
-  // 汇总状态
-  const statusSummary = input.entries
-    .map(e => `${e.syndromeId}: ${e.status}`)
-    .join(', ');
-
-  lines.unshift(`[确认引擎] 当前状态: ${statusSummary}`);
-
-  const content = lines.join('\n');
-  if (!content) return null;
-
-  return {
-    source: 'confirmation-state',
-    content,
-    tokenEstimate: estimateTokens(content),
-    position: 'before-l2',
-    priority: 200,
-  };
-}
-
-/**
- * 运行 GAP 分析，生成注入块。
- */
-function runGapAnalyzer(
-  input: GapInjectionInput,
-): InjectionBlock | null {
-  const content = buildGapContext(input.userMessage, input.currentSyndromes);
-
-  if (!content) return null;
-
-  return {
-    source: 'gap-analyzer',
-    content,
-    tokenEstimate: estimateTokens(content),
-    position: 'before-l2',
-    priority: 100,
-  };
-}
+// T-011: runConfirmationState / runGapAnalyzer 已移除（对应引擎砍除）
 
 // ─── 主管线 ──────────────────────────────────────────────────
 
 /**
  * 运行完整的注入管线。
- * 依次执行三个引擎，将产生的块注入到 session。
+ * T-011 后只保留 training-evaluator 一个引擎。
  *
  * @returns PipelineOutput 注入统计
  */
@@ -201,33 +129,11 @@ export function runInjectionPipeline(
 ): PipelineOutput {
   const details: PipelineOutput['details'] = {
     training: { injected: false, tokens: 0 },
-    confirmation: { injected: false, tokens: 0 },
-    gap: { injected: false, tokens: 0 },
   };
 
   let totalTokens = 0;
 
-  // 1. GAP 分析 (before-l2, priority 100)
-  if (input.gap) {
-    const block = runGapAnalyzer(input.gap);
-    if (block) {
-      addInjection(session, block);
-      details.gap = { injected: true, tokens: block.tokenEstimate };
-      totalTokens += block.tokenEstimate;
-    }
-  }
-
-  // 2. 确认状态 (before-l2, priority 200)
-  if (input.confirmation) {
-    const block = runConfirmationState(input.confirmation);
-    if (block) {
-      addInjection(session, block);
-      details.confirmation = { injected: true, tokens: block.tokenEstimate };
-      totalTokens += block.tokenEstimate;
-    }
-  }
-
-  // 3. 训练评估 (after-l2, priority 300)
+  // 训练评估 (after-l2, priority 300)
   if (input.training) {
     const block = runTrainingEvaluator(input.training);
     if (block) {
@@ -238,44 +144,14 @@ export function runInjectionPipeline(
   }
 
   return {
-    injectedCount: [details.training, details.confirmation, details.gap]
+    injectedCount: [details.training]
       .filter(d => d.injected).length,
     totalTokens,
     details,
   };
 }
 
-/**
- * 轻量版 — 仅运行确认引擎 (不确定是否需要训练评估/GAP 时使用)。
- */
-export function injectConfirmationOnly(
-  session: SkillSession,
-  entries: ConfirmationEntry[],
-  level: string,
-): number {
-  const block = runConfirmationState({ entries, level });
-  if (block) {
-    addInjection(session, block);
-    return block.tokenEstimate;
-  }
-  return 0;
-}
-
-/**
- * 轻量版 — 仅运行 GAP 分析。
- */
-export function injectGapOnly(
-  session: SkillSession,
-  userMessage: string,
-  currentSyndromes: Syndrome[],
-): number {
-  const block = runGapAnalyzer({ userMessage, currentSyndromes });
-  if (block) {
-    addInjection(session, block);
-    return block.tokenEstimate;
-  }
-  return 0;
-}
+// T-011: injectConfirmationOnly / injectGapOnly 已移除（对应引擎砍除）
 
 // ─── 便捷函数：单次构建完整 prompt ────────────────────────────
 
