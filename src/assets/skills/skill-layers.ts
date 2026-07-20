@@ -1,5 +1,5 @@
 /**
- * Skill 三级加载分层配置（V3 编排版）
+ * Skill 三级加载分层配置
  *
  * 架构：
  *   L1 常驻（~12000 tokens）— 核心规则 + 态度档位，所有场景必加载
@@ -10,12 +10,12 @@
  * Token 优化效果（以 P2_PRACTICE_LOOP + yuesheng 为例）：
  *   改前 V0：~117000 tokens（全部 skill 一次性拼接）
  *   V2 三级加载：~26000 tokens（L1 + 一组 L2），节省 ~78%
- *   V3 编排版：~28000 tokens（L1 + L2 + 注入管线），比 V0 节省 ~76%
  *
- * 编排层新增：
+ * 编排层组件：
  *   - skill-lifecycle.ts：会话管理 / L2 热切换 / Token 预算实时核算
  *   - context-injector.ts：代码引擎 → prompt 注入管线
- *   - skill-dispatcher.ts V3：buildSystemPromptV3（生命周期 + 注入 + 验证 hooks）
+ *   - skill-dispatcher.ts：V2 三级加载（生产路径）+ V1 旧版兼容（仅测试用）
+ *   T-010: V3 buildSystemPromptV3 已移除（零调用方死代码）
  */
 
 import type { AttitudeLevel, TeachingPhase, TeachingSubphase } from '@/types/db';

@@ -5,20 +5,19 @@
  *   L1 常驻（~12000 tokens）— 核心规则 + 态度档位，所有场景必加载
  *   L2 按需注入（~14000 tokens/组）— 按教学子阶段切换，每次只加载一组
  *   L3 检索触发（~600 tokens/条）— 代码按需检索症候/技法详情后追加
- *   注入管线 — 代码引擎（训练评估/确认状态/GAP分析）结果注入到 prompt
+ *   注入管线 — 代码引擎（训练评估）结果注入到 prompt
  *
  * 版本：
- *   buildSystemPrompt(phase, attitude)    — V1 旧版全量加载（已废弃）
- *   buildSystemPromptV2(context)          — V2 三级加载（会话无关）
- *   buildSystemPromptV3(sessionId, ctx)   — V3 编排版（生命周期 + 注入 + 验证）
+ *   buildSystemPrompt(phase, attitude)    — V1 旧版全量加载（已废弃，仅测试用）
+ *   buildSystemPromptV2(context)          — V2 三级加载（会话无关，生产路径）
  *
  * 对比旧版：
  *   旧版 buildSystemPrompt(phase, attitude) 一次性拼接 → ~117K tokens
  *   V2 buildSystemPromptV2(context) 三级加载 → ~26K tokens，节省 ~78%
- *   V3 buildSystemPromptV3(sessionId, ctx) 编排版 → ~28K tokens（含注入 + 验证）
  *
  * 兼容性：
  *   buildSystemPrompt(phase, attitude) 保留作为旧版包装，内部委托给 V2。
+ *   T-010: V3 buildSystemPromptV3 已移除（零调用方死代码）
  */
 
 import { SKILL_REGISTRY } from '@/assets/skills';
@@ -34,19 +33,12 @@ import {
 } from '@/assets/skills/skill-layers';
 import type { AttitudeLevel, TeachingPhase } from '@/types/db';
 import {
-  getOrCreateSession,
   getSession,
-  loadL1Skills,
-  switchL2Mode,
   switchAttitude as lifecycleSwitchAttitude,
   clearInjections,
   getInjectionsByPosition,
-  tokenReport,
-  validateTokenBudget,
   assembleContent,
   setVirtualContent,
-  type SkillSession,
-  type TokenReport,
   type ValidationResult,
 } from './skill-lifecycle';
 import {
@@ -117,155 +109,10 @@ export interface SystemPromptResult {
   injectL3: (ctx: L3RetrievalContext) => string;
 }
 
-/** V3 编排版返回结果（含生命周期 + token 报告） */
-export interface SystemPromptResultV3 {
-  /** 拼接后的完整 system prompt */
-  systemPrompt: string;
-  /** 当前 L2 模式 */
-  l2Mode: L2Mode;
-  /** 会话引用 */
-  session: SkillSession;
-  /** L3 注入函数 */
-  injectL3: (ctx: L3RetrievalContext) => string;
-  /** Token 核算报告 */
-  tokenReport: TokenReport;
-  /** 预算验证结果 */
-  budgetValidation: ValidationResult;
-  /** 注入管线统计 */
-  injectionStats: { injected: boolean; tokens: number }[];
-}
-
-// ─── V3 编排版：生命周期 + 注入 + 验证 ──────────────────────
-
-/**
- * 构建编排版 system prompt（V3）。
- *
- * 相比 V2，V3 增加了：
- *   1. 会话生命周期管理 — 支持 skill 热加载/卸载
- *   2. 上下文注入管线 — 代码引擎结果自动注入
- *   3. Token 预算验证 — 超限告警 + 详细报告
- *   4. 依赖检查 — 必需 skill 是否全部加载
- *
- * @param sessionId 会话 ID（用于生命周期跟踪，自动创建或复用）
- * @param ctx 加载上下文（phase, attitude, subphase, isBeginner）
- * @param pipelineInput 可选注入管线输入（训练评估/确认状态/GAP分析数据）
- * @returns SystemPromptResultV3，含 prompt + 生命周期 + token 报告
- */
-export function buildSystemPromptV3(
-  sessionId: string,
-  ctx: SkillLoadContext,
-  pipelineInput?: PipelineInput,
-): SystemPromptResultV3 {
-  // 获取或创建会话
-  const session = getOrCreateSession(sessionId, ctx.attitude, ctx.phase);
-
-  // 加载/刷新 L1
-  loadL1Skills(session, ctx.attitude);
-
-  // 决议 + 加载 L2
-  const l2Mode = resolveL2Mode(ctx);
-  switchL2Mode(session, l2Mode);
-
-  // 运行注入管线（代码引擎结果）
-  if (pipelineInput) {
-    runInjectionPipeline(session, pipelineInput);
-  }
-
-  // 拼装最终 prompt
-  const assembled = assembleContent(session);
-  const chunks: string[] = [];
-
-  // L1
-  for (const s of assembled.l1Skills) {
-    chunks.push(s.content);
-  }
-
-  // before-l2 注入块
-  const beforeInjections = getInjectionsByPosition(session, 'before-l2');
-  for (const inj of beforeInjections) {
-    chunks.push(inj.content);
-  }
-
-  // L2
-  for (const s of assembled.l2Skills) {
-    chunks.push(s.content);
-  }
-
-  // after-l2 + end 注入块
-  const afterInjections = [
-    ...getInjectionsByPosition(session, 'after-l2'),
-    ...getInjectionsByPosition(session, 'end'),
-  ];
-  for (const inj of afterInjections) {
-    chunks.push(inj.content);
-  }
-
-  // 位置判断引导语（始终注入）
-  chunks.push(POSITION_GUIDANCE);
-
-  const systemPrompt = chunks.join(SKILL_SEPARATOR);
-
-  // ─── 验证 hooks ───
-  const report = tokenReport(session, MAX_TOKEN_BUDGET);
-  const budgetValidation = validateTokenBudget(session, MAX_TOKEN_BUDGET);
-
-  if (__DEV__) {
-    const estimatedTokens = Math.round(systemPrompt.length * TOKEN_ESTIMATE.CHAR_TO_TOKEN_RATIO);
-    console.log(`[skill:V3] session=${sessionId}, mode=${l2Mode}, tokens=~${estimatedTokens}`);
-    console.log(`[skill:V3] budget: ${report.budget.used}/${report.budget.max} (${report.budget.percentUsed}%)`);
-
-    if (!budgetValidation.valid) {
-      console.warn(`[skill:V3] ⚠️  Budget exceeded:`, budgetValidation.errors);
-    }
-    if (budgetValidation.warnings.length > 0) {
-      console.warn(`[skill:V3] ⚠️  Budget warnings:`, budgetValidation.warnings);
-    }
-  }
-
-  // ─── L3 检索函数 ───
-  const injectL3 = (l3Ctx: L3RetrievalContext): string => {
-    const parts: string[] = [];
-
-    if (l3Ctx.activeSyndromeIds && l3Ctx.activeSyndromeIds.length > 0) {
-      const syndromeDetail = getSyndromeContent(l3Ctx.activeSyndromeIds);
-      if (syndromeDetail) {
-        parts.push(syndromeDetail);
-        if (__DEV__) console.log(`[skill:L3] syndromes: [${l3Ctx.activeSyndromeIds.join(', ')}]`);
-      }
-    }
-
-    if (l3Ctx.focusedTechniqueIds && l3Ctx.focusedTechniqueIds.length > 0) {
-      const techniqueDetail = getTechniqueContent(l3Ctx.focusedTechniqueIds);
-      if (techniqueDetail) {
-        parts.push(techniqueDetail);
-        if (__DEV__) console.log(`[skill:L3] techniques: [${l3Ctx.focusedTechniqueIds.join(', ')}]`);
-      }
-    } else if (l3Ctx.activeSyndromeIds && l3Ctx.activeSyndromeIds.length > 0 && l2Mode === 'training') {
-      const techniqueDetail = getTechniquesBySyndrome(l3Ctx.activeSyndromeIds);
-      if (techniqueDetail) {
-        parts.push(techniqueDetail);
-        if (__DEV__) console.log(`[skill:L3] auto-derived techniques from syndromes: [${l3Ctx.activeSyndromeIds.join(', ')}]`);
-      }
-    }
-
-    return parts.length > 0 ? '\n\n' + parts.join('\n\n---\n\n') : '';
-  };
-
-  const injectionStats = assembled.injections.map(inj => ({
-    injected: true,
-    tokens: inj.tokenEstimate,
-  }));
-
-  return {
-    systemPrompt,
-    l2Mode,
-    session,
-    injectL3,
-    tokenReport: report,
-    budgetValidation,
-    injectionStats,
-  };
-}
+// T-010: V3 编排版已移除（零调用方死代码，原 119-267 行）
+// 原 SystemPromptResultV3 接口 + buildSystemPromptV3 函数已删除
+// V3 相比 V2 增加了会话生命周期/注入管线/Token预算验证/依赖检查，
+// 但生产路径只用 V2（chat-service.ts:120），V3 从未被调用
 
 // ─── V2 三级加载引擎（无状态，向后兼容）─────────────────────
 
