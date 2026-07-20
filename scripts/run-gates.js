@@ -70,6 +70,11 @@ function gate3_jest() {
     f.startsWith('src/') && /\.(ts|tsx)$/.test(f)
   );
 
+  // 检测路径中是否含 glob 特殊字符（如 expo-router 的 (tabs) (group) 目录）
+  // jest --findRelatedTests 会把这些路径当 glob 解析，导致 "No files found"
+  const GLOB_CHARS = /[()*?[\]{}]/;
+  const hasGlobChars = srcFiles.some(f => GLOB_CHARS.test(f));
+
   let ok;
   if (srcFiles.length === 0) {
     log('  无相关测试文件，回退到全量 jest');
@@ -77,6 +82,10 @@ function gate3_jest() {
   } else if (srcFiles.length > 80) {
     // Windows cmd.exe 命令行长度限制 ~8191 字符，80 个文件路径约 2400 字符 + jest 参数安全
     log(`  相关源文件 ${srcFiles.length} 个过多，回退到全量 jest（避免 cmd 长度限制）`);
+    ok = run('npx', ['jest', '--silent']);
+  } else if (hasGlobChars) {
+    // 路径含 glob 特殊字符（如 (tabs)/(group)），回退全量 jest 避免 glob 解析问题
+    log(`  路径含 glob 特殊字符（如 (tabs)），回退到全量 jest`);
     ok = run('npx', ['jest', '--silent']);
   } else {
     // --findRelatedTests 接受文件路径列表（非正则），天然避开 Windows shell 括号转义问题
