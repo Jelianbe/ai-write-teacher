@@ -49,9 +49,18 @@ export async function createAttachedFile(params: {
 }
 
 // ---------- 删：移除附属文件 ----------
+// T-003: 硬删 file 必须同步清理 session_reference 里的孤儿行
+// 否则 listReferencesOfSession 的 JOIN attached_files f ON f.id = sr.ref_id 会静默丢行
+// UI 引用列表会莫名缺失（file 永远不能是主引用，无需同步 sessions.manuscript_id/chapter_id）
 export async function deleteAttachedFile(fileId: string): Promise<void> {
   const db = await getDb();
-  await db.runAsync(`DELETE FROM attached_files WHERE id = ?`, [fileId]);
+  await db.withTransactionAsync(async () => {
+    await db.runAsync(
+      `DELETE FROM session_reference WHERE ref_type = 'file' AND ref_id = ?`,
+      [fileId],
+    );
+    await db.runAsync(`DELETE FROM attached_files WHERE id = ?`, [fileId]);
+  });
 }
 
 // ---------- 改：更新文件内容/名称/角色 ----------
