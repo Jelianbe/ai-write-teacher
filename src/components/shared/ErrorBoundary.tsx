@@ -51,7 +51,7 @@ export class ErrorBoundary extends Component<ErrorBoundaryProps, ErrorBoundarySt
             <Text style={styles.errorMessage}>
               {this.state.error?.message || '未知错误'}
             </Text>
-            <TouchableOpacity
+            <TouchableOpacity accessibilityRole="button"
               style={styles.retryButton}
               onPress={this.handleRetry}
               activeOpacity={0.7}

@@ -9,6 +9,7 @@ import {
 } from 'react-native';
 import { SyndromeTag } from './SyndromeTag';
 import { DiagnosisConfirmationBar } from './DiagnosisConfirmationBar';
+import { Icon } from '@/components/shared/Icon';
 import { colors, spacing, radius, typography, animations } from '@/config/theme';
 import type { Syndrome, Severity } from '@/types/db';
 import type { TeachingState } from '@/types/profile';
@@ -36,6 +37,8 @@ interface DiagnosisCardProps {
   onApplyRewrite?: () => void;
   /** 改写应用状态 */
   appliedStatus?: 'pending' | 'applied' | 'ignored' | 'manually_modified';
+  /** T-111: 诊断亮点（正面描述列表） */
+  strengths?: string[];
 }
 
 /** 诊断卡片默认文案 */
@@ -74,6 +77,7 @@ export function DiagnosisCard({
   showApplyRewrite = false,
   onApplyRewrite,
   appliedStatus = 'pending' as const,
+  strengths,
 }: DiagnosisCardProps) {
   const [expanded, setExpanded] = useState(defaultExpanded);
   const expandAnim = useRef(new Animated.Value(defaultExpanded ? 1 : 0)).current;
@@ -90,13 +94,13 @@ export function DiagnosisCard({
 
   return (
     <View style={styles.card}>
-      <TouchableOpacity
+      <TouchableOpacity accessibilityRole="button"
         style={styles.header}
         onPress={() => setExpanded(!expanded)}
         activeOpacity={0.7}
       >
         <View style={styles.headerLeft}>
-          <Text style={styles.headerIcon}>📊</Text>
+          <Icon name="📊" size={18} color={colors.textPrimary} />
           <Text style={styles.headerTitle}>{DIAGNOSIS_CARD_TEXT.headerTitle}</Text>
         </View>
         <View style={styles.headerRight}>
@@ -136,6 +140,18 @@ export function DiagnosisCard({
           </View>
         ))}
       </ScrollView>
+
+      {/* T-111: 诊断亮点 */}
+      {strengths && strengths.length > 0 && (
+        <View style={styles.strengthsRow}>
+          {strengths.map((s, i) => (
+            <View key={i} style={styles.strengthChip}>
+              <Text style={styles.strengthIcon}>✨</Text>
+              <Text style={styles.strengthText} numberOfLines={1}>{s}</Text>
+            </View>
+          ))}
+        </View>
+      )}
 
       {expanded && (
         <Animated.View style={[styles.details, { opacity: expandAnim }]}>
@@ -195,7 +211,7 @@ export function DiagnosisCard({
           {(showStartPractice || showJumpButton || showApplyRewrite) && syndromes.length > 0 && (
             <View style={styles.buttonRow}>
               {showJumpButton && onJumpToChapter && (
-                <TouchableOpacity
+                <TouchableOpacity accessibilityRole="button"
                   style={styles.secondaryButton}
                   onPress={onJumpToChapter}
                   activeOpacity={0.8}
@@ -204,7 +220,7 @@ export function DiagnosisCard({
                 </TouchableOpacity>
               )}
               {showApplyRewrite && onApplyRewrite && (
-                <TouchableOpacity
+                <TouchableOpacity accessibilityRole="button"
                   style={[
                     styles.primaryButton,
                     appliedStatus === 'applied' && styles.primaryButtonApplied,
@@ -222,7 +238,7 @@ export function DiagnosisCard({
                 </TouchableOpacity>
               )}
               {showStartPractice && onStartPractice && (
-                <TouchableOpacity
+                <TouchableOpacity accessibilityRole="button"
                   style={styles.primaryButton}
                   onPress={onStartPractice}
                   activeOpacity={0.8}
@@ -320,6 +336,30 @@ const styles = StyleSheet.create({
   },
   tagWrapper: {
     marginRight: spacing.md,
+  },
+  strengthsRow: {
+    flexDirection: 'row',
+    flexWrap: 'wrap',
+    paddingHorizontal: spacing.base,
+    paddingBottom: spacing.base,
+    gap: spacing.sm,
+  },
+  strengthChip: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: spacing.xs,
+    paddingHorizontal: spacing.sm,
+    paddingVertical: spacing.xs,
+    backgroundColor: colors.successSoft,
+    borderRadius: radius.md,
+  },
+  strengthIcon: {
+    fontSize: 12,
+  },
+  strengthText: {
+    fontSize: typography.xs.fontSize,
+    color: colors.success,
+    fontWeight: '500',
   },
   details: {
     borderTopWidth: 1,

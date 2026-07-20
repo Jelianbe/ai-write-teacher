@@ -52,7 +52,7 @@ export function ChatHeader({
   return (
     <View style={styles.headerBar}>
       <View style={styles.headerLeft}>
-        <TouchableOpacity
+        <TouchableOpacity accessibilityRole="button"
           style={styles.sessionButton}
           onPress={onOpenSessionDrawer}
         >
@@ -72,7 +72,7 @@ export function ChatHeader({
       </View>
       <View style={styles.spacer} />
       {isP2Phase && (
-        <TouchableOpacity
+        <TouchableOpacity accessibilityRole="button"
           style={styles.subphaseSwitch}
           onPress={onNextSubphase}
         >
@@ -81,7 +81,7 @@ export function ChatHeader({
           </Text>
         </TouchableOpacity>
       )}
-      <TouchableOpacity
+      <TouchableOpacity accessibilityRole="button"
         style={styles.profileButton}
         onPress={onOpenProfile}
       >

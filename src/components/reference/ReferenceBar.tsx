@@ -19,19 +19,27 @@ const REF_BAR_TEXT = {
   removeIcon: '✕',
   arrowUp: '▲',
   arrowDown: '▼',
-  refTypeLabels: { chapter: '章节', work: '作品' } as Record<string, string>,
-  mainLabel: (type: string) => `${type === 'chapter' ? '章节' : '作品'}（主引用）`,
+  refTypeLabels: { chapter: '章节', work: '作品', file: '素材' } as Record<string, string>,
+  mainLabel: (type: string) => `${type === 'chapter' ? '章节' : type === 'file' ? '素材' : '作品'}（主引用）`,
   activeOpacity: 0.7,
+  selectAll: '全选',
+  deselectAll: '取消',
+  deleteSelected: '删除选中',
+  selectedCount: (count: number) => `已选 ${count} 项`,
 } as const;
 
 export function ReferenceBar({ sessionId, onPressPicker, onReferencesChanged }: ReferenceBarProps) {
   const [expanded, setExpanded] = useState(false);
+  const [selectedRefs, setSelectedRefs] = useState<Set<string>>(new Set());
   const { references, primaryRef } = useReferenceQuery(sessionId);
   const { setPrimary, remove } = useReferenceMutation(sessionId, {
     onSuccess: () => onReferencesChanged(),
   });
 
   const otherRefs = references.filter(r => r.is_primary !== 1);
+  const isSelectMode = selectedRefs.size > 0;
+
+  const refKey = (ref: { ref_type: RefType; ref_id: string }) => `${ref.ref_type}-${ref.ref_id}`;
 
   const handleSetPrimary = async (refType: RefType, refId: string) => {
     const target = references.find(r => r.ref_type === refType && r.ref_id === refId);
@@ -49,9 +57,40 @@ export function ReferenceBar({ sessionId, onPressPicker, onReferencesChanged }: 
     }
   };
 
+  const handleToggleSelect = (ref: { ref_type: RefType; ref_id: string }) => {
+    const key = refKey(ref);
+    setSelectedRefs(prev => {
+      const next = new Set(prev);
+      if (next.has(key)) {
+        next.delete(key);
+      } else {
+        next.add(key);
+      }
+      return next;
+    });
+  };
+
+  const handleSelectAll = () => {
+    const allKeys = new Set(references.map(r => refKey(r)));
+    setSelectedRefs(allKeys);
+  };
+
+  const handleDeselectAll = () => {
+    setSelectedRefs(new Set());
+  };
+
+  const handleDeleteSelected = async () => {
+    for (const key of selectedRefs) {
+      const [refType, refId] = key.split('-') as [RefType, string];
+      await remove(refType, refId);
+    }
+    setSelectedRefs(new Set());
+    onReferencesChanged(`已批量删除 ${selectedRefs.size} 项引用`);
+  };
+
   return (
     <View style={styles.container}>
-      <TouchableOpacity
+      <TouchableOpacity accessibilityRole="button"
         style={styles.mainRow}
         onPress={() => setExpanded(!expanded)}
         activeOpacity={REF_BAR_TEXT.activeOpacity}
@@ -79,33 +118,88 @@ export function ReferenceBar({ sessionId, onPressPicker, onReferencesChanged }: 
 
       {expanded && (
         <View style={styles.expandedSection}>
-          {references.map((ref) => (
-            <View key={`${ref.ref_type}-${ref.ref_id}`} style={styles.refRow}>
-              <TouchableOpacity
-                style={styles.refInfo}
-                onPress={() => handleSetPrimary(ref.ref_type, ref.ref_id)}
+          {isSelectMode && (
+            <View style={styles.actionBar}>
+              <TouchableOpacity accessibilityRole="button"
+                accessibilityLabel={REF_BAR_TEXT.deselectAll}
+                accessibilityHint="取消所有选中的引用"
+                style={styles.actionBtn}
+                onPress={handleDeselectAll}
                 activeOpacity={REF_BAR_TEXT.activeOpacity}
               >
-                <Text style={styles.refTypeTag}>
-                  {REF_BAR_TEXT.refTypeLabels[ref.ref_type] || ref.ref_type}
-                </Text>
-                <Text style={styles.refTitle} numberOfLines={1}>
-                  {ref.title}
-                </Text>
-                {ref.is_primary === 1 && (
-                  <Text style={styles.primaryBadge}>{REF_BAR_TEXT.primaryLabel}</Text>
-                )}
+                <Text style={styles.actionBtnText}>{REF_BAR_TEXT.deselectAll}</Text>
               </TouchableOpacity>
-              <TouchableOpacity
-                onPress={() => handleRemove(ref.ref_type, ref.ref_id)}
-                style={styles.removeBtn}
+              <Text style={styles.selectedCountText}>{REF_BAR_TEXT.selectedCount(selectedRefs.size)}</Text>
+              <TouchableOpacity accessibilityRole="button"
+                accessibilityLabel={REF_BAR_TEXT.deleteSelected}
+                accessibilityHint="删除所有选中的引用"
+                style={[styles.actionBtn, styles.deleteBtn]}
+                onPress={handleDeleteSelected}
                 activeOpacity={REF_BAR_TEXT.activeOpacity}
               >
-                <Text style={styles.removeText}>{REF_BAR_TEXT.removeIcon}</Text>
+                <Text style={[styles.actionBtnText, styles.deleteBtnText]}>{REF_BAR_TEXT.deleteSelected}</Text>
               </TouchableOpacity>
             </View>
-          ))}
-          <TouchableOpacity
+          )}
+          {references.map((ref) => {
+            const isSelected = selectedRefs.has(refKey(ref));
+            return (
+              <View key={`${ref.ref_type}-${ref.ref_id}`} style={[styles.refRow, isSelected && styles.refRowSelected]}>
+                <TouchableOpacity accessibilityRole="checkbox"
+                  accessibilityLabel={isSelected ? '取消选中' : '选中此引用'}
+                  accessibilityHint={isSelected ? '取消选中该引用项' : '选中该引用项以便批量操作'}
+                  accessibilityState={{ checked: isSelected }}
+                  style={[styles.checkbox, isSelected && styles.checkboxChecked]}
+                  onPress={() => handleToggleSelect(ref)}
+                  activeOpacity={REF_BAR_TEXT.activeOpacity}
+                >
+                  {isSelected && <Text style={styles.checkboxIcon}>✓</Text>}
+                </TouchableOpacity>
+                <TouchableOpacity accessibilityRole="button"
+                  accessibilityLabel={`设为主引用：${ref.title}`}
+                  accessibilityHint={isSelectMode ? '点击复选框选中，再次点击取消' : '点击设为主引用'}
+                  style={styles.refInfo}
+                  onPress={isSelectMode ? () => handleToggleSelect(ref) : () => handleSetPrimary(ref.ref_type, ref.ref_id)}
+                  activeOpacity={REF_BAR_TEXT.activeOpacity}
+                >
+                  <Text style={styles.refTypeTag}>
+                    {REF_BAR_TEXT.refTypeLabels[ref.ref_type] || ref.ref_type}
+                  </Text>
+                  <Text style={styles.refTitle} numberOfLines={1}>
+                    {ref.title}
+                  </Text>
+                  {ref.is_primary === 1 && (
+                    <Text style={styles.primaryBadge}>{REF_BAR_TEXT.primaryLabel}</Text>
+                  )}
+                </TouchableOpacity>
+                {!isSelectMode && (
+                  <TouchableOpacity accessibilityRole="button"
+                    accessibilityLabel={`移除引用：${ref.title}`}
+                    accessibilityHint="从当前对话中移除该引用"
+                    onPress={() => handleRemove(ref.ref_type, ref.ref_id)}
+                    style={styles.removeBtn}
+                    activeOpacity={REF_BAR_TEXT.activeOpacity}
+                  >
+                    <Text style={styles.removeText}>{REF_BAR_TEXT.removeIcon}</Text>
+                  </TouchableOpacity>
+                )}
+              </View>
+            );
+          })}
+          {!isSelectMode && references.length > 1 && (
+            <TouchableOpacity accessibilityRole="button"
+              accessibilityLabel={REF_BAR_TEXT.selectAll}
+              accessibilityHint="选中所有引用以便批量删除"
+              style={styles.selectAllBtn}
+              onPress={handleSelectAll}
+              activeOpacity={REF_BAR_TEXT.activeOpacity}
+            >
+              <Text style={styles.selectAllText}>{REF_BAR_TEXT.selectAll}</Text>
+            </TouchableOpacity>
+          )}
+          <TouchableOpacity accessibilityRole="button"
+            accessibilityLabel={REF_BAR_TEXT.addRef}
+            accessibilityHint="打开引用选择器添加新引用"
             style={styles.addRefBtn}
             onPress={onPressPicker}
             activeOpacity={REF_BAR_TEXT.activeOpacity}
@@ -233,6 +327,70 @@ const styles = StyleSheet.create({
   },
   addRefText: {
     fontSize: typography.headingXs.fontSize,
+    color: colors.brand,
+    fontWeight: '500',
+  },
+  actionBar: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'space-between',
+    paddingVertical: spacing.sm2,
+    paddingHorizontal: spacing.sm,
+    backgroundColor: colors.bgCard,
+    borderRadius: radius.base,
+    borderWidth: 1,
+    borderColor: colors.brandSoft,
+  },
+  actionBtn: {
+    paddingHorizontal: spacing.md,
+    paddingVertical: spacing.sm,
+  },
+  actionBtnText: {
+    fontSize: typography.base.fontSize,
+    color: colors.textSecondary,
+    fontWeight: '500',
+  },
+  deleteBtn: {
+    backgroundColor: colors.dangerBg,
+    borderRadius: radius.sm,
+  },
+  deleteBtnText: {
+    color: colors.danger,
+  },
+  selectedCountText: {
+    fontSize: typography.base.fontSize,
+    color: colors.textPrimary,
+    fontWeight: '600',
+  },
+  checkbox: {
+    width: spacing.lg,
+    height: spacing.lg,
+    borderRadius: radius.sm,
+    borderWidth: 2,
+    borderColor: colors.borderSolid,
+    justifyContent: 'center',
+    alignItems: 'center',
+  },
+  checkboxChecked: {
+    backgroundColor: colors.brand,
+    borderColor: colors.brand,
+  },
+  checkboxIcon: {
+    fontSize: typography.base.fontSize,
+    color: colors.bgApp,
+    fontWeight: '600',
+  },
+  refRowSelected: {
+    backgroundColor: colors.brandSoft,
+    borderRadius: radius.sm,
+  },
+  selectAllBtn: {
+    paddingVertical: spacing.sm2,
+    alignItems: 'center',
+    backgroundColor: colors.bgSubtle,
+  },
+  selectAllText: {
+    fontSize: typography.base.fontSize,
     color: colors.brand,
     fontWeight: '500',
   },

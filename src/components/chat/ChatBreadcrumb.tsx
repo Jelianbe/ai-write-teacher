@@ -26,11 +26,11 @@ export function ChatBreadcrumb({ primaryRef }: ChatBreadcrumbProps) {
   if (params.entryPoint === 'manuscript') {
     return (
       <View style={styles.breadcrumbBar}>
-        <TouchableOpacity onPress={() => router.push('/bookshelf')}>
+        <TouchableOpacity accessibilityRole="button" onPress={() => router.push('/bookshelf')}>
           <Text style={styles.breadcrumbItem}>{BREADCRUMB_TEXT.bookshelf}</Text>
         </TouchableOpacity>
         <Text style={styles.breadcrumbSeparator}>{BREADCRUMB_TEXT.separator}</Text>
-        <TouchableOpacity
+        <TouchableOpacity accessibilityRole="button"
           onPress={() =>
             router.push({
               pathname: '/manuscript-detail',
@@ -52,7 +52,7 @@ export function ChatBreadcrumb({ primaryRef }: ChatBreadcrumbProps) {
 
   return (
       <View style={styles.breadcrumbBar}>
-        <TouchableOpacity onPress={() => router.push('/chat-list')}>
+        <TouchableOpacity accessibilityRole="button" onPress={() => router.push('/chat-list')}>
           <Text style={styles.breadcrumbItem}>{BREADCRUMB_TEXT.conversation}</Text>
         </TouchableOpacity>
         <Text style={styles.breadcrumbSeparator}>{BREADCRUMB_TEXT.separator}</Text>

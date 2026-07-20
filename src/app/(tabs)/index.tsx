@@ -21,14 +21,17 @@ import { MessageList } from '@/components/chat/MessageList';
 import { ChatInput } from '@/components/chat/ChatInput';
 import { QuickChips } from '@/components/chat/QuickChips';
 import { TaskPanel } from '@/components/chat/TaskPanel';
-import { ReferenceBar } from '@/components/reference/ReferenceBar';
 import { AttitudeSuggestionBanner } from '@/components/chat/AttitudeSuggestionBanner';
 import { ChatBreadcrumb } from '@/components/chat/ChatBreadcrumb';
 import { ChatWelcome } from '@/components/chat/ChatWelcome';
 import { ChatModals } from '@/components/chat/ChatModals';
+import { AdoptToChapterSheet } from '@/components/modals/AdoptToChapterSheet';
+import { EncouragementText } from '@/components/chat/EncouragementText';
+import { MilestoneCelebration } from '@/components/shared/MilestoneCelebration';
 import { colors, spacing, typography, animations } from '@/config/theme';
 import { CHAT_DELAYS } from '@/config/shared-constants';
 import { addReference } from '@/db/dao/reference-dao';
+import { parseMentions } from '@/services/mention-parser';
 import type { Message, TeachingPhase, TeachingSubphase, RefType } from '@/types/db';
 import { runProgressiveDiagnosis } from '@/services/progressive-diagnosis';
 import { useDiagnosis } from '@/hooks/useDiagnosis';
@@ -109,9 +112,16 @@ export default function ChatPage() {
   const [saveToFileContent, setSaveToFileContent] = useState('');
   const [saveToFileBookId, setSaveToFileBookId] = useState('');
   const [saveToFileBookTitle, setSaveToFileBookTitle] = useState('');
+  const [adoptSheetVisible, setAdoptSheetVisible] = useState(false);
+  const [adoptSheetContent, setAdoptSheetContent] = useState('');
+  const [adoptSheetChapterId, setAdoptSheetChapterId] = useState('');
+  const [showEncouragement, setShowEncouragement] = useState(false);
+  const [encouragementSeed, setEncouragementSeed] = useState(0);
+  const [showMilestone, setShowMilestone] = useState(false);
 
   const flatListRef = useRef<FlatList<Message>>(null);
   const diagnosisStartedRef = useRef(false);
+  const hasShownMilestoneRef = useRef(false);
   const breathAnim = useRef(new Animated.Value(1)).current;
 
   // ── Custom hooks ──
@@ -160,6 +170,19 @@ export default function ChatPage() {
   useEffect(() => {
     if (currentSessionId && currentPhase === 'P2_PRACTICE_LOOP') loadActiveProblems();
   }, [currentSessionId, currentPhase, loadActiveProblems]);
+
+  // T-111: 诊断完成后显示鼓励文案和里程碑庆祝
+  useEffect(() => {
+    if (latestDiagnosis && latestDiagnosis.syndromes.length > 0) {
+      setShowEncouragement(true);
+      setEncouragementSeed(Date.now());
+      // 首次诊断完成时显示里程碑庆祝（仅一次）
+      if (!hasShownMilestoneRef.current) {
+        hasShownMilestoneRef.current = true;
+        setShowMilestone(true);
+      }
+    }
+  }, [latestDiagnosis]);
 
   // ── Handlers ──
   const sendDiagnosisMessage = async (chapterId: string) => {
@@ -215,7 +238,30 @@ export default function ChatPage() {
     const trimmed = input.trim();
     if (!trimmed || isStreaming) return;
     setInput(''); saveDraft(''); setTrainingResult(null);
-    await sendMessage(trimmed);
+
+    // 解析 @ 引用
+    try {
+      const { mentions, cleanedText } = await parseMentions(trimmed);
+      // 添加解析出的引用
+      for (const mention of mentions) {
+        if (currentSessionId) {
+          await addReference(currentSessionId, mention.refType, mention.refId);
+        }
+      }
+      // 发送清理后的文本
+      const textToSend = cleanedText || trimmed;
+      if (textToSend.trim()) {
+        await sendMessage(textToSend);
+        loadPrimaryReference();
+      }
+      if (mentions.length > 0) {
+        loadPrimaryReference();
+      }
+    } catch {
+      // 解析失败时直接发送原文本
+      await sendMessage(trimmed);
+    }
+
     loadLatestDiagnosis();
     setTimeout(() => checkAttitudeSuggestion(), CHAT_DELAYS.ATTITUDE_CHECK_MS);
   };
@@ -243,6 +289,16 @@ export default function ChatPage() {
     } catch (e) {
       logWarn('添加引用失败', { context: { error: e instanceof Error ? e.message : String(e) } });
     }
+  };
+
+  const handleMentionSelect = (mentionPath: string, _title: string) => {
+    // 将路径插入到输入框
+    setInput(prev => {
+      const newText = prev.trim() ? `${prev.trim()} ${mentionPath} ` : `${mentionPath} `;
+      saveDraft(newText);
+      return newText;
+    });
+    setShowReferencePicker(false);
   };
 
   const handleSwitchSession = async (sessionId: string) => {
@@ -282,11 +338,6 @@ export default function ChatPage() {
         />
       )}
 
-      <ReferenceBar
-        sessionId={currentSessionId ?? ''}
-        onPressPicker={() => setShowReferencePicker(true)} onReferencesChanged={loadPrimaryReference}
-      />
-
       {changeHint && (
         <View style={styles.referenceToast}>
           <Text style={styles.referenceToastText}>{changeHint}</Text>
@@ -294,13 +345,16 @@ export default function ChatPage() {
       )}
 
       {isP2Phase && (
-        <TouchableOpacity style={styles.taskToggle} onPress={() => setShowTaskPanel(!showTaskPanel)}>
+        <TouchableOpacity accessibilityRole="button" style={styles.taskToggle} onPress={() => setShowTaskPanel(!showTaskPanel)}>
           <Text style={styles.taskToggleText}>{showTaskPanel ? '收起任务' : `任务 (${activeProblems.length})`}</Text>
         </TouchableOpacity>
       )}
 
       <View style={styles.mainContent}>
         {messages.length === 0 && <ChatWelcome />}
+        {showEncouragement && (
+          <EncouragementText seed={encouragementSeed} />
+        )}
         {isP2Phase && showTaskPanel && (
           <View style={styles.taskPanelContainer}>
             <TaskPanel problems={activeProblems} onMarkComplete={handleMarkComplete} />
@@ -345,13 +399,19 @@ export default function ChatPage() {
             setSaveToFileBookTitle(primaryRef.title || '未命名');
             setSaveToFileVisible(true);
           }}
+          onAdoptToChapter={(msg) => {
+            if (!primaryRef?.manuscript_id) { setError('请先关联一本书籍'); return; }
+            setAdoptSheetContent(msg.content);
+            setAdoptSheetChapterId(primaryRef.ref_type === 'chapter' ? primaryRef.ref_id : '');
+            setAdoptSheetVisible(true);
+          }}
         />
       </View>
 
       {error && (
         <View style={styles.errorBar}>
           <Text style={styles.errorText} numberOfLines={2}>{error}</Text>
-          <TouchableOpacity onPress={clearError}><Text style={styles.errorClose}>✕</Text></TouchableOpacity>
+          <TouchableOpacity accessibilityRole="button" onPress={clearError}><Text style={styles.errorClose}>✕</Text></TouchableOpacity>
         </View>
       )}
 
@@ -361,6 +421,7 @@ export default function ChatPage() {
         input={input} isStreaming={isStreaming}
         onInputChange={(text) => { setInput(text); saveDraft(text); }}
         onSend={handleSend} onUploadFile={() => setShowUploadModal(true)}
+        onMention={() => setShowReferencePicker(true)}
         entryPoint={params.entryPoint}
       />
 
@@ -369,7 +430,7 @@ export default function ChatPage() {
         showAbandonPractice={showAbandonPractice} onContinuePractice={cancelAbandonPractice}
         onConfirmSkip={async () => { await confirmAbandonPractice(); usePracticeStore.getState().resetPracticeState(); await setSubphase('DIAGNOSIS'); }}
         showSyndromeDetail={showSyndromeDetail} debugSyndrome={debugSyndrome} onDismissSyndromeDetail={debugDismissSyndromeDetail}
-        showReferencePicker={showReferencePicker} onCloseReferencePicker={() => setShowReferencePicker(false)} onSelectReference={handleSelectReference}
+        showReferencePicker={showReferencePicker} onCloseReferencePicker={() => setShowReferencePicker(false)} onSelectReference={handleSelectReference} onMentionSelect={handleMentionSelect}
         showUploadModal={showUploadModal} onCloseUploadModal={() => setShowUploadModal(false)} onUploadComplete={handleUploadComplete}
         showSessionDrawer={showSessionDrawer} sessions={sessions} currentSessionId={currentSessionId}
         onSelectSession={handleSwitchSession} onCreateSession={handleCreateSession} onCloseSessionDrawer={() => setShowSessionDrawer(false)}
@@ -377,6 +438,23 @@ export default function ChatPage() {
         saveToFileVisible={saveToFileVisible} saveToFileContent={saveToFileContent}
         saveToFileBookId={saveToFileBookId} saveToFileBookTitle={saveToFileBookTitle}
         onCloseSaveToFile={() => setSaveToFileVisible(false)}
+      />
+
+      <AdoptToChapterSheet
+        visible={adoptSheetVisible}
+        onClose={() => setAdoptSheetVisible(false)}
+        content={adoptSheetContent}
+        manuscriptId={primaryRef?.manuscript_id || ''}
+        manuscriptTitle={primaryRef?.title || '未命名'}
+        defaultChapterId={adoptSheetChapterId}
+        onAdopted={() => {
+          // 可选：显示成功提示
+        }}
+      />
+
+      <MilestoneCelebration
+        visible={showMilestone}
+        onClose={() => setShowMilestone(false)}
       />
     </KeyboardAvoidingView>
   );

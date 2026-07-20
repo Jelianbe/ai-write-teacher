@@ -147,7 +147,7 @@ export default function AppsPage() {
         <Text style={styles.sectionTitle}>{APPS_TEXT.sectionTitle}</Text>
         <View style={styles.toolGrid}>
           {AVAILABLE_TOOLS.map((tool) => (
-            <TouchableOpacity
+            <TouchableOpacity accessibilityRole="button"
               key={tool.id}
               style={[styles.toolGridItem, tool.locked && styles.toolGridItemLocked]}
               onPress={() => handleToolPress(tool)}
@@ -172,7 +172,7 @@ export default function AppsPage() {
       {/* 开发者工具（仅开发环境可见） */}
       {__DEV__ && (
         <>
-          <TouchableOpacity
+          <TouchableOpacity accessibilityRole="button"
             style={styles.devToggle}
             onPress={() => setShowDevPanel(!showDevPanel)}
           >

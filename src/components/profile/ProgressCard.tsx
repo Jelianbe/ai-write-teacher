@@ -27,7 +27,7 @@ export function ProgressCard({ summary, onPress }: ProgressCardProps) {
     : 0;
 
   return (
-    <TouchableOpacity style={styles.card} onPress={onPress}>
+    <TouchableOpacity accessibilityRole="button" style={styles.card} onPress={onPress}>
       <View style={styles.header}>
         <Text style={styles.title}>{PROGRESS_LABELS.title}</Text>
         <View style={[styles.phaseBadge, { backgroundColor: colors.brandSoft }]}>

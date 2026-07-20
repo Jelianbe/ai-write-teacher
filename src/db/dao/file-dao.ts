@@ -116,3 +116,19 @@ export async function listAttachedFilesByRole(bookId: string, role: FileRole): P
     [bookId, role],
   );
 }
+
+// ---------- 查·按 sort_order（用于 @W001/F002 路径解析）----------
+
+/**
+ * 按作品 ID + sort_order 查询素材文件。
+ * 用于解析 @W001/F002 格式（F002 → sort_order = 1）。
+ * @param bookId 作品 ID
+ * @param order 从 0 开始的序号
+ */
+export async function getFileByOrder(bookId: string, order: number): Promise<AttachedFile | null> {
+  const db = await getDb();
+  return db.getFirstAsync<AttachedFile>(
+    `SELECT * FROM attached_files WHERE book_id = ? AND sort_order = ? LIMIT 1`,
+    [bookId, order],
+  );
+}

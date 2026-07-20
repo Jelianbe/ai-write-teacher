@@ -1,4 +1,4 @@
-# PRD V2.1 — 数据模型规格（8 张表）
+# PRD V2.1 — 数据模型规格（12 张表）
 
 > 用途：作为 Android 端（Expo + RN + expo-sqlite）P0 建表的**唯一权威依据**。补齐 `P0开发任务清单.md` 反复引用但仓库缺失的 "PRD 8.1 节"。
 > 打地基来源：旧项目真实建表脚本 `D:\ai-teacher\yuesheng-writing-coach\src\main\db\*.sql` 与 `src/shared/storage/adapters/better-sqlite.adapter.ts`（字段按真身抄，不是凭空造）。
@@ -6,7 +6,7 @@
 
 ---
 
-## 0. 通用约定（8 张表统一遵守）
+## 0. 通用约定（12 张表统一遵守）
 
 | 约定 | 规则 |
 |------|------|
@@ -249,6 +249,7 @@ diagnosis_results.message_id ──→ messages.id (逻辑关联，非强外键)
 > 变更缘由：确认「一个对话可引用多个书/章，一个书/章可被多个对话引用」的双向 M:N 需求。
 > 原 8 表方案里 `sessions` 只有单个 `manuscript_id/chapter_id`，无法表达"一个对话多引用"，故新增第 9 张桥表。
 > 影响：`sessions` 的两个 id 列降级为"主引用冗余缓存"；`diagnosis_results` 增 target_ref 两列；四步诊断事务增加第 0 步解析 target_ref。表数量 8 → 9。
+> 后续增补：V2.1.2 加入 `app_state`（FSRS 卡片跨会话存储，第 10 张）、`error_logs`（应用错误日志，第 11 张）；V2.1.3 加入 `attached_files`（章节附属文件，第 12 张）。当前总表数 12。
 
 ## 11. session_reference（第 9 张表·M:N 桥表）
 

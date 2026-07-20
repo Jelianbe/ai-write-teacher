@@ -101,7 +101,7 @@ export function SessionDrawer({
   const renderItem = ({ item }: { item: SessionWithPhase }) => {
     const isActive = item.id === currentSessionId;
     return (
-      <TouchableOpacity
+      <TouchableOpacity accessibilityRole="button"
         style={styles.sessionCard}
         onPress={() => onSelect(item.id)}
         activeOpacity={DRAWER_TEXT.activeOpacity}
@@ -152,7 +152,7 @@ export function SessionDrawer({
         <Animated.View
           style={[styles.overlay, { opacity: fadeAnim }]}
         >
-          <TouchableOpacity
+          <TouchableOpacity accessibilityRole="button"
             style={styles.overlayTouch}
             onPress={onClose}
             activeOpacity={1}
@@ -167,7 +167,7 @@ export function SessionDrawer({
           <View style={styles.drawerHeader}>
             <View style={styles.headerLeft} />
             <Text style={styles.drawerTitle}>{DRAWER_TEXT.title}</Text>
-            <TouchableOpacity
+            <TouchableOpacity accessibilityRole="button"
               style={styles.searchButton}
               onPress={onClose}
               activeOpacity={DRAWER_TEXT.activeOpacity}

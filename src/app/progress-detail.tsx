@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react';
 import { View, Text, StyleSheet, ScrollView, TouchableOpacity, Alert, ActivityIndicator } from 'react-native';
-import { useLocalSearchParams } from 'expo-router';
+import { useLocalSearchParams, useRouter } from 'expo-router';
+import { PageHeader } from '@/components/shared/PageHeader';
 import { useFocusRefresh } from '@/hooks/useFocusRefresh';
 import {
   getProgressSummary,
@@ -22,6 +23,7 @@ import { ProblemStats } from '@/components/profile/ProblemStats';
 import { spacing, radius, colors, typography } from '@/config/theme';
 
 export default function ProgressDetailPage() {
+  const router = useRouter();
   const { sessionId } = useLocalSearchParams<{ sessionId: string }>();
 
   const [summary, setSummary] = useState<ProgressSummary | null>(null);
@@ -107,11 +109,12 @@ export default function ProgressDetailPage() {
 
   return (
     <>
+      <PageHeader
+        title="学习进度"
+        breadcrumbs={['应用', '成长', '学习进度']}
+        onBack={() => router.back()}
+      />
       <ScrollView contentContainerStyle={styles.container}>
-        <View style={styles.header}>
-          <Text style={styles.title}>学习进度</Text>
-          <Text style={styles.subtitle}>诊断历史与问题统计</Text>
-        </View>
 
         {summary && <ProgressSummaryCard summary={summary} />}
 
@@ -127,7 +130,7 @@ export default function ProgressDetailPage() {
 
         {problems.length > 0 && <ProblemStats problems={problems} />}
 
-        <TouchableOpacity style={styles.reportButton} onPress={handleGenerateReport}>
+        <TouchableOpacity accessibilityRole="button" style={styles.reportButton} onPress={handleGenerateReport}>
           <Text style={styles.reportButtonText}>生成学习报告</Text>
         </TouchableOpacity>
       </ScrollView>
@@ -154,19 +157,7 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     backgroundColor: colors.bgPageTint,
   },
-  header: {
-    marginBottom: spacing.xl,
-  },
-  title: {
-    fontSize: typography.title.fontSize,
-    fontWeight: typography.title.fontWeight,
-    color: colors.textGrayStrong,
-    marginBottom: spacing.xs,
-  },
-  subtitle: {
-    fontSize: typography.base.fontSize,
-    color: colors.textTertiary,
-  },
+
   error: {
     fontSize: typography.base.fontSize,
     color: colors.danger,

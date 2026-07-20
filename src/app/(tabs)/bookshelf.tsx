@@ -166,7 +166,7 @@ export default function BookshelfPage() {
     <ScrollView contentContainerStyle={styles.container}>
       {/* Navbar: 搜索 + 标题 + 新建 */}
       <View style={styles.navbar}>
-        <TouchableOpacity
+        <TouchableOpacity accessibilityRole="button"
           style={styles.navbarBtn}
           activeOpacity={0.7}
           onPress={() => Alert.alert(SHELF_TEXT.searchHint, SHELF_TEXT.searchHint)}
@@ -174,7 +174,7 @@ export default function BookshelfPage() {
           <Text style={styles.navbarSearchIcon}>🔍</Text>
         </TouchableOpacity>
         <Text style={styles.navbarTitle}>{SHELF_TEXT.navbarTitle}</Text>
-        <TouchableOpacity
+        <TouchableOpacity accessibilityRole="button"
           style={styles.navbarAddBtn}
           onPress={() => router.push('/create-project')}
           activeOpacity={0.7}
@@ -207,7 +207,7 @@ export default function BookshelfPage() {
           const diagnosedCount = msChapters.filter((ch) => ch.last_diagnosed_at !== null).length;
 
           return (
-            <TouchableOpacity
+            <TouchableOpacity accessibilityRole="button"
               key={m.id}
               style={styles.manuscriptCard}
               onPress={() => handleManuscriptPress(m)}
@@ -254,6 +254,8 @@ export default function BookshelfPage() {
 
             <Text style={styles.inputLabel}>{SHELF_TEXT.modalLabelTitle}</Text>
             <TextInput
+              accessibilityLabel="作品标题"
+              accessibilityHint="输入新作品的标题"
               style={styles.textInput}
               value={newTitle}
               onChangeText={setNewTitle}
@@ -264,6 +266,8 @@ export default function BookshelfPage() {
 
             <Text style={styles.inputLabel}>{SHELF_TEXT.modalLabelDesc}</Text>
             <TextInput
+              accessibilityLabel="作品简介"
+              accessibilityHint="输入新作品的简介描述"
               style={[styles.textInput, styles.textArea]}
               value={newDescription}
               onChangeText={setNewDescription}
@@ -275,6 +279,8 @@ export default function BookshelfPage() {
 
             <Text style={styles.inputLabel}>{SHELF_TEXT.modalLabelGenre}</Text>
             <TextInput
+              accessibilityLabel="作品体裁"
+              accessibilityHint="输入作品的体裁类型"
               style={styles.textInput}
               value={newGenre}
               onChangeText={setNewGenre}
@@ -283,13 +289,13 @@ export default function BookshelfPage() {
             />
 
             <View style={styles.modalButtons}>
-              <TouchableOpacity
+              <TouchableOpacity accessibilityRole="button"
                 style={[styles.modalBtn, styles.modalBtnCancel]}
                 onPress={() => setShowCreateModal(false)}
               >
                 <Text style={styles.modalBtnCancelText}>{SHELF_TEXT.modalCancel}</Text>
               </TouchableOpacity>
-              <TouchableOpacity
+              <TouchableOpacity accessibilityRole="button"
                 style={[styles.modalBtn, styles.modalBtnConfirm]}
                 onPress={handleCreateManuscript}
               >

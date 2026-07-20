@@ -14,7 +14,7 @@ import { useBookStore } from '@/store/book-store';
 import { colors, spacing, radius, typography } from '@/config/theme';
 import type { FileRole } from '@/types/db';
 
-interface FileUploadSheetProps {
+interface MaterialUploadSheetProps {
   visible: boolean;
   onClose: () => void;
   bookId: string;
@@ -28,27 +28,27 @@ const FILE_ROLES: { key: FileRole; label: string }[] = [
 ];
 
 const UPLOAD_TEXT = {
-  title: (name: string) => `添加文件到《${name}》`,
+  title: (name: string) => `添加素材到《${name}》`,
   options: {
-    pickFile: { title: '选择文件', desc: '从手机选择 .txt .md 文件', icon: '📁' },
-    pasteText: { title: '粘贴文本', desc: '直接粘贴或输入文本内容', icon: '✏️' },
+    pickFile: { title: '选择文件', desc: '从手机选择 .txt .md 素材文件', icon: '📎' },
+    pasteText: { title: '粘贴文本', desc: '直接粘贴或输入素材内容', icon: '✏️' },
   },
-  roleLabel: '文件角色：',
-  fileNameLabel: '文件名：',
+  roleLabel: '素材类型：',
+  fileNameLabel: '素材名称：',
   cancel: '取消',
   save: '保存',
   pasteTitle: '粘贴文本',
-  pastePlaceholder: '在此输入或粘贴文本内容...',
+  pastePlaceholder: '在此输入或粘贴素材内容...',
   readingFile: (name: string) => `正在读取: ${name}`,
   saving: '正在保存...',
   fileReadError: '文件读取失败',
   saveFailed: '保存失败',
-  emptyContent: '文件内容为空，无法保存',
+  emptyContent: '素材内容为空，无法保存',
   arrow: '›',
   activeOpacity: 0.7,
 } as const;
 
-export function FileUploadSheet({ visible, onClose, bookId, bookTitle }: FileUploadSheetProps) {
+export function MaterialUploadSheet({ visible, onClose, bookId, bookTitle }: MaterialUploadSheetProps) {
   const [uploading, setUploading] = useState(false);
   const [progressText, setProgressText] = useState('');
   const [error, setError] = useState<string | null>(null);
@@ -163,12 +163,12 @@ export function FileUploadSheet({ visible, onClose, bookId, bookTitle }: FileUpl
         animationType="slide"
         onRequestClose={onClose}
       >
-        <TouchableOpacity
+        <TouchableOpacity accessibilityRole="button"
           style={styles.overlay}
           activeOpacity={1}
           onPress={onClose}
         >
-          <TouchableOpacity
+          <TouchableOpacity accessibilityRole="button"
             style={styles.bottomSheet}
             activeOpacity={1}
             onPress={(e) => e.stopPropagation()}
@@ -184,7 +184,7 @@ export function FileUploadSheet({ visible, onClose, bookId, bookTitle }: FileUpl
               <>
                 <View style={styles.optionsContainer}>
                   {/* 选择文件 */}
-                  <TouchableOpacity
+                  <TouchableOpacity accessibilityRole="button"
                     style={styles.optionButton}
                     onPress={handlePickFile}
                     activeOpacity={UPLOAD_TEXT.activeOpacity}
@@ -198,7 +198,7 @@ export function FileUploadSheet({ visible, onClose, bookId, bookTitle }: FileUpl
                   </TouchableOpacity>
 
                   {/* 粘贴文本 */}
-                  <TouchableOpacity
+                  <TouchableOpacity accessibilityRole="button"
                     style={styles.optionButton}
                     onPress={handlePasteText}
                     activeOpacity={UPLOAD_TEXT.activeOpacity}
@@ -218,7 +218,7 @@ export function FileUploadSheet({ visible, onClose, bookId, bookTitle }: FileUpl
                     <Text style={styles.fieldLabel}>{UPLOAD_TEXT.roleLabel}</Text>
                     <View style={styles.roleRow}>
                       {FILE_ROLES.map((role) => (
-                        <TouchableOpacity
+                        <TouchableOpacity accessibilityRole="button"
                           key={role.key}
                           style={[
                             styles.roleChip,
@@ -241,6 +241,8 @@ export function FileUploadSheet({ visible, onClose, bookId, bookTitle }: FileUpl
 
                     <Text style={styles.fieldLabel}>{UPLOAD_TEXT.fileNameLabel}</Text>
                     <TextInput
+                      accessibilityLabel="文件名"
+                      accessibilityHint="输入素材文件的名称"
                       style={styles.fileNameInput}
                       value={fileName}
                       onChangeText={setFileName}
@@ -259,11 +261,11 @@ export function FileUploadSheet({ visible, onClose, bookId, bookTitle }: FileUpl
             )}
 
             <View style={styles.actionRow}>
-              <TouchableOpacity style={styles.cancelBtn} onPress={() => { resetState(); onClose(); }}>
+              <TouchableOpacity accessibilityRole="button" style={styles.cancelBtn} onPress={() => { resetState(); onClose(); }}>
                 <Text style={styles.cancelText}>{UPLOAD_TEXT.cancel}</Text>
               </TouchableOpacity>
               {pendingContent && !uploading && (
-                <TouchableOpacity style={styles.saveBtn} onPress={handleSave}>
+                <TouchableOpacity accessibilityRole="button" style={styles.saveBtn} onPress={handleSave}>
                   <Text style={styles.saveText}>{UPLOAD_TEXT.save}</Text>
                 </TouchableOpacity>
               )}
@@ -279,18 +281,20 @@ export function FileUploadSheet({ visible, onClose, bookId, bookTitle }: FileUpl
         animationType="fade"
         onRequestClose={() => setShowPasteModal(false)}
       >
-        <TouchableOpacity
+        <TouchableOpacity accessibilityRole="button"
           style={styles.overlay}
           activeOpacity={1}
           onPress={() => setShowPasteModal(false)}
         >
-          <TouchableOpacity
+          <TouchableOpacity accessibilityRole="button"
             style={styles.pasteModal}
             activeOpacity={1}
             onPress={(e) => e.stopPropagation()}
           >
             <Text style={styles.pasteTitle}>{UPLOAD_TEXT.pasteTitle}</Text>
             <TextInput
+              accessibilityLabel="粘贴内容"
+              accessibilityHint="粘贴或输入要保存为素材的文字内容"
               style={styles.pasteInput}
               value={pasteContent}
               onChangeText={setPasteContent}
@@ -300,13 +304,13 @@ export function FileUploadSheet({ visible, onClose, bookId, bookTitle }: FileUpl
               textAlignVertical="top"
             />
             <View style={styles.pasteActions}>
-              <TouchableOpacity
+              <TouchableOpacity accessibilityRole="button"
                 style={styles.cancelBtn}
                 onPress={() => { setPasteContent(''); setShowPasteModal(false); }}
               >
                 <Text style={styles.cancelText}>{UPLOAD_TEXT.cancel}</Text>
               </TouchableOpacity>
-              <TouchableOpacity style={styles.saveBtn} onPress={handlePasteConfirm}>
+              <TouchableOpacity accessibilityRole="button" style={styles.saveBtn} onPress={handlePasteConfirm}>
                 <Text style={styles.saveText}>确认</Text>
               </TouchableOpacity>
             </View>

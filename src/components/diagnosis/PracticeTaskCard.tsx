@@ -70,6 +70,8 @@ export function PracticeTaskCard({
       <View style={styles.inputSection}>
         <Text style={styles.inputLabel}>你的作答</Text>
         <TextInput
+          accessibilityLabel="练习答案输入框"
+          accessibilityHint="在此输入你的练习作答"
           style={styles.textArea}
           value={answer}
           onChangeText={setAnswer}
@@ -93,7 +95,7 @@ export function PracticeTaskCard({
       )}
 
       <View style={styles.actions}>
-        <TouchableOpacity
+        <TouchableOpacity accessibilityRole="button"
           style={styles.skipButton}
           onPress={onSkip}
           disabled={submitting}
@@ -101,7 +103,7 @@ export function PracticeTaskCard({
         >
           <Text style={styles.skipButtonText}>跳过</Text>
         </TouchableOpacity>
-        <TouchableOpacity
+        <TouchableOpacity accessibilityRole="button"
           style={[
             styles.submitButton,
             (!answer.trim() || submitting) && styles.submitButtonDisabled,

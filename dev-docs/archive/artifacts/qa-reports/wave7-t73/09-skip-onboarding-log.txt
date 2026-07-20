@@ -1,0 +1,43 @@
+﻿--------- beginning of system
+07-19 18:53:15.505 D/ConnectivityService( 2017): releasing NetworkRequest [ TRACK_DEFAULT id=553, [ Capabilities: INTERNET&NOT_RESTRICTED&TRUSTED Unwanted:  Uid: 10039] ] (release request)
+--------- beginning of main
+07-19 18:53:15.506 W/Firestore( 2801): (25.1.2) [w0]: (980d510) Stream closed with status: l1{code=UNAVAILABLE, description=Channel shutdownNow invoked, cause=null}.
+07-19 18:53:15.507 D/ConnectivityService( 2017): requestNetwork for uid/pid:10039/2801 NetworkRequest [ TRACK_DEFAULT id=554, [ Capabilities: INTERNET&NOT_RESTRICTED&TRUSTED Unwanted:  Uid: 10039] ]
+07-19 18:53:15.508 D/WIFI    ( 2017): got request NetworkRequest [ TRACK_DEFAULT id=554, [ Capabilities: INTERNET&NOT_RESTRICTED&TRUSTED Unwanted:  Uid: 10039] ] with score 70
+07-19 18:53:15.508 D/WIFI_UT ( 2017): got request NetworkRequest [ TRACK_DEFAULT id=554, [ Capabilities: INTERNET&NOT_RESTRICTED&TRUSTED Unwanted:  Uid: 10039] ] with score 70
+07-19 18:53:15.508 D/Ethernet( 2017): got request NetworkRequest [ TRACK_DEFAULT id=554, [ Capabilities: INTERNET&NOT_RESTRICTED&TRUSTED Unwanted:  Uid: 10039] ] with score 70
+07-19 18:53:15.508 D/PhoneSwitcherNetworkRequstListener( 2293): got request NetworkRequest [ TRACK_DEFAULT id=554, [ Capabilities: INTERNET&NOT_RESTRICTED&TRUSTED Unwanted:  Uid: 10039] ] with score 70
+07-19 18:53:20.413 D/AndroidRuntime(10624): >>>>>> START com.android.internal.os.RuntimeInit uid 2000 <<<<<<
+07-19 18:53:20.455 W/app_process(10624): Unexpected CPU variant for X86 using defaults: x86_64
+07-19 18:53:20.456 I/app_process(10624): The ClassLoaderContext is a special shared library.
+07-19 18:53:20.457 W/app_process(10624): Could not create mount namespace.
+07-19 18:53:20.457 W/nativebridge(10624): Failed to bind-mount /system/lib64/x86_64/cpuinfo as /proc/cpuinfo: Operation not permitted
+07-19 18:53:20.457 W/nativebridge(10624): Failed to bind-mount /system/lib64/x86_64/cpuinfo as /proc/cpuinfo: Operation not permitted
+07-19 18:53:20.476 D/AndroidRuntime(10624): Calling main entry com.android.commands.input.Input
+07-19 18:53:20.479 I/Input   (10624): injectMotionEvent: MotionEvent { action=ACTION_DOWN, actionButton=0, id[0]=0, x[0]=1014.0, y[0]=370.0, toolType[0]=TOOL_TYPE_UNKNOWN, buttonState=0, metaState=0, flags=0x0, edgeFlags=0x0, pointerCount=1, historySize=0, eventTime=22038775, downTime=22038775, deviceId=2, source=0x1002 }
+07-19 18:53:20.487 I/Input   (10624): injectMotionEvent: MotionEvent { action=ACTION_UP, actionButton=0, id[0]=0, x[0]=1014.0, y[0]=370.0, toolType[0]=TOOL_TYPE_UNKNOWN, buttonState=0, metaState=0, flags=0x0, edgeFlags=0x0, pointerCount=1, historySize=0, eventTime=22038775, downTime=22038775, deviceId=2, source=0x1002 }
+07-19 18:53:20.489 D/AndroidRuntime(10624): Shutting down VM
+07-19 18:53:20.503 D/EGL_emulation(10491): eglMakeCurrent: 0x7fd2c9e71200: ver 3 2 (tinfo 0x7fd2d36649e0)
+07-19 18:53:20.511 I/audio_hw_primary( 1837): choose pcmC0D0p for 0
+07-19 18:53:20.555 I/ReactNativeJS(10491): [perf] render:root: 27.7ms
+07-19 18:53:20.580 D/EGL_emulation(10491): eglMakeCurrent: 0x7fd2c9e71200: ver 3 2 (tinfo 0x7fd2d36649e0)
+07-19 18:53:20.584 D/WindowManager( 2017): bstSendTopDisplayedOnFocusChange packageName : com.yuesheng.writingcoach  activityName : com.yuesheng.writingcoach.MainActivity  mouseAction  :   lastSentMouseAction : 
+07-19 18:53:20.591 D/EGL_emulation(10491): eglMakeCurrent: 0x7fd2c9e71200: ver 3 2 (tinfo 0x7fd2d36649e0)
+07-19 18:53:20.594 D/InputMethodManagerService( 2017): packageName=com.yuesheng.writingcoach, activityName=.MainActivity
+07-19 18:53:20.595 D/InputMethodManagerService( 2017): curAttribute inputType=0, isPassword=false, ime_enabled=false
+07-19 18:53:20.595 D/InputMethodManagerService( 2017): ime_enabled = false is same as last value, no change
+07-19 18:53:20.595 I/HCALL   ( 2017): hcallCommonCommandRpc(7, , )
+07-19 18:53:20.595 I/VMSG    ( 2017): getHostBoundBuffer:94 called for hcal
+07-19 18:53:20.595 I/VMSG    ( 2017): processRequest:104 called for hcal
+07-19 18:53:20.622 I/ReactNativeJS(10491): [perf] render:root: 0.4ms
+07-19 18:53:20.786 W/SurfaceFlinger( 1852): Attempting to set client state on removed layer: com.yuesheng.writingcoach/com.yuesheng.writingcoach.MainActivity#1
+07-19 18:53:20.786 W/SurfaceFlinger( 1852): Attempting to destroy on removed layer: com.yuesheng.writingcoach/com.yuesheng.writingcoach.MainActivity#1
+07-19 18:53:20.977 W/AudioFlinger( 1849): write blocked for 434 msecs, 18 delayed writes, thread 0xe9683300
+07-19 18:53:20.977 D/AudioFlinger( 1849): mixer(0xe9683300) throttle end: throttle time(30)
+07-19 18:53:30.550 D/ConnectivityService( 2017): releasing NetworkRequest [ TRACK_DEFAULT id=554, [ Capabilities: INTERNET&NOT_RESTRICTED&TRUSTED Unwanted:  Uid: 10039] ] (release request)
+07-19 18:53:30.550 W/Firestore( 2801): (25.1.2) [w0]: (980d510) Stream closed with status: l1{code=UNAVAILABLE, description=Channel shutdownNow invoked, cause=null}.
+07-19 18:53:30.551 D/ConnectivityService( 2017): requestNetwork for uid/pid:10039/2801 NetworkRequest [ TRACK_DEFAULT id=555, [ Capabilities: INTERNET&NOT_RESTRICTED&TRUSTED Unwanted:  Uid: 10039] ]
+07-19 18:53:30.551 D/WIFI    ( 2017): got request NetworkRequest [ TRACK_DEFAULT id=555, [ Capabilities: INTERNET&NOT_RESTRICTED&TRUSTED Unwanted:  Uid: 10039] ] with score 70
+07-19 18:53:30.551 D/WIFI_UT ( 2017): got request NetworkRequest [ TRACK_DEFAULT id=555, [ Capabilities: INTERNET&NOT_RESTRICTED&TRUSTED Unwanted:  Uid: 10039] ] with score 70
+07-19 18:53:30.552 D/Ethernet( 2017): got request NetworkRequest [ TRACK_DEFAULT id=555, [ Capabilities: INTERNET&NOT_RESTRICTED&TRUSTED Unwanted:  Uid: 10039] ] with score 70
+07-19 18:53:30.552 D/PhoneSwitcherNetworkRequstListener( 2293): got request NetworkRequest [ TRACK_DEFAULT id=555, [ Capabilities: INTERNET&NOT_RESTRICTED&TRUSTED Unwanted:  Uid: 10039] ] with score 70

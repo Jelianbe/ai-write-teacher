@@ -197,7 +197,7 @@ export default function DevToolPanel() {
   return (
     <>
       {/* 弹窗测试实验室 */}
-      <TouchableOpacity 
+      <TouchableOpacity accessibilityRole="button" 
         style={styles.devSectionToggle} 
         onPress={() => setShowModalLab(!showModalLab)}
       >
@@ -211,42 +211,42 @@ export default function DevToolPanel() {
           <Text style={styles.labHint}>点击按钮直接触发对应弹窗，验证 UI 与交互</Text>
 
           <View style={styles.modalGrid}>
-            <TouchableOpacity style={styles.modalBtn} onPress={triggerPhaseUpgrade}>
+            <TouchableOpacity accessibilityRole="button" style={styles.modalBtn} onPress={triggerPhaseUpgrade}>
               <Text style={styles.modalBtnIcon}>🚀</Text>
               <Text style={styles.modalBtnText}>阶段升级</Text>
             </TouchableOpacity>
 
-            <TouchableOpacity style={styles.modalBtn} onPress={triggerPartialAgreement}>
+            <TouchableOpacity accessibilityRole="button" style={styles.modalBtn} onPress={triggerPartialAgreement}>
               <Text style={styles.modalBtnIcon}>💬</Text>
               <Text style={styles.modalBtnText}>部分认同</Text>
             </TouchableOpacity>
 
-            <TouchableOpacity style={styles.modalBtn} onPress={triggerPhaseSummary}>
+            <TouchableOpacity accessibilityRole="button" style={styles.modalBtn} onPress={triggerPhaseSummary}>
               <Text style={styles.modalBtnIcon}>📊</Text>
               <Text style={styles.modalBtnText}>阶段总结</Text>
             </TouchableOpacity>
 
-            <TouchableOpacity style={styles.modalBtn} onPress={triggerSyndromeDetail}>
+            <TouchableOpacity accessibilityRole="button" style={styles.modalBtn} onPress={triggerSyndromeDetail}>
               <Text style={styles.modalBtnIcon}>🔍</Text>
               <Text style={styles.modalBtnText}>症候详情</Text>
             </TouchableOpacity>
 
-            <TouchableOpacity style={styles.modalBtn} onPress={triggerDiagnosisFailed}>
+            <TouchableOpacity accessibilityRole="button" style={styles.modalBtn} onPress={triggerDiagnosisFailed}>
               <Text style={styles.modalBtnIcon}>⚠️</Text>
               <Text style={styles.modalBtnText}>诊断失败</Text>
             </TouchableOpacity>
 
-            <TouchableOpacity style={styles.modalBtn} onPress={triggerStudentProfile}>
+            <TouchableOpacity accessibilityRole="button" style={styles.modalBtn} onPress={triggerStudentProfile}>
               <Text style={styles.modalBtnIcon}>👤</Text>
               <Text style={styles.modalBtnText}>学员画像</Text>
             </TouchableOpacity>
 
-            <TouchableOpacity style={styles.modalBtn} onPress={triggerPracticeTask}>
+            <TouchableOpacity accessibilityRole="button" style={styles.modalBtn} onPress={triggerPracticeTask}>
               <Text style={styles.modalBtnIcon}>✍️</Text>
               <Text style={styles.modalBtnText}>练习任务</Text>
             </TouchableOpacity>
 
-            <TouchableOpacity style={styles.modalBtn} onPress={triggerAbandonPractice}>
+            <TouchableOpacity accessibilityRole="button" style={styles.modalBtn} onPress={triggerAbandonPractice}>
               <Text style={styles.modalBtnIcon}>🚪</Text>
               <Text style={styles.modalBtnText}>放弃练习</Text>
             </TouchableOpacity>
@@ -259,7 +259,7 @@ export default function DevToolPanel() {
       )}
 
       {/* 测试数据注入 */}
-      <TouchableOpacity 
+      <TouchableOpacity accessibilityRole="button" 
         style={styles.devSectionToggle} 
         onPress={() => setShowDataLab(!showDataLab)}
       >
@@ -272,7 +272,7 @@ export default function DevToolPanel() {
         <View style={styles.devSection}>
           <Text style={styles.labHint}>快速注入测试数据，用于功能链路验证</Text>
 
-          <TouchableOpacity style={styles.injectBtn} onPress={injectTestNovel}>
+          <TouchableOpacity accessibilityRole="button" style={styles.injectBtn} onPress={injectTestNovel}>
             <Text style={styles.injectBtnIcon}>📖</Text>
             <View style={styles.injectBtnContent}>
               <Text style={styles.injectBtnTitle}>注入虚构小说</Text>

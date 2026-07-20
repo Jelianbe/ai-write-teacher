@@ -11,6 +11,7 @@ import {
 import { useRouter } from 'expo-router';
 import { createManuscript } from '@/db/dao/basic-dao';
 import { useBookStore } from '@/store/book-store';
+import { PageHeader } from '@/components/shared/PageHeader';
 import { colors, spacing, radius, typography } from '@/config/theme';
 
 const GENRES = ['长篇小说', '中篇小说', '短篇'] as const;
@@ -64,14 +65,11 @@ export default function CreateProjectPage() {
       contentContainerStyle={styles.scrollContent}
       keyboardShouldPersistTaps="handled"
     >
-      {/* Navbar */}
-      <View style={styles.navbar}>
-        <TouchableOpacity onPress={handleCancel} style={styles.navBackBtn}>
-          <Text style={styles.navBackText}>← 返回</Text>
-        </TouchableOpacity>
-        <Text style={styles.navTitle}>新建作品</Text>
-        <View style={styles.navSpacer} />
-      </View>
+      <PageHeader
+        title="新建作品"
+        onBack={handleCancel}
+        breadcrumbs={['书架', '新建作品']}
+      />
 
       {/* Section 1: 作品信息 */}
       <View style={styles.section}>
@@ -79,6 +77,8 @@ export default function CreateProjectPage() {
 
         <Text style={styles.inputLabel}>作品名称</Text>
         <TextInput
+          accessibilityLabel="作品名称"
+          accessibilityHint="输入作品的名称"
           style={styles.textInput}
           value={title}
           onChangeText={setTitle}
@@ -90,7 +90,7 @@ export default function CreateProjectPage() {
         <Text style={styles.inputLabel}>体裁</Text>
         <View style={styles.chipGroup}>
           {GENRES.map((g) => (
-            <TouchableOpacity
+            <TouchableOpacity accessibilityRole="button"
               key={g}
               style={[styles.chip, genre === g && styles.chipActive]}
               onPress={() => setGenre(g)}
@@ -105,6 +105,8 @@ export default function CreateProjectPage() {
 
         <Text style={styles.inputLabel}>简介</Text>
         <TextInput
+          accessibilityLabel="作品简介"
+          accessibilityHint="输入作品的简介描述"
           style={[styles.textInput, styles.textArea]}
           value={description}
           onChangeText={setDescription}
@@ -123,7 +125,7 @@ export default function CreateProjectPage() {
         <Text style={styles.inputLabel}>默认语言</Text>
         <View style={styles.chipGroup}>
           {LANGUAGES.map((l) => (
-            <TouchableOpacity
+            <TouchableOpacity accessibilityRole="button"
               key={l}
               style={[styles.chip, language === l && styles.chipActive]}
               onPress={() => setLanguage(l)}
@@ -137,26 +139,12 @@ export default function CreateProjectPage() {
         </View>
       </View>
 
-      {/* Section 3: 导入已有内容 */}
-      <View style={styles.section}>
-        <Text style={styles.sectionTitle}>导入已有内容</Text>
-        <TouchableOpacity
-          style={styles.importZone}
-          onPress={() => router.push('/import-confirm')}
-          activeOpacity={0.7}
-        >
-          <Text style={styles.importIcon}>📂</Text>
-          <Text style={styles.importTitle}>点击上传或拖拽文件</Text>
-          <Text style={styles.importHint}>支持 .txt .docx .md 格式</Text>
-        </TouchableOpacity>
-      </View>
-
       {/* Bottom buttons */}
       <View style={styles.bottomButtons}>
-        <TouchableOpacity style={styles.cancelBtn} onPress={handleCancel}>
+        <TouchableOpacity accessibilityRole="button" style={styles.cancelBtn} onPress={handleCancel}>
           <Text style={styles.cancelBtnText}>取 消</Text>
         </TouchableOpacity>
-        <TouchableOpacity style={styles.createBtn} onPress={handleCreate}>
+        <TouchableOpacity accessibilityRole="button" style={styles.createBtn} onPress={handleCreate}>
           <Text style={styles.createBtnText}>创建作品</Text>
         </TouchableOpacity>
       </View>
@@ -172,30 +160,6 @@ const styles = StyleSheet.create({
   scrollContent: {
     padding: spacing.lg,
     paddingBottom: spacing.xxl * 2,
-  },
-  navbar: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    justifyContent: 'space-between',
-    marginBottom: spacing.lg2,
-    paddingVertical: spacing.md,
-  },
-  navBackBtn: {
-    paddingVertical: spacing.sm,
-    paddingHorizontal: spacing.sm,
-  },
-  navBackText: {
-    fontSize: typography.base.fontSize,
-    color: colors.brand,
-    fontWeight: '500',
-  },
-  navTitle: {
-    fontSize: typography.headingSm.fontSize,
-    fontWeight: typography.headingSm.fontWeight,
-    color: colors.textPrimary,
-  },
-  navSpacer: {
-    width: spacing.xxl,
   },
   section: {
     marginBottom: spacing.xl,
@@ -249,28 +213,6 @@ const styles = StyleSheet.create({
   },
   chipTextActive: {
     color: colors.brand,
-  },
-  importZone: {
-    borderWidth: 2,
-    borderColor: colors.divider,
-    borderStyle: 'dashed',
-    borderRadius: radius.xl,
-    paddingVertical: spacing.xxl,
-    alignItems: 'center',
-    justifyContent: 'center',
-    gap: spacing.md,
-  },
-  importIcon: {
-    fontSize: 32,
-  },
-  importTitle: {
-    fontSize: typography.base.fontSize,
-    color: colors.textSecondary,
-    fontWeight: '500',
-  },
-  importHint: {
-    fontSize: typography.md.fontSize,
-    color: colors.textTertiary,
   },
   bottomButtons: {
     flexDirection: 'row',

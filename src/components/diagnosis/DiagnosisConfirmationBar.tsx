@@ -98,7 +98,7 @@ export function DiagnosisConfirmationBar({
     <View style={styles.container}>
       <Text style={styles.promptText}>{CONFIRM_TEXT.prompt}</Text>
       <View style={styles.buttonRow}>
-        <TouchableOpacity
+        <TouchableOpacity accessibilityRole="button"
           style={[styles.button, styles.confirmButton, disabled && styles.buttonDisabled]}
           onPress={() => onConfirm('confirmed')}
           disabled={disabled}
@@ -110,7 +110,7 @@ export function DiagnosisConfirmationBar({
             <Text style={styles.buttonText}>{CONFIRM_TEXT.buttons.confirm}</Text>
           )}
         </TouchableOpacity>
-        <TouchableOpacity
+        <TouchableOpacity accessibilityRole="button"
           style={[styles.button, styles.partialButton, disabled && styles.buttonDisabled]}
           onPress={() => onConfirm('partial')}
           disabled={disabled}
@@ -118,7 +118,7 @@ export function DiagnosisConfirmationBar({
         >
           <Text style={[styles.buttonText, styles.partialButtonText]}>{CONFIRM_TEXT.buttons.partial}</Text>
         </TouchableOpacity>
-        <TouchableOpacity
+        <TouchableOpacity accessibilityRole="button"
           style={[styles.button, styles.disputeButton, disabled && styles.buttonDisabled]}
           onPress={onDispute}
           disabled={disabled}

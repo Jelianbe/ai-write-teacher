@@ -66,6 +66,8 @@ export function PartialAgreementCard({
       </Text>
 
       <TextInput
+        accessibilityLabel="反馈输入框"
+        accessibilityHint="输入你对诊断结果的反馈意见"
         style={styles.input}
         value={feedback}
         onChangeText={setFeedback}
@@ -84,7 +86,7 @@ export function PartialAgreementCard({
           contentContainerStyle={styles.quickOptionsList}
         >
           {quickOptions.map((option) => (
-            <TouchableOpacity
+            <TouchableOpacity accessibilityRole="button"
               key={option.value}
               style={styles.quickOptionButton}
               onPress={() => handleQuickOption(option.value)}
@@ -97,7 +99,7 @@ export function PartialAgreementCard({
       </View>
 
       <View style={styles.buttonRow}>
-        <TouchableOpacity
+        <TouchableOpacity accessibilityRole="button"
           style={styles.skipButton}
           onPress={onSkip}
           activeOpacity={0.8}
@@ -105,7 +107,7 @@ export function PartialAgreementCard({
           <Text style={styles.skipButtonText}>跳过此症候</Text>
         </TouchableOpacity>
 
-        <TouchableOpacity
+        <TouchableOpacity accessibilityRole="button"
           style={[
             styles.submitButton,
             !feedback.trim() && styles.submitButtonDisabled,

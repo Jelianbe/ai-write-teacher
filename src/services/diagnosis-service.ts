@@ -23,7 +23,8 @@ import {
   disputeDiagnosis as daoDisputeDiagnosis,
   resolveSyndromesBatch,
 } from '../db/dao/diagnosis-dao';
-import { appendTeachingHistory } from '../db/dao/student-model-dao';
+import { appendTeachingHistory, getTeachingHistory } from '../db/dao/student-model-dao';
+import type { ConfirmationRecord } from '../db/dao/student-model-dao';
 import { getDb } from '../db/index';
 import { buildStudentContext } from './student-profile';
 import { processNewDiagnosis } from './syndrome-scheduler';
@@ -125,35 +126,21 @@ export async function shouldUnlockSyndrome(
   sessionId: string,
   syndromeId: string,
 ): Promise<UnlockTrigger> {
-  const db = await getDb();
-
-  // 查询训练评估结果：最近的 failed 连续次数
-  const trainingRows = await db.getAllAsync<{
-    result: string;
-  }>(
-    `SELECT result FROM teaching_history
-       WHERE session_id = ? AND syndrome_id = ?
-       ORDER BY created_at DESC
-       LIMIT ?`,
-    [sessionId, syndromeId, CONSECUTIVE_FAIL_THRESHOLD],
+  // teaching_history 是 student_model 表的 JSON 列（非独立表）
+  // 改为应用层读取 + 过滤，原 SQL 把 JSON 列当表查必抛错
+  const allHistory = await getTeachingHistory(sessionId);
+  const syndromeHistory = allHistory.filter(
+    (r): r is ConfirmationRecord =>
+      r.type === 'confirmation' && r.syndromes.includes(syndromeId),
   );
 
-  let consecutiveFailedTrainings = 0;
-  for (const row of trainingRows) {
-    if (row.result === 'failed') {
-      consecutiveFailedTrainings++;
-    } else {
-      break;
-    }
-  }
+  // 训练评估（TrainingRecord）目前未写入 teaching_history
+  // （training-evaluator 模块尚未接入生产路径）
+  // 因此 consecutiveFailedTrainings 恒为 0；待 training 模块上线后补完
+  const consecutiveFailedTrainings = 0;
 
-  // 查询质疑次数
-  const disputeRow = await db.getFirstAsync<{ cnt: number }>(
-    `SELECT COUNT(*) as cnt FROM teaching_history
-       WHERE session_id = ? AND syndrome_id = ? AND action = 'dispute'`,
-    [sessionId, syndromeId],
-  );
-  const disputeCount = disputeRow?.cnt ?? 0;
+  // 质疑次数：action='disputed'（注意原 SQL 用 'dispute' 是 typo，实际枚举是 'disputed'）
+  const disputeCount = syndromeHistory.filter((r) => r.action === 'disputed').length;
 
   const shouldUnlock =
     consecutiveFailedTrainings >= CONSECUTIVE_FAIL_THRESHOLD ||
@@ -200,13 +187,11 @@ export async function computeDriftMetrics(sessionId: string): Promise<DriftMetri
   );
   const lockedCount = lockedRow?.cnt ?? 0;
 
-  // 被质疑的总次数
-  const disputeRow = await db.getFirstAsync<{ cnt: number }>(
-    `SELECT COUNT(*) as cnt FROM teaching_history
-       WHERE session_id = ? AND action = 'dispute'`,
-    [sessionId],
-  );
-  const disputeCount = disputeRow?.cnt ?? 0;
+  // 被质疑的总次数（teaching_history 是 student_model JSON 列，应用层过滤）
+  const allHistory = await getTeachingHistory(sessionId);
+  const disputeCount = allHistory.filter(
+    (r) => r.type === 'confirmation' && r.action === 'disputed',
+  ).length;
 
   // 总症候诊断条目数（用于计算比率）
   let totalSyndromeEntries = 0;

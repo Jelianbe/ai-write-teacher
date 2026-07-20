@@ -95,6 +95,9 @@ export async function commitDiagnosis(result: DiagnosisResult): Promise<string> 
     );
 
     // ---------- 2. UPSERT active_problem（全部症候，含 NO_OP）----------
+    // 注意：不强制 status='active' / resolved_at=NULL。
+    // 若症候已 resolved，LLM 重诊不应自动复活——需要专门的 reactivate 流程。
+    // 否则症候永远无法真正"已解决"。
     for (const s of result.syndromes) {
       await db.runAsync(
         `INSERT INTO active_problem
@@ -102,9 +105,7 @@ export async function commitDiagnosis(result: DiagnosisResult): Promise<string> 
          VALUES (?, ?, ?, ?, ?, 'active', ?, NULL)
          ON CONFLICT(session_id, syndrome_id) DO UPDATE SET
            syndrome_name = excluded.syndrome_name,
-           severity      = excluded.severity,
-           status        = 'active',
-           resolved_at   = NULL`,
+           severity      = excluded.severity`,
         [uuid(), result.session_id, s.syndrome_id, s.name, s.severity, now],
       );
     }
@@ -208,6 +209,11 @@ function safeParseSyndromes(raw: string): Syndrome[] {
  * ★ Wave 6 单一 owner 重构：所有对 active_problem.resolved_at 的写入都必须经过本方法，
  *   防止 diagnosis-lock / diagnosis-service / 业务层各写各的造成 dual truth source。
  *
+ * ★ T-004 修复：
+ *   - 去掉 `updated_at = ?`：active_problem 表无此字段（schema.ts 中无定义），原 SQL 必抛错
+ *   - 加 sessions.diagnosis_summary 重算：原代码只更新 active_problem，不重算 summary，
+ *     导致前端展示的"已解决数 / 总数"长期不一致
+ *
  * @returns 实际更新的行数
  */
 export async function resolveSyndromesBatch(
@@ -220,10 +226,46 @@ export async function resolveSyndromesBatch(
   const placeholders = syndromeIds.map(() => '?').join(',');
   const result = await db.runAsync(
     `UPDATE active_problem
-       SET status = 'resolved', resolved_at = ?, updated_at = ?
+       SET status = 'resolved', resolved_at = ?
      WHERE session_id = ? AND syndrome_id IN (${placeholders})`,
-    [resolvedAt, resolvedAt, sessionId, ...syndromeIds],
+    [resolvedAt, sessionId, ...syndromeIds],
   );
+
+  // 重算 sessions.diagnosis_summary 的 resolved_problems / total_problems
+  const counts = await db.getFirstAsync<{ total: number; resolved: number }>(
+    `SELECT
+       COUNT(*)                                             AS total,
+       SUM(CASE WHEN status = 'resolved' THEN 1 ELSE 0 END) AS resolved
+     FROM active_problem WHERE session_id = ?`,
+    [sessionId],
+  );
+  const total = counts?.total ?? 0;
+  const resolved = counts?.resolved ?? 0;
+
+  const sessionRow = await db.getFirstAsync<{ diagnosis_summary: string }>(
+    `SELECT diagnosis_summary FROM sessions WHERE id = ?`,
+    [sessionId],
+  );
+  let summary: DiagnosisSummary;
+  try {
+    summary = JSON.parse(sessionRow?.diagnosis_summary ?? '{}') as DiagnosisSummary;
+  } catch {
+    summary = {
+      latest_diagnosed_at: resolvedAt,
+      current_phase: 'P0_ENGAGE',
+      total_problems: 0,
+      resolved_problems: 0,
+      top_syndromes: [],
+    };
+  }
+  summary.total_problems = total;
+  summary.resolved_problems = resolved;
+
+  await db.runAsync(
+    `UPDATE sessions SET diagnosis_summary = ?, updated_at = ? WHERE id = ?`,
+    [stringifyJson(summary), resolvedAt, sessionId],
+  );
+
   return result.changes;
 }
 

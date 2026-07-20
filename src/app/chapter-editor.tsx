@@ -26,6 +26,7 @@ import { useBookStore } from '@/store/book-store';
 import { useUndoRedo } from '@/hooks/useUndoRedo';
 import { DiagnosisFloatingPanel } from '@/components/diagnosis/DiagnosisFloatingPanel';
 import type { DiagnosisItem } from '@/components/diagnosis/DiagnosisFloatingPanel';
+import { PageHeader } from '@/components/shared/PageHeader';
 import { colors, spacing, radius, typography } from '@/config/theme';
 import { CHAPTER_LIMITS, DEBOUNCE } from '@/config/shared-constants';
 import type { Syndrome } from '@/types/db';
@@ -60,6 +61,8 @@ export default function ChapterEditorPage() {
     L3: 0,
   });
   const [isLoaded, setIsLoaded] = useState(false);
+  const [selectedText, setSelectedText] = useState('');
+  const [showSelectionMenu, setShowSelectionMenu] = useState(false);
 
   const saveTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
   const draftTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
@@ -308,6 +311,52 @@ export default function ChapterEditorPage() {
     setShowDiagnosisPanel(false);
   };
 
+  const handleSelectionChange = (event: { nativeEvent: { selection: { start: number; end: number } } }) => {
+    const { start, end } = event.nativeEvent.selection;
+    if (start !== end) {
+      const text = content.substring(start, end);
+      setSelectedText(text);
+      setShowSelectionMenu(text.length > 0);
+    } else {
+      setSelectedText('');
+      setShowSelectionMenu(false);
+    }
+  };
+
+  const handleDiagnoseSelection = async () => {
+    if (!selectedText.trim()) {
+      setShowSelectionMenu(false);
+      return;
+    }
+    if (selectedText.trim().length < 20) {
+      Alert.alert('内容太短', '请至少选择 20 字以上的文本进行诊断');
+      return;
+    }
+    setShowSelectionMenu(false);
+    if (!manuscriptId || !chapterId) {
+      Alert.alert('错误', '缺少作品或章节信息');
+      return;
+    }
+    try {
+      await saveContent(content);
+      const sessionId = await getOrCreateSessionForManuscript(manuscriptId, chapterId);
+      router.push({
+        pathname: '/',
+        params: {
+          sessionId,
+          startDiagnosis: 'true',
+          chapterId,
+          entryPoint: 'manuscript',
+          manuscriptId,
+          manuscriptTitle,
+          selectedText: selectedText.trim(),
+        },
+      });
+    } catch (e) {
+      Alert.alert('失败', e instanceof Error ? e.message : '创建诊断对话失败');
+    }
+  };
+
   /** 将 Syndrome 映射为 DiagnosisItem */
   const mapSyndromeToItem = (s: Syndrome): DiagnosisItem => ({
     id: s.syndrome_id,
@@ -334,7 +383,7 @@ export default function ChapterEditorPage() {
       setDiagnosisIndex(0);
       setSelectedDiagnosis(filtered[0]);
       setShowDiagnosisPanel(true);
-    } catch (e) {
+    } catch {
       Alert.alert('提示', '加载诊断详情失败');
     }
   };
@@ -358,18 +407,16 @@ export default function ChapterEditorPage() {
       behavior={Platform.OS === 'ios' ? 'padding' : undefined}
       keyboardVerticalOffset={0}
     >
-      <View style={styles.navBar}>
-        <TouchableOpacity style={styles.backBtn} onPress={() => router.back()}>
-          <Text style={styles.backBtnText}>← 返回</Text>
-        </TouchableOpacity>
-        <TouchableOpacity
-          style={[styles.diagnoseBtn, isOffline && styles.diagnoseBtnDisabled]}
-          onPress={handleDiagnosePress}
-          disabled={isOffline}
-        >
-          <Text style={styles.diagnoseBtnText}>提交诊断</Text>
-        </TouchableOpacity>
-      </View>
+      <PageHeader
+        title="编辑章节"
+        onBack={() => router.back()}
+        breadcrumbs={['书架', String(manuscriptTitle ?? '作品'), title || '章节']}
+        rightAction={{
+          label: '提交诊断',
+          onPress: handleDiagnosePress,
+          disabled: isOffline,
+        }}
+      />
 
       {isOffline && (
         <View style={styles.offlineBar}>
@@ -387,6 +434,8 @@ export default function ChapterEditorPage() {
 
       <View style={styles.header}>
         <TextInput
+          accessibilityLabel="章节标题"
+          accessibilityHint="输入或修改章节标题"
           style={styles.titleInput}
           value={title}
           onChangeText={handleTitleChange}
@@ -415,7 +464,7 @@ export default function ChapterEditorPage() {
         <View style={styles.diagnosisSummary}>
           <Text style={styles.diagnosisSummaryTitle}>当前诊断: </Text>
           {diagnosisCounts.L3 > 0 && (
-            <TouchableOpacity
+            <TouchableOpacity accessibilityRole="button"
               style={[styles.countTag, { backgroundColor: colors.severityBg.L3 }]}
               onPress={() => handleDiagnosisTagPress('L3')}
               activeOpacity={0.7}
@@ -426,7 +475,7 @@ export default function ChapterEditorPage() {
             </TouchableOpacity>
           )}
           {diagnosisCounts.L2 > 0 && (
-            <TouchableOpacity
+            <TouchableOpacity accessibilityRole="button"
               style={[styles.countTag, { backgroundColor: colors.severityBg.L2 }]}
               onPress={() => handleDiagnosisTagPress('L2')}
               activeOpacity={0.7}
@@ -437,7 +486,7 @@ export default function ChapterEditorPage() {
             </TouchableOpacity>
           )}
           {diagnosisCounts.L1 > 0 && (
-            <TouchableOpacity
+            <TouchableOpacity accessibilityRole="button"
               style={[styles.countTag, { backgroundColor: colors.severityBg.L1 }]}
               onPress={() => handleDiagnosisTagPress('L1')}
               activeOpacity={0.7}
@@ -457,6 +506,8 @@ export default function ChapterEditorPage() {
         keyboardDismissMode="interactive"
       >
         <TextInput
+          accessibilityLabel="章节内容"
+          accessibilityHint="在此输入或编辑章节正文内容，选中文字后可进行诊断"
           style={styles.contentInput}
           value={content}
           onChangeText={scheduleSave}
@@ -468,11 +519,27 @@ export default function ChapterEditorPage() {
           autoCorrect={false}
           spellCheck={false}
           onBlur={handleBlur}
+          onSelectionChange={handleSelectionChange}
+          selectionColor={colors.brandSoft}
         />
       </ScrollView>
 
+      {showSelectionMenu && selectedText.length > 0 && (
+        <View style={styles.selectionMenu}>
+          <TouchableOpacity accessibilityRole="button"
+            accessibilityLabel="诊断选中文本"
+            accessibilityHint="让月笙诊断选中的这段文字"
+            style={styles.selectionMenuBtn}
+            onPress={handleDiagnoseSelection}
+          >
+            <Text style={styles.selectionMenuIcon}>🔍</Text>
+            <Text style={styles.selectionMenuText}>诊断这段文字</Text>
+          </TouchableOpacity>
+        </View>
+      )}
+
       <View style={styles.toolbar}>
-        <TouchableOpacity
+        <TouchableOpacity accessibilityRole="button"
           style={styles.toolbarBtn}
           onPress={handleSaveNow}
           disabled={saving}
@@ -482,7 +549,7 @@ export default function ChapterEditorPage() {
           <Text style={[styles.toolbarBtnLabel, saving && styles.toolbarBtnDisabled]}>保存</Text>
         </TouchableOpacity>
 
-        <TouchableOpacity
+        <TouchableOpacity accessibilityRole="button"
           style={styles.toolbarBtn}
           onPress={undo}
           disabled={!canUndo}
@@ -494,7 +561,7 @@ export default function ChapterEditorPage() {
           </Text>
         </TouchableOpacity>
 
-        <TouchableOpacity
+        <TouchableOpacity accessibilityRole="button"
           style={styles.toolbarBtn}
           onPress={redo}
           disabled={!canRedo}
@@ -506,7 +573,7 @@ export default function ChapterEditorPage() {
           </Text>
         </TouchableOpacity>
 
-        <TouchableOpacity
+        <TouchableOpacity accessibilityRole="button"
           style={styles.toolbarBtn}
           onPress={handleDiagnosePress}
           disabled={isOffline}
@@ -538,13 +605,13 @@ export default function ChapterEditorPage() {
               共 {wordCount.toLocaleString()} 字内容将被发送给 AI 教练。
             </Text>
             <View style={styles.modalButtons}>
-              <TouchableOpacity
+              <TouchableOpacity accessibilityRole="button"
                 style={[styles.modalBtn, styles.modalBtnCancel]}
                 onPress={() => setShowDiagnoseModal(false)}
               >
                 <Text style={styles.modalBtnCancelText}>取消</Text>
               </TouchableOpacity>
-              <TouchableOpacity
+              <TouchableOpacity accessibilityRole="button"
                 style={[styles.modalBtn, styles.modalBtnConfirm]}
                 onPress={handleConfirmDiagnose}
               >
@@ -573,40 +640,6 @@ const styles = StyleSheet.create({
   container: {
     flex: 1,
     backgroundColor: colors.bgApp,
-  },
-  navBar: {
-    flexDirection: 'row',
-    justifyContent: 'space-between',
-    alignItems: 'center',
-    paddingHorizontal: spacing.lg,
-    paddingTop: spacing.base,
-    paddingBottom: spacing.md,
-    backgroundColor: colors.bgApp,
-    borderBottomWidth: 1,
-    borderBottomColor: colors.divider,
-  },
-  backBtn: {
-    paddingVertical: spacing.sm,
-    paddingHorizontal: spacing.base,
-  },
-  backBtnText: {
-    fontSize: typography.base.fontSize,
-    color: colors.brand,
-    fontWeight: '500',
-  },
-  diagnoseBtn: {
-    backgroundColor: colors.brand,
-    paddingHorizontal: spacing.lg,
-    paddingVertical: spacing.md,
-    borderRadius: radius.base,
-  },
-  diagnoseBtnDisabled: {
-    backgroundColor: colors.bgMuted,
-  },
-  diagnoseBtnText: {
-    fontSize: typography.base.fontSize,
-    color: colors.textOnBrand,
-    fontWeight: '600',
   },
   offlineBar: {
     backgroundColor: 'rgba(226, 121, 0, 0.12)',
@@ -713,6 +746,38 @@ const styles = StyleSheet.create({
     lineHeight: 26,
     color: colors.textPrimary,
     minHeight: 500,
+  },
+  selectionMenu: {
+    position: 'absolute',
+    bottom: 120,
+    left: '50%',
+    transform: [{ translateX: -100 }],
+    backgroundColor: colors.bgApp,
+    borderRadius: radius.xl,
+    shadowColor: '#000',
+    shadowOffset: { width: 0, height: 4 },
+    shadowOpacity: 0.15,
+    shadowRadius: 12,
+    elevation: 8,
+    paddingHorizontal: spacing.xs,
+    paddingVertical: spacing.xs,
+    borderWidth: 1,
+    borderColor: colors.borderSoft,
+  },
+  selectionMenuBtn: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: spacing.sm,
+    paddingHorizontal: spacing.lg,
+    paddingVertical: spacing.md,
+  },
+  selectionMenuIcon: {
+    fontSize: 18,
+  },
+  selectionMenuText: {
+    fontSize: typography.base.fontSize,
+    fontWeight: '500',
+    color: colors.brand,
   },
   toolbar: {
     flexDirection: 'row',

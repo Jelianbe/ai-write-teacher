@@ -62,7 +62,7 @@ export function ConversationSection({
   return (
     <>
       {conversations.map((conv, index) => (
-        <TouchableOpacity
+        <TouchableOpacity accessibilityRole="button"
           key={conv.session_id}
           style={styles.conversationCard}
           onPress={() => onNavigateToConversation(conv.session_id)}

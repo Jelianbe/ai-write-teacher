@@ -26,6 +26,7 @@ export default function TabLayout() {
           width: iconSize.lg,
           height: iconSize.lg,
         },
+        headerShown: false,
       }}
     >
       <Tabs.Screen

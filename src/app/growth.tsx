@@ -1,14 +1,7 @@
 import { useEffect, useState } from 'react';
-import {
-  View,
-  Text,
-  StyleSheet,
-  ScrollView,
-  TouchableOpacity,
-  ActivityIndicator,
-  Alert,
-} from 'react-native';
+import { View, Text, StyleSheet, ScrollView, TouchableOpacity, ActivityIndicator, Alert } from 'react-native';
 import { useRouter } from 'expo-router';
+import { PageHeader } from '@/components/shared/PageHeader';
 import { useFocusRefresh } from '@/hooks/useFocusRefresh';
 import {
   getAbilityScores,
@@ -103,11 +96,13 @@ export default function GrowthPage() {
   }
 
   return (
-    <ScrollView contentContainerStyle={styles.container}>
-      <View style={styles.header}>
-        <Text style={styles.title}>{GROWTH_PAGE_TEXT.title}</Text>
-        <Text style={styles.subtitle}>{GROWTH_PAGE_TEXT.subtitle}</Text>
-      </View>
+    <>
+      <PageHeader
+        title={GROWTH_PAGE_TEXT.title}
+        breadcrumbs={['应用', '能力图谱']}
+        onBack={() => router.back()}
+      />
+      <ScrollView contentContainerStyle={styles.container}>
 
       {overview && (
         <>
@@ -163,7 +158,7 @@ export default function GrowthPage() {
         limit={GROWTH_PAGE_LAYOUT.historyListLimit}
       />
 
-      <TouchableOpacity
+      <TouchableOpacity accessibilityRole="button"
         style={styles.progressLink}
         onPress={() => router.push('/(tabs)/bookshelf')}
         activeOpacity={0.7}
@@ -172,6 +167,7 @@ export default function GrowthPage() {
         <Text style={styles.progressLinkArrow}>›</Text>
       </TouchableOpacity>
     </ScrollView>
+    </>
   );
 }
 
@@ -187,20 +183,7 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     backgroundColor: colors.bgPageTint,
   },
-  header: {
-    marginBottom: spacing.lg,
-  },
-  title: {
-    fontSize: typography.title.fontSize,
-    lineHeight: typography.title.lineHeight,
-    fontWeight: typography.title.fontWeight,
-    color: colors.textGrayStrong,
-    marginBottom: spacing.xs,
-  },
-  subtitle: {
-    fontSize: typography.base.fontSize,
-    color: colors.textTertiary,
-  },
+
   overviewSection: {
     backgroundColor: colors.bgCard,
     borderRadius: radius.xl2,

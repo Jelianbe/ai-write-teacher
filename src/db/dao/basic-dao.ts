@@ -114,6 +114,32 @@ export async function updateChapterDiagnosedAt(chapterId: string): Promise<void>
   );
 }
 
+export async function createChaptersBatch(
+  manuscriptId: string,
+  chapters: Array<{ title: string; content: string }>,
+): Promise<number> {
+  const db = await getDb();
+  const now = nowSec();
+  const maxSortOrder = await db.getFirstAsync<{ max: number }>(
+    `SELECT COALESCE(MAX(sort_order), -1) AS max FROM chapters WHERE manuscript_id = ?`,
+    [manuscriptId],
+  );
+  let nextSortOrder = (maxSortOrder?.max ?? -1) + 1;
+
+  await db.withTransactionAsync(async () => {
+    for (const ch of chapters) {
+      const id = uuid();
+      await db.runAsync(
+        `INSERT INTO chapters (id, manuscript_id, title, content, word_count, sort_order, status, created_at, updated_at)
+         VALUES (?, ?, ?, ?, ?, ?, 'draft', ?, ?)`,
+        [id, manuscriptId, ch.title, ch.content, ch.content.length, nextSortOrder++, now, now],
+      );
+    }
+  });
+
+  return chapters.length;
+}
+
 // ---------- sessions ----------
 /**
  * 取或建作品对应会话。P0 UI 是 1:1（一个作品看最近一个会话），
@@ -233,5 +259,90 @@ export async function deleteMessage(sessionId: string, messageId: string): Promi
   await db.runAsync(
     `DELETE FROM messages WHERE session_id = ? AND id = ?`,
     [sessionId, messageId],
+  );
+}
+
+// ---------- onboarding ----------
+export async function getOnboardingCompleted(): Promise<boolean> {
+  const db = await getDb();
+  const result = await db.getFirstAsync<{ value: string }>(
+    `SELECT value FROM app_state WHERE key = 'onboarding_completed' LIMIT 1`,
+  );
+  return result?.value === 'true';
+}
+
+export async function setOnboardingCompleted(completed: boolean): Promise<void> {
+  const db = await getDb();
+  await db.runAsync(
+    `INSERT OR REPLACE INTO app_state (key, value, updated_at) VALUES (?, ?, ?)`,
+    ['onboarding_completed', completed ? 'true' : 'false', nowSec()],
+  );
+}
+
+// ---------- chapter content adoption ----------
+export async function adoptContentToChapter(
+  chapterId: string,
+  newContent: string,
+): Promise<void> {
+  const db = await getDb();
+  const now = nowSec();
+  await db.runAsync(
+    `UPDATE chapters
+     SET previous_content = content,
+         content = ?,
+         word_count = ?,
+         updated_at = ?
+     WHERE id = ?`,
+    [newContent, newContent.length, now, chapterId],
+  );
+}
+
+export async function revertChapterContent(chapterId: string): Promise<boolean> {
+  const db = await getDb();
+  const chapter = await db.getFirstAsync<{ previous_content: string | null }>(
+    `SELECT previous_content FROM chapters WHERE id = ? LIMIT 1`,
+    [chapterId],
+  );
+  if (!chapter?.previous_content) return false;
+
+  const now = nowSec();
+  await db.runAsync(
+    `UPDATE chapters
+     SET content = previous_content,
+         word_count = LENGTH(previous_content),
+         previous_content = NULL,
+         updated_at = ?
+     WHERE id = ?`,
+    [now, chapterId],
+  );
+  return true;
+}
+
+// ---------- path index queries (for @ mention syntax) ----------
+
+/**
+ * 按 sort_order 查询作品。
+ * 用于解析 @W001 格式（W001 → sort_order = 0）。
+ * @param order 从 0 开始的序号
+ */
+export async function getManuscriptByOrder(order: number): Promise<Manuscript | null> {
+  const db = await getDb();
+  return db.getFirstAsync<Manuscript>(
+    `SELECT * FROM manuscripts WHERE sort_order = ? AND status = 'active' LIMIT 1`,
+    [order],
+  );
+}
+
+/**
+ * 按作品 ID + sort_order 查询章节。
+ * 用于解析 @W001/C003 格式（C003 → sort_order = 2）。
+ * @param manuscriptId 作品 ID
+ * @param order 从 0 开始的序号
+ */
+export async function getChapterByOrder(manuscriptId: string, order: number): Promise<Chapter | null> {
+  const db = await getDb();
+  return db.getFirstAsync<Chapter>(
+    `SELECT * FROM chapters WHERE manuscript_id = ? AND sort_order = ? LIMIT 1`,
+    [manuscriptId, order],
   );
 }

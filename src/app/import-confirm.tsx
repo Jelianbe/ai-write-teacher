@@ -1,225 +1,255 @@
-import { useState } from 'react';
+import { useState, useEffect } from 'react';
 import {
   View,
   Text,
   TouchableOpacity,
   ScrollView,
-  Alert,
   StyleSheet,
+  ActivityIndicator,
+  Alert,
 } from 'react-native';
-import { useLocalSearchParams, useRouter } from 'expo-router';
+import { useRouter, useLocalSearchParams } from 'expo-router';
+import { pickDocument, readFileContent, parseDocument } from '@/services/file-parser';
+import { listChapters, createChaptersBatch } from '@/db/dao/basic-dao';
 import { ImportSuccessSheet } from '@/components/reference/ImportSuccessSheet';
+import { EmptyState } from '@/components/shared/EmptyState';
 import { colors, spacing, radius, typography } from '@/config/theme';
 
-interface ChapterItem {
-  id: string;
+interface ParsedChapter {
   title: string;
-  wordCount: number;
-  isNew: boolean;
-  disabled?: boolean;
+  content: string;
+  exists: boolean;
 }
-
-// DEV-ONLY: Mock 章节数据，后续接入真实稿件解析结果
-const MOCK_CHAPTERS: ChapterItem[] = [
-  { id: '1', title: '第1章 · 序幕', wordCount: 2340, isNew: true },
-  { id: '2', title: '第2章 · 启程', wordCount: 3210, isNew: true },
-  { id: '3', title: '第3章 · 夜雨来访', wordCount: 2890, isNew: true },
-  { id: '4', title: '第4章 · 告别', wordCount: 1760, isNew: false, disabled: true },
-  { id: '5', title: '第5章 · 穿越星云', wordCount: 4120, isNew: true },
-  { id: '6', title: '第6章 · 新世界', wordCount: 3560, isNew: true },
-];
-
-const ENCODINGS = ['自动检测', 'UTF-8', 'GBK'] as const;
-const SPLIT_OPTIONS = ['按标题分割', '按空行分割', '自定义正则'] as const;
-/** 尚未实现的分割方式 */
-const SPLIT_WIP = new Set<string>(['按空行分割', '自定义正则']);
 
 export default function ImportConfirmPage() {
   const router = useRouter();
-  const { manuscriptId, title: manuscriptTitle } = useLocalSearchParams<{
-    manuscriptId?: string;
-    title?: string;
-  }>();
+  const { manuscriptId, manuscriptTitle } = useLocalSearchParams<{ manuscriptId: string; manuscriptTitle: string }>();
+  const [parsedChapters, setParsedChapters] = useState<ParsedChapter[]>([]);
+  const [loading, setLoading] = useState(false);
+  const [selectedChapters, setSelectedChapters] = useState<Set<number>>(new Set());
+  const [showSuccessSheet, setShowSuccessSheet] = useState(false);
+  const [importedCount, setImportedCount] = useState(0);
 
-  const [selectedIds, setSelectedIds] = useState<Set<string>>(
-    new Set(MOCK_CHAPTERS.filter((c) => !c.disabled).map((c) => c.id)),
-  );
-  const [encoding, setEncoding] = useState<string>('自动检测');
-  const [splitMode, setSplitMode] = useState<string>('按标题分割');
-  const [showSuccess, setShowSuccess] = useState(false);
+  useEffect(() => {
+    if (!manuscriptId) {
+      router.back();
+    }
+  }, [manuscriptId, router]);
 
-  const handleToggleAll = () => {
-    const selectable = MOCK_CHAPTERS.filter((c) => !c.disabled).map((c) => c.id);
-    if (selectable.length === selectedIds.size) {
-      setSelectedIds(new Set());
-    } else {
-      setSelectedIds(new Set(selectable));
+  const loadExistingChapters = async (): Promise<Set<string>> => {
+    if (!manuscriptId) return new Set();
+    const chapters = await listChapters(manuscriptId);
+    return new Set(chapters.map(c => c.title.trim()));
+  };
+
+  const handlePickFile = async () => {
+    try {
+      setLoading(true);
+      const result = await pickDocument();
+      if (!result || result.canceled) {
+        setLoading(false);
+        return;
+      }
+      const doc = result.assets?.[0];
+      if (!doc || !doc.uri) {
+        throw new Error('文件读取失败');
+      }
+      const content = await readFileContent(doc.uri);
+      await processContent(content, doc.name);
+    } catch (err) {
+      Alert.alert('错误', err instanceof Error ? err.message : '文件处理失败');
+    } finally {
+      setLoading(false);
     }
   };
 
-  const handleToggleChapter = (id: string) => {
-    const next = new Set(selectedIds);
-    if (next.has(id)) {
-      next.delete(id);
-    } else {
-      next.add(id);
-    }
-    setSelectedIds(next);
+  const processContent = async (content: string, fileName: string) => {
+    const existingTitles = await loadExistingChapters();
+    const parsed = parseDocument(content, fileName);
+    const chapters: ParsedChapter[] = parsed.chapters.map(ch => ({
+      title: ch.title,
+      content: ch.content,
+      exists: existingTitles.has(ch.title.trim()),
+    }));
+    setParsedChapters(chapters);
+    const newIndices = chapters.map((ch, i) => ch.exists ? -1 : i).filter(i => i !== -1);
+    setSelectedChapters(new Set(newIndices));
   };
 
-  const handleImport = () => {
-    if (selectedIds.size === 0) {
+  const handleToggleSelect = (index: number) => {
+    const chapter = parsedChapters[index];
+    if (chapter.exists) return;
+    setSelectedChapters(prev => {
+      const next = new Set(prev);
+      if (next.has(index)) {
+        next.delete(index);
+      } else {
+        next.add(index);
+      }
+      return next;
+    });
+  };
+
+  const handleSelectAll = () => {
+    const newIndices = parsedChapters.map((ch, i) => ch.exists ? -1 : i).filter(i => i !== -1);
+    setSelectedChapters(new Set(newIndices));
+  };
+
+  const handleDeselectAll = () => {
+    setSelectedChapters(new Set());
+  };
+
+  const handleConfirm = async () => {
+    if (selectedChapters.size === 0) {
       Alert.alert('提示', '请至少选择一个章节');
       return;
     }
-    setShowSuccess(true);
+    if (!manuscriptId) return;
+
+    setLoading(true);
+    try {
+      const chaptersToImport = Array.from(selectedChapters)
+        .sort((a, b) => a - b)
+        .map(i => ({ title: parsedChapters[i].title, content: parsedChapters[i].content }));
+
+      const count = await createChaptersBatch(manuscriptId, chaptersToImport);
+      setImportedCount(count);
+      setShowSuccessSheet(true);
+    } catch (err) {
+      Alert.alert('导入失败', err instanceof Error ? err.message : '未知错误');
+    } finally {
+      setLoading(false);
+    }
   };
 
-  const totalSelectable = MOCK_CHAPTERS.filter((c) => !c.disabled).length;
-  const allSelected = selectedIds.size === totalSelectable;
+  const newChapterCount = parsedChapters.filter(ch => !ch.exists).length;
 
   return (
     <View style={styles.container}>
-      {/* Navbar */}
-      <View style={styles.navbar}>
-        <TouchableOpacity onPress={() => router.back()} style={styles.navBackBtn}>
-          <Text style={styles.navBackText}>← 返回</Text>
+      <View style={styles.header}>
+        <TouchableOpacity accessibilityRole="button"
+          accessibilityLabel="返回"
+          accessibilityHint="返回作品详情页"
+          style={styles.backBtn}
+          onPress={() => router.back()}
+        >
+          <Text style={styles.backIcon}>←</Text>
         </TouchableOpacity>
-        <Text style={styles.navTitle}>导入章节</Text>
-        <View style={styles.navSpacer} />
+        <Text style={styles.headerTitle}>追加章节</Text>
+        <View style={styles.headerPlaceholder} />
       </View>
 
-      <ScrollView contentContainerStyle={styles.scrollContent}>
-        {/* Info banner */}
-        <View style={styles.infoBanner}>
-          <Text style={styles.infoIcon}>ℹ️</Text>
-          <View style={styles.infoContent}>
-            <Text style={styles.infoTitle}>检测到 12 个章节</Text>
-            <Text style={styles.infoDesc}>请勾选需要导入的章节，已有章节将被跳过</Text>
-          </View>
-        </View>
-
-        {/* Select all */}
+      <ScrollView style={styles.content}>
         <View style={styles.section}>
-          <TouchableOpacity style={styles.selectAllRow} onPress={handleToggleAll}>
-            <View style={[styles.checkbox, allSelected && styles.checkboxChecked]}>
-              {allSelected && <Text style={styles.checkmark}>✓</Text>}
-            </View>
-            <Text style={styles.selectAllText}>全选</Text>
-            <Text style={styles.selectAllCount}>{totalSelectable} 章节可导入</Text>
+          <Text style={styles.sectionTitle}>选择导入方式</Text>
+          <Text style={styles.sectionDesc}>将新章节追加到「{manuscriptTitle}」</Text>
+          <TouchableOpacity accessibilityRole="button"
+            accessibilityLabel="选择文件"
+            accessibilityHint="从本地文件选择要导入的章节内容"
+            style={styles.fileBtn}
+            onPress={handlePickFile}
+            disabled={loading}
+          >
+            {loading ? (
+              <ActivityIndicator color={colors.brand} />
+            ) : (
+              <>
+                <Text style={styles.fileIcon}>📁</Text>
+                <Text style={styles.fileText}>选择文件</Text>
+              </>
+            )}
           </TouchableOpacity>
-
-          {/* Chapter list */}
-          {MOCK_CHAPTERS.map((chapter) => (
-            <TouchableOpacity
-              key={chapter.id}
-              style={[styles.chapterRow, chapter.disabled && styles.chapterRowDisabled]}
-              onPress={() => !chapter.disabled && handleToggleChapter(chapter.id)}
-              activeOpacity={chapter.disabled ? 1 : 0.7}
-            >
-              <View
-                style={[
-                  styles.checkbox,
-                  selectedIds.has(chapter.id) && styles.checkboxChecked,
-                  chapter.disabled && styles.checkboxDisabled,
-                ]}
-              >
-                {selectedIds.has(chapter.id) && <Text style={styles.checkmark}>✓</Text>}
-              </View>
-              <View style={styles.chapterInfo}>
-                <Text style={[styles.chapterTitle, chapter.disabled && styles.chapterTitleDisabled]} numberOfLines={1}>
-                  {chapter.title}
-                </Text>
-                <Text style={styles.chapterWords}>{chapter.wordCount.toLocaleString()}字</Text>
-              </View>
-              <View style={[styles.chapterTag, chapter.disabled ? styles.tagExists : styles.tagNew]}>
-                <Text style={[styles.chapterTagText, chapter.disabled ? styles.tagExistsText : styles.tagNewText]}>
-                  {chapter.disabled ? '已存在' : '新章节'}
-                </Text>
-              </View>
-            </TouchableOpacity>
-          ))}
         </View>
 
-        {/* 导入设置 */}
-        <View style={styles.section}>
-          <Text style={styles.sectionTitle}>导入设置</Text>
-
-          {/* 编码 */}
-          <Text style={styles.settingLabel}>编码格式</Text>
-          <View style={styles.chipGroup}>
-            {ENCODINGS.map((e) => (
-              <TouchableOpacity
-                key={e}
-                style={[styles.chip, encoding === e && styles.chipActive]}
-                onPress={() => setEncoding(e)}
-                activeOpacity={0.7}
-              >
-                <Text style={[styles.chipText, encoding === e && styles.chipTextActive]}>
-                  {e}
-                </Text>
-              </TouchableOpacity>
-            ))}
-          </View>
-
-          {/* 分割方式 */}
-          <Text style={styles.settingLabel}>章节分割</Text>
-          <View style={styles.chipGroup}>
-            {SPLIT_OPTIONS.map((s) => {
-              const isWip = SPLIT_WIP.has(s);
-              return (
-                <TouchableOpacity
-                  key={s}
-                  style={[
-                    styles.chip,
-                    splitMode === s && styles.chipActive,
-                    isWip && styles.chipWip,
-                  ]}
-                  onPress={() => {
-                    if (isWip) {
-                      Alert.alert('提示', `「${s}」功能开发中`);
-                      return;
-                    }
-                    setSplitMode(s);
-                  }}
-                  activeOpacity={isWip ? 0.5 : 0.7}
+        {parsedChapters.length > 0 && (
+          <View style={styles.section}>
+            <View style={styles.sectionHeader}>
+              <Text style={styles.sectionTitle}>章节列表</Text>
+              <View style={styles.selectActions}>
+                <TouchableOpacity accessibilityRole="button"
+                  accessibilityLabel="全选"
+                  accessibilityHint="选中所有新章节"
+                  style={styles.selectBtn}
+                  onPress={handleSelectAll}
                 >
-                  <Text
-                    style={[
-                      styles.chipText,
-                      splitMode === s && styles.chipTextActive,
-                      isWip && styles.chipTextWip,
-                    ]}
-                  >
-                    {s}
-                  </Text>
-                  {isWip && (
-                    <View style={styles.chipWipTag}>
-                      <Text style={styles.chipWipTagText}>开发中</Text>
-                    </View>
-                  )}
+                  <Text style={styles.selectBtnText}>全选</Text>
                 </TouchableOpacity>
-              );
-            })}
+                <TouchableOpacity accessibilityRole="button"
+                  accessibilityLabel="取消"
+                  accessibilityHint="取消所有选中"
+                  style={styles.selectBtn}
+                  onPress={handleDeselectAll}
+                >
+                  <Text style={styles.selectBtnText}>取消</Text>
+                </TouchableOpacity>
+              </View>
+            </View>
+            <Text style={styles.sectionDesc}>
+              已存在的章节会被标记，默认不选中（共 {parsedChapters.length} 章，{newChapterCount} 章新增）
+            </Text>
+            <View style={styles.chapterList}>
+              {parsedChapters.map((ch, index) => {
+                const isSelected = selectedChapters.has(index);
+                const isDisabled = ch.exists;
+                return (
+                  <TouchableOpacity accessibilityRole={isDisabled ? 'none' : 'checkbox'}
+                    key={index}
+                    accessibilityLabel={isDisabled ? `${ch.title}（已存在）` : `${ch.title}`}
+                    accessibilityHint={isDisabled ? '该章节已存在，无法选中' : '点击选中该章节'}
+                    accessibilityState={{ checked: isSelected }}
+                    style={[styles.chapterRow, isDisabled && styles.chapterRowDisabled]}
+                    onPress={() => handleToggleSelect(index)}
+                    disabled={isDisabled}
+                  >
+                    <View style={[styles.checkbox, isSelected && styles.checkboxChecked, isDisabled && styles.checkboxDisabled]}>
+                      {isSelected && <Text style={styles.checkboxIcon}>✓</Text>}
+                    </View>
+                    <View style={styles.chapterInfo}>
+                      <Text style={styles.chapterTitle}>{ch.title}</Text>
+                      <Text style={styles.chapterWords}>{ch.content.length} 字</Text>
+                    </View>
+                    {ch.exists && (
+                      <Text style={styles.existsBadge}>已存在</Text>
+                    )}
+                  </TouchableOpacity>
+                );
+              })}
+            </View>
           </View>
-        </View>
+        )}
+
+        {parsedChapters.length === 0 && !loading && (
+          <EmptyState icon="📖" title="还没有选择文件" description="点击上方按钮选择要导入的文件" />
+        )}
       </ScrollView>
 
-      {/* Bottom bar */}
-      <View style={styles.bottomBar}>
-        <Text style={styles.bottomCount}>已选择 {selectedIds.size} 章</Text>
-        <TouchableOpacity style={styles.importBtn} onPress={handleImport} activeOpacity={0.8}>
-          <Text style={styles.importBtnText}>导入 {selectedIds.size} 章</Text>
-        </TouchableOpacity>
-      </View>
+      {parsedChapters.length > 0 && (
+        <View style={styles.footer}>
+          <Text style={styles.footerInfo}>已选 {selectedChapters.size} 章</Text>
+          <TouchableOpacity accessibilityRole="button"
+            accessibilityLabel="确认导入"
+            accessibilityHint={`将选中的 ${selectedChapters.size} 个章节追加到作品`}
+            style={[styles.confirmBtn, selectedChapters.size === 0 && styles.confirmBtnDisabled]}
+            onPress={handleConfirm}
+            disabled={selectedChapters.size === 0 || loading}
+          >
+            <Text style={styles.confirmBtnText}>确认导入</Text>
+          </TouchableOpacity>
+        </View>
+      )}
 
-      {/* Success sheet */}
       <ImportSuccessSheet
-        visible={showSuccess}
-        onClose={() => setShowSuccess(false)}
-        chapterCount={selectedIds.size}
-        manuscriptTitle={(manuscriptTitle as string) || '星辰之下'}
-        manuscriptId={(manuscriptId as string) || '1'}
+        visible={showSuccessSheet}
+        onClose={() => {
+          setShowSuccessSheet(false);
+          router.replace({
+            pathname: '/manuscript-detail',
+            params: { manuscriptId, title: manuscriptTitle },
+          });
+        }}
+        chapterCount={importedCount}
+        manuscriptTitle={manuscriptTitle || ''}
+        manuscriptId={manuscriptId || ''}
       />
     </View>
   );
@@ -230,242 +260,174 @@ const styles = StyleSheet.create({
     flex: 1,
     backgroundColor: colors.bgApp,
   },
-  navbar: {
+  header: {
     flexDirection: 'row',
     alignItems: 'center',
     justifyContent: 'space-between',
     paddingHorizontal: spacing.lg,
-    paddingVertical: spacing.lg,
+    paddingVertical: spacing.md2,
     borderBottomWidth: 1,
-    borderBottomColor: colors.divider,
-    backgroundColor: colors.bgApp,
+    borderBottomColor: colors.bgTint,
   },
-  navBackBtn: {
-    paddingVertical: spacing.sm,
+  backBtn: {
+    width: spacing.xl,
+    height: spacing.xl,
+    justifyContent: 'center',
+    alignItems: 'center',
   },
-  navBackText: {
-    fontSize: typography.base.fontSize,
-    color: colors.brand,
-    fontWeight: '500',
-  },
-  navTitle: {
-    fontSize: typography.headingSm.fontSize,
-    fontWeight: typography.headingSm.fontWeight,
+  backIcon: {
+    fontSize: typography.xl.fontSize,
     color: colors.textPrimary,
   },
-  navSpacer: {
-    width: spacing.xxl,
+  headerTitle: {
+    fontSize: typography.xl.fontSize,
+    fontWeight: '600',
+    color: colors.textPrimary,
   },
-  scrollContent: {
-    padding: spacing.lg,
-    paddingBottom: 100,
+  headerPlaceholder: {
+    width: spacing.xl,
   },
-  infoBanner: {
-    flexDirection: 'row',
-    backgroundColor: colors.brandSoft,
-    borderRadius: radius.lg,
-    padding: spacing.lg,
-    marginBottom: spacing.lg,
-    gap: spacing.base,
-  },
-  infoIcon: {
-    fontSize: 20,
-  },
-  infoContent: {
+  content: {
     flex: 1,
-  },
-  infoTitle: {
-    fontSize: typography.headingXs.fontSize,
-    fontWeight: typography.headingXs.fontWeight,
-    color: colors.brand,
-    marginBottom: spacing.xs,
-  },
-  infoDesc: {
-    fontSize: typography.md.fontSize,
-    color: colors.textSecondary,
+    paddingHorizontal: spacing.lg,
+    paddingTop: spacing.lg,
   },
   section: {
-    marginBottom: spacing.xl,
+    marginBottom: spacing.lg2,
   },
-  sectionTitle: {
-    fontSize: typography.headingXs.fontSize,
-    fontWeight: typography.headingXs.fontWeight,
-    color: colors.textSecondary,
-    marginBottom: spacing.base,
-  },
-  selectAllRow: {
+  sectionHeader: {
     flexDirection: 'row',
     alignItems: 'center',
-    paddingVertical: spacing.base,
-    paddingHorizontal: spacing.sm,
+    justifyContent: 'space-between',
+    marginBottom: spacing.md,
+  },
+  sectionTitle: {
+    fontSize: typography.lg.fontSize,
+    fontWeight: '600',
+    color: colors.textPrimary,
+    marginBottom: spacing.sm,
+  },
+  sectionDesc: {
+    fontSize: typography.base.fontSize,
+    color: colors.textTertiary,
+    marginBottom: spacing.base,
+  },
+  fileBtn: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'center',
+    gap: spacing.base,
+    paddingVertical: spacing.lg2,
+    backgroundColor: colors.brandSoft,
+    borderRadius: radius.xl,
+    borderWidth: 2,
+    borderColor: colors.brand,
+    borderStyle: 'dashed',
+  },
+  fileIcon: {
+    fontSize: typography.title.fontSize,
+  },
+  fileText: {
+    fontSize: typography.lg.fontSize,
+    fontWeight: '600',
+    color: colors.brand,
+  },
+  selectActions: {
+    flexDirection: 'row',
     gap: spacing.base,
   },
-  selectAllText: {
-    fontSize: typography.base.fontSize,
-    fontWeight: '500',
-    color: colors.textPrimary,
+  selectBtn: {
+    paddingHorizontal: spacing.md,
+    paddingVertical: spacing.sm,
+    backgroundColor: colors.bgSubtle,
+    borderRadius: radius.sm,
   },
-  selectAllCount: {
-    fontSize: typography.md.fontSize,
-    color: colors.textTertiary,
-    marginLeft: 'auto',
+  selectBtnText: {
+    fontSize: typography.base.fontSize,
+    color: colors.textSecondary,
+  },
+  chapterList: {
+    gap: spacing.sm,
   },
   chapterRow: {
     flexDirection: 'row',
     alignItems: 'center',
-    backgroundColor: colors.bgSubtle,
-    borderRadius: radius.base,
     padding: spacing.base,
-    marginBottom: spacing.md,
-    borderWidth: 1,
-    borderColor: colors.divider,
+    backgroundColor: colors.bgSoftest,
+    borderRadius: radius.lg,
     gap: spacing.base,
   },
   chapterRowDisabled: {
     opacity: 0.5,
   },
-  chapterInfo: {
-    flex: 1,
-    minWidth: 0,
-  },
-  chapterTitle: {
-    fontSize: typography.base.fontSize,
-    fontWeight: '500',
-    color: colors.textPrimary,
-  },
-  chapterTitleDisabled: {
-    color: colors.textDisabled,
-  },
-  chapterWords: {
-    fontSize: typography.md.fontSize,
-    color: colors.textTertiary,
-    marginTop: spacing.xs,
-  },
-  chapterTag: {
-    paddingHorizontal: spacing.md,
-    paddingVertical: spacing.sm,
-    borderRadius: radius.md,
-  },
-  chapterTagText: {
-    fontSize: typography.sm.fontSize,
-    fontWeight: '500',
-  },
-  tagNew: {
-    backgroundColor: 'rgba(64, 176, 139, 0.12)',
-  },
-  tagNewText: {
-    fontSize: typography.sm.fontSize,
-    color: colors.success,
-    fontWeight: '500',
-  },
-  tagExists: {
-    backgroundColor: colors.bgMuted,
-  },
-  tagExistsText: {
-    fontSize: typography.sm.fontSize,
-    color: colors.textDisabled,
-    fontWeight: '500',
-  },
   checkbox: {
-    width: spacing.lg2,
-    height: spacing.lg2,
+    width: spacing.lg,
+    height: spacing.lg,
     borderRadius: radius.sm,
-    borderWidth: 1.5,
-    borderColor: colors.borderStrong,
-    alignItems: 'center',
+    borderWidth: 2,
+    borderColor: colors.borderSolid,
     justifyContent: 'center',
+    alignItems: 'center',
   },
   checkboxChecked: {
     backgroundColor: colors.brand,
     borderColor: colors.brand,
   },
   checkboxDisabled: {
-    backgroundColor: colors.bgMuted,
-    borderColor: colors.border,
+    borderColor: colors.borderSoft,
   },
-  checkmark: {
-    fontSize: 12,
-    color: colors.textOnBrand,
-    fontWeight: '700',
+  checkboxIcon: {
+    fontSize: typography.base.fontSize,
+    color: colors.bgApp,
+    fontWeight: '600',
   },
-  settingLabel: {
+  chapterInfo: {
+    flex: 1,
+  },
+  chapterTitle: {
     fontSize: typography.base.fontSize,
     fontWeight: '500',
-    color: colors.textSecondary,
-    marginBottom: spacing.md,
-    marginTop: spacing.base,
+    color: colors.textPrimary,
+    marginBottom: 2,
   },
-  chipGroup: {
-    flexDirection: 'row',
-    gap: spacing.md,
-    flexWrap: 'wrap',
-  },
-  chip: {
-    paddingHorizontal: spacing.lg,
-    paddingVertical: spacing.md,
-    borderRadius: radius.xl,
-    borderWidth: 1,
-    borderColor: colors.divider,
-    backgroundColor: colors.bgSubtle,
-  },
-  chipActive: {
-    borderColor: colors.brand,
-    backgroundColor: colors.brandSoft,
-  },
-  chipText: {
-    fontSize: typography.base.fontSize,
-    color: colors.textSecondary,
-    fontWeight: '500',
-  },
-  chipTextActive: {
-    color: colors.brand,
-  },
-  chipWip: {
-    opacity: 0.55,
-    borderColor: colors.border,
-    backgroundColor: colors.bgMuted,
-  },
-  chipTextWip: {
+  chapterWords: {
+    fontSize: typography.md.fontSize,
     color: colors.textDisabled,
   },
-  chipWipTag: {
-    marginTop: spacing.sm,
-    paddingHorizontal: spacing.sm,
-    paddingVertical: 2,
-    borderRadius: radius.sm,
-    backgroundColor: '#FFF3CD',
-  },
-  chipWipTagText: {
+  existsBadge: {
     fontSize: typography.xs.fontSize,
-    color: '#856404',
-    fontWeight: '500',
+    color: colors.textDisabled,
+    backgroundColor: colors.bgMuted,
+    paddingHorizontal: spacing.sm,
+    paddingVertical: spacing.xs,
+    borderRadius: radius.sm,
   },
-  bottomBar: {
-    position: 'absolute',
-    bottom: 0,
-    left: 0,
-    right: 0,
+  footer: {
     flexDirection: 'row',
     alignItems: 'center',
     justifyContent: 'space-between',
     paddingHorizontal: spacing.lg,
-    paddingVertical: spacing.lg,
+    paddingVertical: spacing.base,
+    paddingBottom: spacing.xxl,
     backgroundColor: colors.bgApp,
     borderTopWidth: 1,
-    borderTopColor: colors.divider,
+    borderTopColor: colors.bgTint,
   },
-  bottomCount: {
+  footerInfo: {
     fontSize: typography.base.fontSize,
     color: colors.textTertiary,
   },
-  importBtn: {
+  confirmBtn: {
+    paddingHorizontal: spacing.xxl,
+    paddingVertical: spacing.base,
     backgroundColor: colors.brand,
-    paddingHorizontal: spacing.lg2,
-    paddingVertical: spacing.lg2,
     borderRadius: radius.xl,
   },
-  importBtnText: {
-    fontSize: typography.base.fontSize,
+  confirmBtnDisabled: {
+    backgroundColor: colors.brandDisabled,
+  },
+  confirmBtnText: {
+    fontSize: typography.lg.fontSize,
     fontWeight: '600',
     color: colors.textOnBrand,
   },

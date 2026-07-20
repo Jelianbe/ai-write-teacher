@@ -55,7 +55,7 @@ export function ProblemStats({ problems }: ProblemStatsProps) {
           contentContainerStyle={styles.filterContent}
         >
           {['全部', 'L3严重', 'L2注意', 'L1建议'].map((label) => (
-            <TouchableOpacity
+            <TouchableOpacity accessibilityRole="button"
               key={label}
               style={[styles.filterChip, severityFilter === label && styles.filterChipActive]}
               onPress={() => setSeverityFilter(label)}

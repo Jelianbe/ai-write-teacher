@@ -48,7 +48,7 @@ export function StudentProfilePanel({
       <View style={styles.syndromeGroup}>
         <Text style={styles.syndromeGroupTitle}>{title}</Text>
         {items.map((item) => (
-          <TouchableOpacity
+          <TouchableOpacity accessibilityRole="button"
             key={item.syndromeId}
             style={styles.syndromeItem}
             onPress={() => onSyndromePress?.(item.syndromeId)}
@@ -75,7 +75,7 @@ export function StudentProfilePanel({
       <View style={styles.container}>
         <View style={styles.header}>
           <Text style={styles.headerTitle}>学员画像</Text>
-          <TouchableOpacity onPress={onClose} style={styles.closeButton}>
+          <TouchableOpacity accessibilityRole="button" onPress={onClose} style={styles.closeButton}>
             <Text style={styles.closeIcon}>✕</Text>
           </TouchableOpacity>
         </View>

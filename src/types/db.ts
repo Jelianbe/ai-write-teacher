@@ -15,8 +15,8 @@ export type TeachingSubphase = 'DIAGNOSIS' | 'PRACTICE' | 'FEEDBACK';
 export type ProblemStatus = 'active' | 'resolved';
 export type Severity = 'L1' | 'L2' | 'L3';
 export type AttitudeLevel = 'doubao' | 'yuesheng' | 'sensei';
-/** 引用对象类型：一个对话可引用整本作品，也可引用具体章节 */
-export type RefType = 'manuscript' | 'chapter';
+/** 引用对象类型：一个对话可引用整本作品、具体章节或素材文件 */
+export type RefType = 'manuscript' | 'chapter' | 'file';
 /** 消息类型枚举 */
 export type MessageType =
   | 'chat'              // 普通对话消息
@@ -47,6 +47,7 @@ export interface Chapter {
   manuscript_id: string;
   title: string;
   content: string;
+  previous_content: string | null;
   word_count: number;
   sort_order: number;
   status: ChapterStatus;

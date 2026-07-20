@@ -1,4 +1,4 @@
-﻿import { getDb, uuid, nowSec } from '../index';
+import { getDb, uuid, nowSec } from '../index';
 import type { RefType, ReferencedItem, ReferencingSession } from '../../types/db';
 
 /**
@@ -94,6 +94,9 @@ async function setPrimaryInTx(
   refId: string,
   now: number,
 ): Promise<void> {
+  if (refType === 'file') {
+    throw new Error('素材文件不能设为主引用');
+  }
   await db.runAsync(`UPDATE session_reference SET is_primary = 0 WHERE session_id = ?`, [
     sessionId,
   ]);
@@ -136,9 +139,15 @@ export async function listReferencesOfSession(sessionId: string): Promise<Refere
       FROM session_reference sr
       JOIN chapters c ON c.id = sr.ref_id
      WHERE sr.session_id = ? AND sr.ref_type = 'chapter'
+    UNION ALL
+    SELECT sr.ref_id AS ref_id, sr.ref_type AS ref_type, sr.is_primary AS is_primary,
+           f.file_name AS title, f.book_id AS manuscript_id
+      FROM session_reference sr
+      JOIN attached_files f ON f.id = sr.ref_id
+     WHERE sr.session_id = ? AND sr.ref_type = 'file'
     ORDER BY is_primary DESC
     `,
-    [sessionId, sessionId],
+    [sessionId, sessionId, sessionId],
   );
 }
 

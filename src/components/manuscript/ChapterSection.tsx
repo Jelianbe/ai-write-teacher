@@ -17,14 +17,6 @@ import { EmptyState } from '@/components/shared/EmptyState';
 import { colors, radius, spacing, typography } from '@/config/theme';
 import { UI_LIMITS } from '@/config/shared-constants';
 
-const CHAPTER_STATUS_DISPLAY: Record<ChapterStatus, { label: string; color: string }> = {
-  draft: { label: '草稿', color: '#9ca3af' },
-  revising: { label: '修订中', color: '#f59e0b' },
-  complete: { label: '已完成', color: '#22c55e' },
-};
-
-const FILTERS = ['全部', '已完成', '待诊断'] as const;
-
 interface ChapterSectionProps {
   manuscriptId: string;
   manuscriptTitle: string;
@@ -32,6 +24,14 @@ interface ChapterSectionProps {
   chapterDiagnoses: Record<string, ChapterDiagnosisSnapshot>;
   onStartAnalysis?: (chapterId: string) => void;
 }
+
+const CHAPTER_STATUS_DISPLAY: Record<ChapterStatus, { label: string; color: string }> = {
+  draft: { label: '草稿', color: '#9ca3af' },
+  revising: { label: '修订中', color: '#f59e0b' },
+  complete: { label: '已完成', color: '#22c55e' },
+};
+
+const FILTERS = ['全部', '已完成', '待诊断'] as const;
 
 export function ChapterSection({
   manuscriptId,
@@ -60,6 +60,7 @@ export function ChapterSection({
         manuscript_id: manuscriptId,
         title: newChapterTitle.trim(),
         content: '',
+        previous_content: null,
         word_count: 0,
         sort_order: chapters.length,
         status: 'draft',
@@ -125,7 +126,7 @@ export function ChapterSection({
         contentContainerStyle={styles.filterContent}
       >
         {FILTERS.map((f) => (
-          <TouchableOpacity
+          <TouchableOpacity accessibilityRole="button"
             key={f}
             style={[styles.filterChip, activeFilter === f && styles.filterChipActive]}
             onPress={() => setActiveFilter(f)}
@@ -140,6 +141,8 @@ export function ChapterSection({
       {chapters.length > UI_LIMITS.CHAPTER_LIST_INITIAL && (
         <View style={styles.searchBox}>
           <TextInput
+            accessibilityLabel="搜索章节"
+            accessibilityHint="输入关键词搜索章节标题"
             style={styles.searchInput}
             value={searchQuery}
             onChangeText={handleSearchChange}
@@ -151,9 +154,27 @@ export function ChapterSection({
 
       <View style={styles.sectionHeader}>
         <Text style={styles.sectionTitle}>章节列表</Text>
-        <TouchableOpacity style={styles.addButton} onPress={() => setShowCreateModal(true)}>
-          <Text style={styles.addButtonText}>+ 新建</Text>
-        </TouchableOpacity>
+        <View style={styles.headerActions}>
+          <TouchableOpacity accessibilityRole="button"
+            accessibilityLabel="追加章节"
+            accessibilityHint="从文件导入章节追加到作品"
+            style={styles.importButton}
+            onPress={() => router.push({
+              pathname: '/import-confirm',
+              params: { manuscriptId, manuscriptTitle },
+            })}
+          >
+            <Text style={styles.importButtonText}>导入</Text>
+          </TouchableOpacity>
+          <TouchableOpacity accessibilityRole="button"
+            accessibilityLabel="新建章节"
+            accessibilityHint="创建一个新章节"
+            style={styles.addButton}
+            onPress={() => setShowCreateModal(true)}
+          >
+            <Text style={styles.addButtonText}>+ 新建</Text>
+          </TouchableOpacity>
+        </View>
       </View>
 
       {filteredChapters.length === 0 ? (
@@ -183,7 +204,7 @@ export function ChapterSection({
           const showDiagResult = diagSnapshot && diagSnapshot.syndromeCount > 0;
 
           return (
-            <TouchableOpacity
+            <TouchableOpacity accessibilityRole="button"
               key={chapter.id}
               style={styles.chapterCard}
               onPress={() => handleChapterPress(chapter)}
@@ -239,7 +260,7 @@ export function ChapterSection({
                   )}
                 </View>
               </View>
-              <TouchableOpacity
+              <TouchableOpacity accessibilityRole="button"
                 style={styles.analyzeButton}
                 onPress={() => onStartAnalysis?.(chapter.id)}
               >
@@ -249,7 +270,7 @@ export function ChapterSection({
           );
         })}
         {hasMore && (
-          <TouchableOpacity style={styles.loadMoreBtn} onPress={handleLoadMore} activeOpacity={0.7}>
+          <TouchableOpacity accessibilityRole="button" style={styles.loadMoreBtn} onPress={handleLoadMore} activeOpacity={0.7}>
             <Text style={styles.loadMoreText}>
               加载更多（剩余 {filteredChapters.length - visibleCount} 章）
             </Text>
@@ -269,6 +290,8 @@ export function ChapterSection({
             <Text style={styles.modalTitle}>新建章节</Text>
             <Text style={styles.inputLabel}>章节标题</Text>
             <TextInput
+              accessibilityLabel="章节标题"
+              accessibilityHint="输入新章节的标题"
               style={styles.textInput}
               value={newChapterTitle}
               onChangeText={setNewChapterTitle}
@@ -277,13 +300,13 @@ export function ChapterSection({
               autoFocus
             />
             <View style={styles.modalButtons}>
-              <TouchableOpacity
+              <TouchableOpacity accessibilityRole="button"
                 style={[styles.modalBtn, styles.modalBtnCancel]}
                 onPress={() => setShowCreateModal(false)}
               >
                 <Text style={styles.modalBtnCancelText}>取消</Text>
               </TouchableOpacity>
-              <TouchableOpacity
+              <TouchableOpacity accessibilityRole="button"
                 style={[styles.modalBtn, styles.modalBtnConfirm]}
                 onPress={handleCreateChapter}
               >
@@ -549,6 +572,21 @@ const styles = StyleSheet.create({
   modalBtnConfirmText: {
     fontSize: typography.base.fontSize,
     color: colors.textOnBrand,
+    fontWeight: '500',
+  },
+  headerActions: {
+    flexDirection: 'row',
+    gap: spacing.md,
+  },
+  importButton: {
+    paddingHorizontal: spacing.base,
+    paddingVertical: spacing.sm,
+    backgroundColor: colors.bgSubtle,
+    borderRadius: radius.sm,
+  },
+  importButtonText: {
+    fontSize: typography.base.fontSize,
+    color: colors.textSecondary,
     fontWeight: '500',
   },
 });

@@ -115,7 +115,7 @@ export function OnboardingQuestionnaire({
           {/* Header */}
           <View style={styles.header}>
             <Text style={styles.headerTitle}>写作偏好问卷</Text>
-            <TouchableOpacity onPress={onSkip} activeOpacity={0.7}>
+            <TouchableOpacity accessibilityRole="button" onPress={onSkip} activeOpacity={0.7}>
               <Text style={styles.skipText}>跳过问卷</Text>
             </TouchableOpacity>
           </View>
@@ -151,7 +151,7 @@ export function OnboardingQuestionnaire({
                 {Q1_OPTIONS.map((opt) => {
                   const selected = proficiency === opt.value;
                   return (
-                    <TouchableOpacity
+                    <TouchableOpacity accessibilityRole="button"
                       key={opt.value}
                       style={[styles.radioCard, selected && styles.radioCardActive]}
                       onPress={() => setProficiency(opt.value)}
@@ -177,7 +177,7 @@ export function OnboardingQuestionnaire({
                 {Q2_OPTIONS.map((opt) => {
                   const selected = focusAreas.includes(opt);
                   return (
-                    <TouchableOpacity
+                    <TouchableOpacity accessibilityRole="button"
                       key={opt}
                       style={[styles.checkCard, selected && styles.checkCardActive]}
                       onPress={() => toggleFocusArea(opt)}
@@ -203,7 +203,7 @@ export function OnboardingQuestionnaire({
                 {Q3_OPTIONS.map((opt) => {
                   const selected = cognitiveStyle === opt.value;
                   return (
-                    <TouchableOpacity
+                    <TouchableOpacity accessibilityRole="button"
                       key={opt.value}
                       style={[styles.radioCard, selected && styles.radioCardActive]}
                       onPress={() => setCognitiveStyle(opt.value)}
@@ -229,7 +229,7 @@ export function OnboardingQuestionnaire({
                 {Q4_OPTIONS.map((opt) => {
                   const selected = writingGoal === opt;
                   return (
-                    <TouchableOpacity
+                    <TouchableOpacity accessibilityRole="button"
                       key={opt}
                       style={[styles.radioCard, selected && styles.radioCardActive]}
                       onPress={() => setWritingGoal(opt)}
@@ -251,7 +251,7 @@ export function OnboardingQuestionnaire({
           {/* Footer Navigation */}
           <View style={styles.footer}>
             {step > 0 ? (
-              <TouchableOpacity style={styles.navButtonSecondary} onPress={handlePrev} activeOpacity={0.7}>
+              <TouchableOpacity accessibilityRole="button" style={styles.navButtonSecondary} onPress={handlePrev} activeOpacity={0.7}>
                 <Text style={styles.navButtonSecondaryText}>上一题</Text>
               </TouchableOpacity>
             ) : (
@@ -259,7 +259,7 @@ export function OnboardingQuestionnaire({
             )}
 
             {isLastStep ? (
-              <TouchableOpacity
+              <TouchableOpacity accessibilityRole="button"
                 style={[styles.navButtonPrimary, !canProceed(step) && styles.navButtonDisabled]}
                 onPress={handleComplete}
                 disabled={!canProceed(step)}
@@ -268,7 +268,7 @@ export function OnboardingQuestionnaire({
                 <Text style={styles.navButtonPrimaryText}>开始写作之旅</Text>
               </TouchableOpacity>
             ) : (
-              <TouchableOpacity
+              <TouchableOpacity accessibilityRole="button"
                 style={[styles.navButtonPrimary, !canProceed(step) && styles.navButtonDisabled]}
                 onPress={handleNext}
                 disabled={!canProceed(step)}

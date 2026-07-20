@@ -1,0 +1,4 @@
+#!/usr/bin/env sh
+# 四闸强制门禁：tsc + ESLint + Jest + 文档同步
+# 任一闸失败阻止提交。紧急情况可 git commit --no-verify 绕过。
+node scripts/run-gates.js

@@ -258,10 +258,10 @@ describe('ChapterEditorPage', () => {
 
   describe('导航栏', () => {
     it('显示返回按钮和提交诊断按钮', async () => {
-      const { getByText } = render(<ChapterEditorPage />);
+      const { getByLabelText, getByText } = render(<ChapterEditorPage />);
 
       await waitFor(() => {
-        expect(getByText('← 返回')).toBeTruthy();
+        expect(getByLabelText('返回')).toBeTruthy();
         expect(getByText('提交诊断')).toBeTruthy();
       });
     });

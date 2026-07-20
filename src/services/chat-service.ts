@@ -167,7 +167,7 @@ export async function sendMessage(
     }
 
     // 4.2.5 获取主引用（供后续文件注入 + 诊断关联使用）
-    let primaryRef: { ref_type: 'manuscript' | 'chapter'; ref_id: string } | null = null;
+    let primaryRef: { ref_type: 'manuscript' | 'chapter' | 'file'; ref_id: string } | null = null;
     try {
       const { getPrimaryReference } = await import('../db/dao/reference-dao');
       primaryRef = await getPrimaryReference(sessionId);
@@ -475,7 +475,7 @@ function formatAttachedFilesContext(files: Array<{ file_name: string; file_role:
 }
 
 async function buildReferencesContext(
-  refs: Array<{ ref_type: 'manuscript' | 'chapter'; ref_id: string; title: string; is_primary?: number; manuscript_id?: string | null }>
+  refs: Array<{ ref_type: 'manuscript' | 'chapter' | 'file'; ref_id: string; title: string; is_primary?: number; manuscript_id?: string | null }>
 ): Promise<string> {
   const { getChapter, listManuscripts, listChapters } = await import('../db/dao/basic-dao');
 
@@ -517,7 +517,21 @@ async function buildReferencesContext(
     const budget = ref.is_primary === 1 ? primaryBudget : secondaryBudget;
     const tag = ref.is_primary === 1 ? '【主引用】' : '【次要引用】';
 
-    if (ref.ref_type === 'chapter') {
+    if (ref.ref_type === 'file') {
+      const { getAttachedFile } = await import('../db/dao/file-dao');
+      const file = await getAttachedFile(ref.ref_id);
+      if (file) {
+        const FILE_BUDGET = 50 * 1024; // 50KB
+        const content = file.content.length > FILE_BUDGET
+          ? file.content.slice(0, FILE_BUDGET) + '\n...(内容已截断，超过50KB)'
+          : file.content;
+        parts.push(`### 【素材文件】${file.file_name}（${file.file_role}）`);
+        parts.push('```');
+        parts.push(content);
+        parts.push('```');
+        parts.push('');
+      }
+    } else if (ref.ref_type === 'chapter') {
       const chapter = await getChapter(ref.ref_id);
       if (chapter) {
         parts.push(`### ${tag} 章节：${ref.title}（${chapter.word_count}字）`);

@@ -39,6 +39,7 @@ jest.mock('../db/index', () => ({
 
 jest.mock('../db/dao/student-model-dao', () => ({
   appendTeachingHistory: jest.fn(() => Promise.resolve()),
+  getTeachingHistory: jest.fn(() => Promise.resolve([])),
 }));
 
 jest.mock('./student-profile', () => ({

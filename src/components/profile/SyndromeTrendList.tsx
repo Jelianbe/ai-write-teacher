@@ -63,7 +63,7 @@ export function SyndromeTrendList({ syndromes, onSelect, loading = false }: Synd
       data={syndromes}
       keyExtractor={(item) => item.syndrome_id}
       renderItem={({ item }) => (
-        <TouchableOpacity
+        <TouchableOpacity accessibilityRole="button"
           style={styles.item}
           onPress={() => onSelect?.(item)}
           activeOpacity={TREND_LIST_TEXT.activeOpacity}

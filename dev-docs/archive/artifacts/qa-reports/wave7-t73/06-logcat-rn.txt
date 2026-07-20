@@ -1,0 +1,32 @@
+﻿--------- beginning of system
+07-19 18:51:08.805 E/storaged( 1876): getDiskStats failed with result NOT_SUPPORTED and size 0
+--------- beginning of main
+07-19 18:51:15.163 W/app_process(10452): Unexpected CPU variant for X86 using defaults: x86_64
+07-19 18:51:15.164 I/app_process(10452): The ClassLoaderContext is a special shared library.
+07-19 18:51:15.164 W/app_process(10452): Could not create mount namespace.
+07-19 18:51:15.164 W/nativebridge(10452): Failed to bind-mount /system/lib64/x86_64/cpuinfo as /proc/cpuinfo: Operation not permitted
+07-19 18:51:15.164 W/nativebridge(10452): Failed to bind-mount /system/lib64/x86_64/cpuinfo as /proc/cpuinfo: Operation not permitted
+07-19 18:51:15.179 I/Input   (10452): injectMotionEvent: MotionEvent { action=ACTION_DOWN, actionButton=0, id[0]=0, x[0]=719.0, y[0]=1342.0, toolType[0]=TOOL_TYPE_UNKNOWN, buttonState=0, metaState=0, flags=0x0, edgeFlags=0x0, pointerCount=1, historySize=0, eventTime=21913476, downTime=21913476, deviceId=2, source=0x1002 }
+07-19 18:51:15.181 I/Input   (10452): injectMotionEvent: MotionEvent { action=ACTION_UP, actionButton=0, id[0]=0, x[0]=719.0, y[0]=1342.0, toolType[0]=TOOL_TYPE_UNKNOWN, buttonState=0, metaState=0, flags=0x0, edgeFlags=0x0, pointerCount=1, historySize=0, eventTime=21913476, downTime=21913476, deviceId=2, source=0x1002 }
+07-19 18:51:15.190 I/audio_hw_primary( 1837): choose pcmC0D0p for 0
+07-19 18:51:15.211 D/WindowManager( 2017): bstSendTopDisplayedOnFocusChange packageName : com.yuesheng.writingcoach  activityName : com.yuesheng.writingcoach.MainActivity  mouseAction  :   lastSentMouseAction : 
+07-19 18:51:15.217 I/ReactNativeJS( 9369): [perf] render:root: 0.9ms
+07-19 18:51:15.219 D/SurfaceFlinger( 1852): duplicate layer name: changing com.yuesheng.writingcoach/com.yuesheng.writingcoach.MainActivity to com.yuesheng.writingcoach/com.yuesheng.writingcoach.MainActivity#1
+07-19 18:51:15.222 D/gralloc_default( 1852): gralloc_alloc: Creating ashmem region of size 1597440
+07-19 18:51:15.225 I/chatty  ( 1852): uid=1000(system) Binder:1852_1 identical 1 line
+07-19 18:51:15.227 D/gralloc_default( 1852): gralloc_alloc: Creating ashmem region of size 1597440
+07-19 18:51:15.232 E/EGL_emulation( 9369): tid 9400: eglSurfaceAttrib(1774): error 0x3009 (EGL_BAD_MATCH)
+07-19 18:51:15.232 W/OpenGLRenderer( 9369): Failed to set EGL_SWAP_BEHAVIOR on surface 0x7fd2c9f65400, error=EGL_BAD_MATCH
+07-19 18:51:15.235 D/EGL_emulation( 9369): eglMakeCurrent: 0x7fd2c9e71200: ver 3 2 (tinfo 0x7fd2d366dac0)
+07-19 18:51:15.268 D/EGL_emulation( 9369): eglMakeCurrent: 0x7fd2c9e71200: ver 3 2 (tinfo 0x7fd2d366dac0)
+07-19 18:51:15.454 I/ReactNativeJS( 9369): [perf] render:root: 0.4ms
+07-19 18:51:15.660 W/AudioFlinger( 1849): write blocked for 438 msecs, 16 delayed writes, thread 0xe9683300
+07-19 18:51:15.660 D/AudioFlinger( 1849): mixer(0xe9683300) throttle end: throttle time(30)
+07-19 18:51:16.801 D/EGL_emulation( 9369): eglMakeCurrent: 0x7fd2c9e71200: ver 3 2 (tinfo 0x7fd2d366dac0)
+07-19 18:51:19.397 D/ConnectivityService( 2017): releasing NetworkRequest [ TRACK_DEFAULT id=546, [ Capabilities: INTERNET&NOT_RESTRICTED&TRUSTED Unwanted:  Uid: 10039] ] (release request)
+07-19 18:51:19.398 W/Firestore( 2801): (25.1.2) [w0]: (980d510) Stream closed with status: l1{code=UNAVAILABLE, description=Channel shutdownNow invoked, cause=null}.
+07-19 18:51:19.399 D/ConnectivityService( 2017): requestNetwork for uid/pid:10039/2801 NetworkRequest [ TRACK_DEFAULT id=547, [ Capabilities: INTERNET&NOT_RESTRICTED&TRUSTED Unwanted:  Uid: 10039] ]
+07-19 18:51:19.399 D/Ethernet( 2017): got request NetworkRequest [ TRACK_DEFAULT id=547, [ Capabilities: INTERNET&NOT_RESTRICTED&TRUSTED Unwanted:  Uid: 10039] ] with score 70
+07-19 18:51:19.399 D/WIFI    ( 2017): got request NetworkRequest [ TRACK_DEFAULT id=547, [ Capabilities: INTERNET&NOT_RESTRICTED&TRUSTED Unwanted:  Uid: 10039] ] with score 70
+07-19 18:51:19.399 D/WIFI_UT ( 2017): got request NetworkRequest [ TRACK_DEFAULT id=547, [ Capabilities: INTERNET&NOT_RESTRICTED&TRUSTED Unwanted:  Uid: 10039] ] with score 70
+07-19 18:51:19.400 D/PhoneSwitcherNetworkRequstListener( 2293): got request NetworkRequest [ TRACK_DEFAULT id=547, [ Capabilities: INTERNET&NOT_RESTRICTED&TRUSTED Unwanted:  Uid: 10039] ] with score 70

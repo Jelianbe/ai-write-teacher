@@ -127,7 +127,7 @@ describe('reference-dao', () => {
       expect(result).toEqual(refs);
       expect(mockDb.getAllAsync).toHaveBeenCalledWith(
         expect.stringContaining('FROM session_reference'),
-        ['s1', 's1'],
+        ['s1', 's1', 's1'],
       );
     });
   });

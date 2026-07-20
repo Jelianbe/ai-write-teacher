@@ -69,7 +69,7 @@ export function PracticeResultIndicator({
 
       <View style={styles.actions}>
         {result === 'failed' && onRetry && (
-          <TouchableOpacity
+          <TouchableOpacity accessibilityRole="button"
             style={[styles.button, styles.retryButton]}
             onPress={onRetry}
             activeOpacity={RESULT_TEXT.activeOpacity}
@@ -78,7 +78,7 @@ export function PracticeResultIndicator({
           </TouchableOpacity>
         )}
         {onDismiss && (
-          <TouchableOpacity
+          <TouchableOpacity accessibilityRole="button"
             style={styles.dismissButton}
             onPress={onDismiss}
             activeOpacity={RESULT_TEXT.activeOpacity}

@@ -49,6 +49,7 @@ export const colors = {
   success: '#15A877',
   successHover: '#2FB287',
   successActive: '#1E8B56',
+  successSoft: 'rgba(21, 168, 119, 0.12)',
   warning: '#E27900',
   warningHover: '#F39A35',
   warningActive: '#C46F11',

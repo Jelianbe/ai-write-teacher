@@ -88,12 +88,12 @@ export function SaveToFileSheet({
       animationType="slide"
       onRequestClose={onClose}
     >
-      <TouchableOpacity
+      <TouchableOpacity accessibilityRole="button"
         style={styles.overlay}
         activeOpacity={1}
         onPress={onClose}
       >
-        <TouchableOpacity
+        <TouchableOpacity accessibilityRole="button"
           style={styles.bottomSheet}
           activeOpacity={1}
           onPress={(e) => e.stopPropagation()}
@@ -106,7 +106,7 @@ export function SaveToFileSheet({
           <Text style={styles.fieldLabel}>文件角色</Text>
           <View style={styles.roleRow}>
             {FILE_ROLES.map((role) => (
-              <TouchableOpacity
+              <TouchableOpacity accessibilityRole="button"
                 key={role.key}
                 style={[
                   styles.roleChip,
@@ -130,6 +130,8 @@ export function SaveToFileSheet({
           {/* 文件名 */}
           <Text style={styles.fieldLabel}>文件名</Text>
           <TextInput
+            accessibilityLabel="文件名"
+            accessibilityHint="输入要保存的文件名称"
             style={styles.fileNameInput}
             value={fileName}
             onChangeText={setFileName}
@@ -139,10 +141,10 @@ export function SaveToFileSheet({
 
           {/* 操作按钮 */}
           <View style={styles.actionRow}>
-            <TouchableOpacity style={styles.cancelBtn} onPress={onClose}>
+            <TouchableOpacity accessibilityRole="button" style={styles.cancelBtn} onPress={onClose}>
               <Text style={styles.cancelText}>取消</Text>
             </TouchableOpacity>
-            <TouchableOpacity
+            <TouchableOpacity accessibilityRole="button"
               style={[styles.saveBtn, saving && styles.saveBtnDisabled]}
               onPress={handleSave}
               disabled={saving}

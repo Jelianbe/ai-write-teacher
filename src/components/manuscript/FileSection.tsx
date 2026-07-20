@@ -10,7 +10,7 @@ import {
 import { deleteAttachedFile } from '@/db/dao/file-dao';
 import { useBookStore } from '@/store/book-store';
 import { EmptyState } from '@/components/shared/EmptyState';
-import { FileUploadSheet } from '@/components/modals/FileUploadSheet';
+import { MaterialUploadSheet } from '@/components/modals/MaterialUploadSheet';
 import { FileViewerModal } from '@/components/manuscript/FileViewerModal';
 import { colors, spacing, radius, typography } from '@/config/theme';
 import type { AttachedFile, FileRole } from '@/types/db';
@@ -82,7 +82,7 @@ export function FileSection({ manuscriptId, manuscriptTitle }: FileSectionProps)
   };
 
   const renderFileItem = ({ item }: { item: AttachedFile }) => (
-    <TouchableOpacity
+    <TouchableOpacity accessibilityRole="button"
       style={styles.fileCard}
       onPress={() => setViewingFileId(item.id)}
       onLongPress={() => handleDelete(item)}
@@ -110,22 +110,22 @@ export function FileSection({ manuscriptId, manuscriptTitle }: FileSectionProps)
     <View style={styles.container}>
       {/* Section Header */}
       <View style={styles.sectionHeader}>
-        <Text style={styles.sectionTitle}>文件列表</Text>
-        <TouchableOpacity
+        <Text style={styles.sectionTitle}>素材文件</Text>
+        <TouchableOpacity accessibilityRole="button"
           style={styles.uploadBtn}
           onPress={() => setShowUploadSheet(true)}
           activeOpacity={0.7}
         >
-          <Text style={styles.uploadBtnText}>📎 上传</Text>
+          <Text style={styles.uploadBtnText}>📎 添加素材</Text>
         </TouchableOpacity>
       </View>
 
       {files.length === 0 ? (
         <EmptyState
           icon="📂"
-          title="还没有文件"
-          description="上传大纲、素材或参考文档，AI 教练可以读取它们来更好地帮助你"
-          ctaText="上传文件"
+          title="还没有素材文件"
+          description="上传大纲、人物表、世界观等参考文档，在对话中引用后 AI 可以读取这些内容"
+          ctaText="上传素材"
           onCtaPress={() => setShowUploadSheet(true)}
         />
       ) : (
@@ -140,7 +140,7 @@ export function FileSection({ manuscriptId, manuscriptTitle }: FileSectionProps)
       )}
 
       {/* 上传 BottomSheet */}
-      <FileUploadSheet
+      <MaterialUploadSheet
         visible={showUploadSheet}
         onClose={() => setShowUploadSheet(false)}
         bookId={manuscriptId}

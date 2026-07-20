@@ -29,12 +29,12 @@ export function EmptyState({
       {description && <Text style={styles.description}>{description}</Text>}
       <View style={styles.actions}>
         {ctaText && onCtaPress && (
-          <TouchableOpacity style={styles.ctaButton} onPress={onCtaPress} activeOpacity={0.8}>
+          <TouchableOpacity accessibilityRole="button" style={styles.ctaButton} onPress={onCtaPress} activeOpacity={0.8}>
             <Text style={styles.ctaText}>{ctaText}</Text>
           </TouchableOpacity>
         )}
         {secondaryCtaText && onSecondaryCtaPress && (
-          <TouchableOpacity
+          <TouchableOpacity accessibilityRole="button"
             style={styles.secondaryButton}
             onPress={onSecondaryCtaPress}
             activeOpacity={0.7}

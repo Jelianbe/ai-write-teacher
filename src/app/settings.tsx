@@ -9,15 +9,18 @@ import {
   ActivityIndicator,
   Alert,
 } from 'react-native';
-import { Stack } from 'expo-router';
+import { useRouter } from 'expo-router';
+import { PageHeader } from '@/components/shared/PageHeader';
 import { getLlmConfig, saveLlmConfig, clearLlmConfig, testLlmConnection } from '@/services/llm-client';
 import type { TestConnectionResult } from '@/services/llm-client';
 import { logWarn } from '@/services/error-logger';
+import { getDb } from '@/db';
 import { colors, spacing, radius, typography, shadows } from '@/config/theme';
 
 const APP_VERSION = '1.0.0';
 
 export default function SettingsPage() {
+  const router = useRouter();
   const [apiKey, setApiKey] = useState('');
   const [baseUrl, setBaseUrl] = useState('');
   const [model, setModel] = useState('');
@@ -115,9 +118,41 @@ export default function SettingsPage() {
     );
   };
 
+  const handleClearCache = () => {
+    Alert.alert(
+      '清除缓存',
+      '这将清除所有本地缓存数据（不包括作品和章节内容）。确定继续吗？',
+      [
+        { text: '取消', style: 'cancel' },
+        {
+          text: '清除',
+          style: 'destructive',
+          onPress: async () => {
+            try {
+              const db = await getDb();
+              await db.runAsync('DELETE FROM chat_sessions WHERE id NOT IN (SELECT DISTINCT session_id FROM messages)');
+              Alert.alert('完成', '缓存已清除');
+            } catch (e) {
+              Alert.alert('失败', e instanceof Error ? e.message : '清除失败');
+            }
+          },
+        },
+      ],
+    );
+  };
+
+  const handleFeedback = () => {
+    Alert.alert(
+      '反馈',
+      '遇到问题或有建议？请通过以下方式联系我们：\n\n邮箱：feedback@yuesheng.app',
+      [{ text: '知道了', style: 'default' }],
+    );
+  };
+
   return (
-    <ScrollView contentContainerStyle={styles.container} keyboardShouldPersistTaps="handled">
-      <Stack.Screen options={{ title: '设置' }} />
+    <>
+      <PageHeader title="设置" breadcrumbs={['应用', '设置']} onBack={() => router.back()} />
+      <ScrollView contentContainerStyle={styles.container} keyboardShouldPersistTaps="handled">
 
       {/* API 配置 */}
       <View style={styles.section}>
@@ -132,6 +167,8 @@ export default function SettingsPage() {
 
         <Text style={styles.label}>API Key</Text>
         <TextInput
+          accessibilityLabel="API密钥"
+          accessibilityHint="输入大语言模型的API密钥"
           style={styles.input}
           value={apiKey}
           onChangeText={setApiKey}
@@ -144,6 +181,8 @@ export default function SettingsPage() {
 
         <Text style={styles.label}>Base URL</Text>
         <TextInput
+          accessibilityLabel="接口地址"
+          accessibilityHint="输入API服务的基础地址URL"
           style={styles.input}
           value={baseUrl}
           onChangeText={setBaseUrl}
@@ -156,6 +195,8 @@ export default function SettingsPage() {
 
         <Text style={styles.label}>Model</Text>
         <TextInput
+          accessibilityLabel="模型名称"
+          accessibilityHint="输入要使用的模型名称"
           style={styles.input}
           value={model}
           onChangeText={setModel}
@@ -166,7 +207,7 @@ export default function SettingsPage() {
         />
 
         <View style={styles.buttonRow}>
-          <TouchableOpacity
+          <TouchableOpacity accessibilityRole="button"
             style={[styles.primaryBtn, isSaving && styles.btnDisabled, { flex: 1 }]}
             onPress={handleSaveConfig}
             disabled={isSaving}
@@ -178,7 +219,7 @@ export default function SettingsPage() {
             )}
           </TouchableOpacity>
 
-          <TouchableOpacity
+          <TouchableOpacity accessibilityRole="button"
             style={[styles.secondaryBtn, isTestingConn && styles.btnDisabled, { flex: 1 }]}
             onPress={handleTestConnection}
             disabled={isTestingConn}
@@ -191,7 +232,7 @@ export default function SettingsPage() {
           </TouchableOpacity>
         </View>
 
-        <TouchableOpacity
+        <TouchableOpacity accessibilityRole="button"
           style={styles.tertiaryBtn}
           onPress={() => {
             setBaseUrl('https://api.deepseek.com');
@@ -202,7 +243,7 @@ export default function SettingsPage() {
           <Text style={styles.tertiaryBtnText}>填充示例配置</Text>
         </TouchableOpacity>
 
-        <TouchableOpacity
+        <TouchableOpacity accessibilityRole="button"
           style={styles.clearBtn}
           onPress={handleClearConfig}
           disabled={isSaving || isTestingConn}
@@ -217,6 +258,33 @@ export default function SettingsPage() {
             </Text>
           </View>
         )}
+      </View>
+
+      {/* 维护 */}
+      <View style={styles.section}>
+        <Text style={styles.sectionTitle}>维护</Text>
+
+        <TouchableOpacity accessibilityRole="button"
+          accessibilityLabel="清除缓存"
+          accessibilityHint="清除本地缓存数据"
+          style={styles.actionRow}
+          onPress={handleClearCache}
+        >
+          <Text style={styles.actionLabel}>清除缓存</Text>
+          <Text style={styles.actionArrow}>→</Text>
+        </TouchableOpacity>
+
+        <View style={styles.aboutDivider} />
+
+        <TouchableOpacity accessibilityRole="button"
+          accessibilityLabel="反馈建议"
+          accessibilityHint="打开反馈联系方式"
+          style={styles.actionRow}
+          onPress={handleFeedback}
+        >
+          <Text style={styles.actionLabel}>反馈建议</Text>
+          <Text style={styles.actionArrow}>→</Text>
+        </TouchableOpacity>
       </View>
 
       {/* 关于 */}
@@ -243,6 +311,7 @@ export default function SettingsPage() {
         </View>
       </View>
     </ScrollView>
+    </>
   );
 }
 
@@ -396,5 +465,19 @@ const styles = StyleSheet.create({
   aboutDivider: {
     height: 1,
     backgroundColor: colors.divider,
+  },
+  actionRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'space-between',
+    paddingVertical: spacing.base,
+  },
+  actionLabel: {
+    fontSize: typography.base.fontSize,
+    color: colors.textPrimary,
+  },
+  actionArrow: {
+    fontSize: typography.base.fontSize,
+    color: colors.textDisabled,
   },
 });

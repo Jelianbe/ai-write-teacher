@@ -9,7 +9,6 @@ interface ImportSuccessSheetProps {
   chapterCount: number;
   manuscriptTitle: string;
   manuscriptId: string;
-  /** 可选：诊断用的章节ID */
   chapterId?: string;
 }
 
@@ -40,14 +39,12 @@ export function ImportSuccessSheet({
           },
         });
       } catch {
-        // 如果创建会话失败，降级到稿件详情页
         router.replace({
           pathname: '/manuscript-detail',
           params: { manuscriptId, title: manuscriptTitle },
         });
       }
     } else {
-      // 无具体章节时跳转到稿件详情页
       router.replace({
         pathname: '/manuscript-detail',
         params: { manuscriptId, title: manuscriptTitle },
@@ -72,16 +69,14 @@ export function ImportSuccessSheet({
       animationType="fade"
       onRequestClose={onClose}
     >
-      <TouchableOpacity
+      <TouchableOpacity accessibilityRole="button"
         style={styles.overlay}
         activeOpacity={1}
         onPress={onClose}
       >
         <View style={styles.sheet}>
-          {/* Handle bar */}
           <View style={styles.handleBar} />
 
-          {/* Success icon */}
           <View style={styles.successIcon}>
             <Text style={styles.successCheckmark}>✓</Text>
           </View>
@@ -95,7 +90,9 @@ export function ImportSuccessSheet({
             是否立即发送给月笙诊断？
           </Text>
 
-          <TouchableOpacity
+          <TouchableOpacity accessibilityRole="button"
+            accessibilityLabel="立即诊断"
+            accessibilityHint="跳转到对话页，让月笙诊断刚导入的章节"
             style={styles.diagnosisBtn}
             onPress={handleDiagnosis}
             activeOpacity={0.8}
@@ -103,7 +100,9 @@ export function ImportSuccessSheet({
             <Text style={styles.diagnosisBtnText}>立即诊断</Text>
           </TouchableOpacity>
 
-          <TouchableOpacity
+          <TouchableOpacity accessibilityRole="button"
+            accessibilityLabel="稍后再说"
+            accessibilityHint="关闭弹窗，返回作品详情页"
             style={styles.laterBtn}
             onPress={handleLater}
             activeOpacity={0.8}

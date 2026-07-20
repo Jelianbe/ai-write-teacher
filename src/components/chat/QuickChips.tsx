@@ -27,7 +27,7 @@ export function QuickChips({ chips = DEFAULT_CHIPS, onSelect }: QuickChipsProps)
         contentContainerStyle={styles.container}
       >
         {chips.map((chip) => (
-          <TouchableOpacity
+          <TouchableOpacity accessibilityRole="button"
             key={chip.id}
             style={styles.chip}
             onPress={() => onSelect(chip)}

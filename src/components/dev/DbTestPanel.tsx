@@ -83,7 +83,7 @@ export default function DbTestPanel() {
   return (
     <View style={styles.devSection}>
       <Text style={styles.devSectionTitle}>数据库初始化验证</Text>
-      <TouchableOpacity style={styles.testRunBtn} onPress={runDbTest} disabled={isTesting}>
+      <TouchableOpacity accessibilityRole="button" style={styles.testRunBtn} onPress={runDbTest} disabled={isTesting}>
         {isTesting ? (
           <ActivityIndicator size="small" color="#6366f1" />
         ) : (

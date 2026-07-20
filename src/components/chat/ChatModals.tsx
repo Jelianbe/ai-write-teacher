@@ -2,7 +2,7 @@ import { StudentProfilePanel } from '@/components/profile/StudentProfilePanel';
 import { AbandonPracticeModal } from '@/components/modals/AbandonPracticeModal';
 import { SyndromeDetailModal } from '@/components/diagnosis/SyndromeDetailModal';
 import { ReferencePicker } from '@/components/reference/ReferencePicker';
-import { FileUploadModal } from '@/components/reference/FileUploadModal';
+import { WorkImportModal } from '@/components/reference/WorkImportModal';
 import { SessionDrawer } from '@/components/chat/SessionDrawer';
 import { OnboardingQuestionnaire } from '@/components/profile/OnboardingQuestionnaire';
 import { SaveToFileSheet } from '@/components/modals/SaveToFileSheet';
@@ -31,7 +31,9 @@ interface ChatModalsProps {
   // ── ReferencePicker ──
   showReferencePicker: boolean;
   onCloseReferencePicker: () => void;
-  onSelectReference: (refType: RefType, refId: string, title: string) => void;
+  onSelectReference?: (refType: RefType, refId: string, title: string) => void;
+  /** mention 模式：选择后回调路径文本 */
+  onMentionSelect?: (mentionPath: string, title: string) => void;
 
   // ── FileUpload ──
   showUploadModal: boolean;
@@ -75,6 +77,7 @@ export function ChatModals({
   showReferencePicker,
   onCloseReferencePicker,
   onSelectReference,
+  onMentionSelect,
   showUploadModal,
   onCloseUploadModal,
   onUploadComplete,
@@ -116,9 +119,11 @@ export function ChatModals({
         visible={showReferencePicker}
         onClose={onCloseReferencePicker}
         onSelect={onSelectReference}
+        onSelectMention={onMentionSelect}
+        mode={onMentionSelect ? 'mention' : 'default'}
       />
 
-      <FileUploadModal
+      <WorkImportModal
         visible={showUploadModal}
         onClose={onCloseUploadModal}
         onUploadComplete={onUploadComplete}

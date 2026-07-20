@@ -50,7 +50,7 @@ export function DiagnosisFailedCard({
       )}
 
       <View style={styles.buttonRow}>
-        <TouchableOpacity
+        <TouchableOpacity accessibilityRole="button"
           style={styles.addContentButton}
           onPress={onAddContent}
           activeOpacity={0.8}
@@ -58,7 +58,7 @@ export function DiagnosisFailedCard({
           <Text style={styles.addContentButtonText}>补充内容</Text>
         </TouchableOpacity>
 
-        <TouchableOpacity
+        <TouchableOpacity accessibilityRole="button"
           style={styles.continueButton}
           onPress={onContinueChat}
           activeOpacity={0.8}

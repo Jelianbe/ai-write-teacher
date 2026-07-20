@@ -74,7 +74,7 @@ export function DiagnosisFloatingPanel({
   return (
     <Modal visible={visible} transparent animationType="slide" onRequestClose={onClose}>
       <View style={styles.overlay}>
-        <TouchableOpacity style={styles.backdrop} onPress={onClose} activeOpacity={1} />
+        <TouchableOpacity accessibilityRole="button" style={styles.backdrop} onPress={onClose} activeOpacity={1} />
         <View style={styles.panel}>
           {/* Drag handle */}
           <View style={styles.handle} />
@@ -88,7 +88,7 @@ export function DiagnosisFloatingPanel({
             <Text style={styles.category}>{item.category}</Text>
             {hasMultiple && (
               <View style={styles.navRow}>
-                <TouchableOpacity
+                <TouchableOpacity accessibilityRole="button"
                   style={[styles.navBtn, !canPrev && styles.navBtnDisabled]}
                   onPress={() => canPrev && onIndexChange?.(index - 1)}
                   disabled={!canPrev}
@@ -99,7 +99,7 @@ export function DiagnosisFloatingPanel({
                 <Text style={styles.navIndex}>
                   {index + 1}/{items?.length}
                 </Text>
-                <TouchableOpacity
+                <TouchableOpacity accessibilityRole="button"
                   style={[styles.navBtn, !canNext && styles.navBtnDisabled]}
                   onPress={() => canNext && onIndexChange?.(index + 1)}
                   disabled={!canNext}
@@ -134,7 +134,7 @@ export function DiagnosisFloatingPanel({
               <Text style={styles.textBlockLabel}>{PANEL_TEXT.rewriteLabel}</Text>
               <Text style={styles.rewriteContent}>{item.rewrittenText}</Text>
               {onApplyRewrite ? (
-                <TouchableOpacity
+                <TouchableOpacity accessibilityRole="button"
                   style={styles.applyBtn}
                   onPress={() => onApplyRewrite(item)}
                   activeOpacity={PANEL_TEXT.activeOpacity}
@@ -148,7 +148,7 @@ export function DiagnosisFloatingPanel({
           {/* Actions */}
           <View style={styles.actions}>
             {onIgnore ? (
-              <TouchableOpacity
+              <TouchableOpacity accessibilityRole="button"
                 style={styles.ignoreBtn}
                 onPress={() => onIgnore(item)}
                 activeOpacity={PANEL_TEXT.activeOpacity}
@@ -156,7 +156,7 @@ export function DiagnosisFloatingPanel({
                 <Text style={styles.ignoreBtnText}>{PANEL_TEXT.ignore}</Text>
               </TouchableOpacity>
             ) : null}
-            <TouchableOpacity style={styles.closeBtn} onPress={onClose} activeOpacity={PANEL_TEXT.activeOpacity}>
+            <TouchableOpacity accessibilityRole="button" style={styles.closeBtn} onPress={onClose} activeOpacity={PANEL_TEXT.activeOpacity}>
               <Text style={styles.closeBtnText}>{PANEL_TEXT.close}</Text>
             </TouchableOpacity>
           </View>

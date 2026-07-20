@@ -54,7 +54,7 @@ export function EvaluationReportPanel({
 
   return (
     <View style={styles.card}>
-      <TouchableOpacity
+      <TouchableOpacity accessibilityRole="button"
         style={styles.header}
         onPress={() => setExpanded(!expanded)}
         activeOpacity={0.7}
@@ -143,7 +143,7 @@ export function EvaluationReportPanel({
           )}
 
           <View style={styles.footer}>
-            <TouchableOpacity
+            <TouchableOpacity accessibilityRole="button"
               style={styles.dismissButton}
               onPress={onDismiss}
               activeOpacity={0.7}

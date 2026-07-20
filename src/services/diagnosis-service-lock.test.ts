@@ -37,7 +37,24 @@ jest.mock('../db/index', () => ({
   stringifyJson: (v: unknown) => JSON.stringify(v ?? null),
 }));
 
+// T-001 修复后：shouldUnlockSyndrome / computeDriftMetrics 通过 getTeachingHistory
+// 读取 teaching_history JSON 列（原 SQL 把 JSON 列当表查必抛错）
+const mockTeachingHistory: Array<{
+  type: 'confirmation';
+  syndromes: string[];
+  syndromeName: string;
+  action: 'confirmed' | 'disputed';
+  timestamp: number;
+  sessionId: string;
+}> = [];
+
+jest.mock('../db/dao/student-model-dao', () => ({
+  getTeachingHistory: jest.fn(async () => mockTeachingHistory),
+  appendTeachingHistory: jest.fn(async () => undefined),
+}));
+
 import { getDb } from '../db/index';
+import { getTeachingHistory } from '../db/dao/student-model-dao';
 
 beforeEach(() => {
   jest.clearAllMocks();
@@ -46,6 +63,9 @@ beforeEach(() => {
   mockDb.getFirstAsync.mockReset().mockResolvedValue(null);
   mockDb.runAsync.mockReset().mockResolvedValue({ changes: 0 });
   mockDb.execAsync.mockReset().mockResolvedValue(undefined);
+  // 重置 teaching history（用 splice 清空原数组引用，保持 mock 不变）
+  mockTeachingHistory.splice(0, mockTeachingHistory.length);
+  (getTeachingHistory as jest.Mock).mockReset().mockResolvedValue([]);
 });
 
 // ========== validateLockPrecondition ==========
@@ -240,39 +260,26 @@ describe('formatDriftMetrics', () => {
 // ========== shouldUnlockSyndrome ==========
 
 describe('shouldUnlockSyndrome', () => {
-  it('连续 2 次 failed → shouldUnlock=true', async () => {
-    mockDb.getAllAsync.mockResolvedValueOnce([
-      { result: 'failed' },
-      { result: 'failed' },
-    ]);
-    mockDb.getFirstAsync.mockResolvedValueOnce({ cnt: 0 });
+  // T-001 修复后：teaching_history 是 student_model 的 JSON 列，应用层过滤
+  // consecutiveFailedTrainings 恒为 0（training-evaluator 尚未接入生产路径）
+  // 仅 disputeCount（action='disputed'）有真实数据
 
-    const result = await shouldUnlockSyndrome('session-1', 'P001');
-
-    expect(result.shouldUnlock).toBe(true);
-    expect(result.consecutiveFailedTrainings).toBe(2);
-    expect(result.disputeCount).toBe(0);
-    expect(result.reason).toContain('连续 2 次训练无效');
-  });
-
-  it('连续 1 次 failed（第 2 次非 failed）→ shouldUnlock=false', async () => {
-    mockDb.getAllAsync.mockResolvedValueOnce([
-      { result: 'failed' },
-      { result: 'success' },
-    ]);
-    mockDb.getFirstAsync.mockResolvedValueOnce({ cnt: 0 });
+  it('无 teaching_history → shouldUnlock=false, 全 0', async () => {
+    (getTeachingHistory as jest.Mock).mockResolvedValueOnce([]);
 
     const result = await shouldUnlockSyndrome('session-1', 'P001');
 
     expect(result.shouldUnlock).toBe(false);
-    expect(result.consecutiveFailedTrainings).toBe(1);
+    expect(result.consecutiveFailedTrainings).toBe(0);
     expect(result.disputeCount).toBe(0);
     expect(result.reason).toBe('不满足解锁条件');
   });
 
   it('disputeCount ≥ 2 → shouldUnlock=true', async () => {
-    mockDb.getAllAsync.mockResolvedValueOnce([]); // 无训练记录
-    mockDb.getFirstAsync.mockResolvedValueOnce({ cnt: 2 });
+    (getTeachingHistory as jest.Mock).mockResolvedValueOnce([
+      { type: 'confirmation', syndromes: ['P001'], syndromeName: 'x', action: 'disputed', timestamp: 1, sessionId: 'session-1' },
+      { type: 'confirmation', syndromes: ['P001'], syndromeName: 'x', action: 'disputed', timestamp: 2, sessionId: 'session-1' },
+    ]);
 
     const result = await shouldUnlockSyndrome('session-1', 'P001');
 
@@ -282,9 +289,10 @@ describe('shouldUnlockSyndrome', () => {
     expect(result.reason).toContain('被质疑 2 次');
   });
 
-  it('disputeCount=1 且无连续失败 → shouldUnlock=false', async () => {
-    mockDb.getAllAsync.mockResolvedValueOnce([]);
-    mockDb.getFirstAsync.mockResolvedValueOnce({ cnt: 1 });
+  it('disputeCount=1 → shouldUnlock=false', async () => {
+    (getTeachingHistory as jest.Mock).mockResolvedValueOnce([
+      { type: 'confirmation', syndromes: ['P001'], syndromeName: 'x', action: 'disputed', timestamp: 1, sessionId: 'session-1' },
+    ]);
 
     const result = await shouldUnlockSyndrome('session-1', 'P001');
 
@@ -293,52 +301,36 @@ describe('shouldUnlockSyndrome', () => {
     expect(result.reason).toBe('不满足解锁条件');
   });
 
-  it('两条件均满足 → reason 用中文分号连接', async () => {
-    mockDb.getAllAsync.mockResolvedValueOnce([
-      { result: 'failed' },
-      { result: 'failed' },
+  it('disputed 记录的 syndromes 不含目标症候 → disputeCount=0', async () => {
+    (getTeachingHistory as jest.Mock).mockResolvedValueOnce([
+      { type: 'confirmation', syndromes: ['P002'], syndromeName: 'x', action: 'disputed', timestamp: 1, sessionId: 'session-1' },
+      { type: 'confirmation', syndromes: ['P003'], syndromeName: 'x', action: 'disputed', timestamp: 2, sessionId: 'session-1' },
     ]);
-    mockDb.getFirstAsync.mockResolvedValueOnce({ cnt: 3 });
-
-    const result = await shouldUnlockSyndrome('session-1', 'P001');
-
-    expect(result.shouldUnlock).toBe(true);
-    expect(result.consecutiveFailedTrainings).toBe(2);
-    expect(result.disputeCount).toBe(3);
-    expect(result.reason).toContain('；');
-    expect(result.reason).toContain('连续 2 次训练无效');
-    expect(result.reason).toContain('被质疑 3 次');
-  });
-
-  it('无任何训练与质疑记录 → 返回默认值且 shouldUnlock=false', async () => {
-    mockDb.getAllAsync.mockResolvedValueOnce([]);
-    mockDb.getFirstAsync.mockResolvedValueOnce(null);
 
     const result = await shouldUnlockSyndrome('session-1', 'P001');
 
     expect(result.shouldUnlock).toBe(false);
-    expect(result.consecutiveFailedTrainings).toBe(0);
     expect(result.disputeCount).toBe(0);
-    expect(result.reason).toBe('不满足解锁条件');
   });
 
-  it('调用 getDb 并使用正确的 sessionId/syndromeId 参数', async () => {
-    mockDb.getAllAsync.mockResolvedValueOnce([]);
-    mockDb.getFirstAsync.mockResolvedValueOnce({ cnt: 0 });
+  it('confirmed 记录不计入 disputeCount', async () => {
+    (getTeachingHistory as jest.Mock).mockResolvedValueOnce([
+      { type: 'confirmation', syndromes: ['P001'], syndromeName: 'x', action: 'confirmed', timestamp: 1, sessionId: 'session-1' },
+      { type: 'confirmation', syndromes: ['P001'], syndromeName: 'x', action: 'confirmed', timestamp: 2, sessionId: 'session-1' },
+    ]);
+
+    const result = await shouldUnlockSyndrome('session-1', 'P001');
+
+    expect(result.shouldUnlock).toBe(false);
+    expect(result.disputeCount).toBe(0);
+  });
+
+  it('调用 getTeachingHistory 并传入正确的 sessionId', async () => {
+    (getTeachingHistory as jest.Mock).mockResolvedValueOnce([]);
 
     await shouldUnlockSyndrome('session-xyz', 'P999');
 
-    expect(getDb).toHaveBeenCalledTimes(1);
-    // 训练查询参数
-    expect(mockDb.getAllAsync).toHaveBeenCalledWith(
-      expect.stringContaining('teaching_history'),
-      ['session-xyz', 'P999', 2],
-    );
-    // 质疑次数查询参数
-    expect(mockDb.getFirstAsync).toHaveBeenCalledWith(
-      expect.stringContaining("action = 'dispute'"),
-      ['session-xyz', 'P999'],
-    );
+    expect(getTeachingHistory).toHaveBeenCalledWith('session-xyz');
   });
 });
 
@@ -350,8 +342,11 @@ describe('computeDriftMetrics', () => {
     mockDb.getFirstAsync.mockResolvedValueOnce({ cnt: 5 });
     // lockedCount=3
     mockDb.getFirstAsync.mockResolvedValueOnce({ cnt: 3 });
-    // disputeCount=2
-    mockDb.getFirstAsync.mockResolvedValueOnce({ cnt: 2 });
+    // disputeCount=2（来自 getTeachingHistory，2 条 disputed 记录）
+    (getTeachingHistory as jest.Mock).mockResolvedValueOnce([
+      { type: 'confirmation', syndromes: ['P001'], syndromeName: 'x', action: 'disputed', timestamp: 1, sessionId: 'session-1' },
+      { type: 'confirmation', syndromes: ['P002'], syndromeName: 'x', action: 'disputed', timestamp: 2, sessionId: 'session-1' },
+    ]);
     // diagRows: 5 次诊断 × 2 症候 = 10 个症候条目
     mockDb.getAllAsync.mockResolvedValueOnce([
       { syndromes: JSON.stringify(['P001', 'P002']) },
@@ -378,7 +373,7 @@ describe('computeDriftMetrics', () => {
   it('总症候条目为 0 时比率返回 0，一致率默认 1.0', async () => {
     mockDb.getFirstAsync.mockResolvedValueOnce({ cnt: 0 }); // total
     mockDb.getFirstAsync.mockResolvedValueOnce({ cnt: 0 }); // locked
-    mockDb.getFirstAsync.mockResolvedValueOnce({ cnt: 0 }); // dispute
+    (getTeachingHistory as jest.Mock).mockResolvedValueOnce([]); // 无 disputed
     mockDb.getAllAsync.mockResolvedValueOnce([]); // 无诊断行
     mockDb.getFirstAsync.mockResolvedValueOnce(null); // consistency null → 默认 1.0
 
@@ -395,7 +390,7 @@ describe('computeDriftMetrics', () => {
   it('JSON 解析失败的行被跳过，不影响其他行计算', async () => {
     mockDb.getFirstAsync.mockResolvedValueOnce({ cnt: 2 }); // total
     mockDb.getFirstAsync.mockResolvedValueOnce({ cnt: 1 }); // locked
-    mockDb.getFirstAsync.mockResolvedValueOnce({ cnt: 0 }); // dispute
+    (getTeachingHistory as jest.Mock).mockResolvedValueOnce([]); // 0 disputed
     mockDb.getAllAsync.mockResolvedValueOnce([
       { syndromes: 'invalid-json' }, // 解析失败，跳过
       { syndromes: JSON.stringify(['P001', 'P002']) }, // 有效，2 条目
@@ -418,8 +413,10 @@ describe('computeDriftMetrics', () => {
     mockDb.getFirstAsync.mockResolvedValueOnce({ cnt: 3 });
     // lockedCount=1
     mockDb.getFirstAsync.mockResolvedValueOnce({ cnt: 1 });
-    // disputeCount=1
-    mockDb.getFirstAsync.mockResolvedValueOnce({ cnt: 1 });
+    // disputeCount=1（1 条 disputed）
+    (getTeachingHistory as jest.Mock).mockResolvedValueOnce([
+      { type: 'confirmation', syndromes: ['P001'], syndromeName: 'x', action: 'disputed', timestamp: 1, sessionId: 'session-1' },
+    ]);
     // diagRows: 3 个症候条目
     mockDb.getAllAsync.mockResolvedValueOnce([
       { syndromes: JSON.stringify(['P001']) },
@@ -443,6 +440,10 @@ describe('computeDriftMetrics', () => {
 // ========== unlockSyndromes ==========
 
 describe('unlockSyndromes', () => {
+  // T-004 修复后：resolveSyndromesBatch
+  //   - SQL 去掉 updated_at（active_problem 表无此字段）
+  //   - 新增 sessions.diagnosis_summary 重算：getFirstAsync(counts) + getFirstAsync(sessionRow) + runAsync(UPDATE sessions)
+
   it('空数组直接返回 0 且不调用 DB', async () => {
     const result = await unlockSyndromes('session-1', []);
 
@@ -452,22 +453,32 @@ describe('unlockSyndromes', () => {
   });
 
   it('非空数组调用 runAsync 并返回 changes', async () => {
-    mockDb.runAsync.mockResolvedValueOnce({ changes: 2 });
+    mockDb.runAsync.mockResolvedValueOnce({ changes: 2 }); // UPDATE active_problem
+    // summary 重算：counts 查询
+    mockDb.getFirstAsync.mockResolvedValueOnce({ total: 3, resolved: 2 });
+    // summary 重算：sessionRow 查询
+    mockDb.getFirstAsync.mockResolvedValueOnce({ diagnosis_summary: '{"total_problems":3,"resolved_problems":1}' });
+    // summary 重算：UPDATE sessions
+    mockDb.runAsync.mockResolvedValueOnce({ changes: 1 });
 
     const result = await unlockSyndromes('session-1', ['P001', 'P002']);
 
     expect(result).toBe(2);
     expect(getDb).toHaveBeenCalledTimes(1);
-    expect(mockDb.runAsync).toHaveBeenCalledTimes(1);
+    // 两次 runAsync：UPDATE active_problem + UPDATE sessions
+    expect(mockDb.runAsync).toHaveBeenCalledTimes(2);
     const [sql, params] = mockDb.runAsync.mock.calls[0];
     expect(sql).toContain('UPDATE active_problem');
     expect(sql).toContain("status = 'resolved'");
     expect(sql).toContain('IN (?,?)');
-    // Wave 6 后参数顺序：[resolvedAt, updated_at, sessionId, ...syndromeIds]
-    expect(params).toEqual([1700000000, 1700000000, 'session-1', 'P001', 'P002']);
+    // T-004 修复后参数顺序：[resolvedAt, sessionId, ...syndromeIds]（无 updated_at）
+    expect(params).toEqual([1700000000, 'session-1', 'P001', 'P002']);
   });
 
   it('单个症候也能正常处理（占位符为单个 ?）', async () => {
+    mockDb.runAsync.mockResolvedValueOnce({ changes: 1 });
+    mockDb.getFirstAsync.mockResolvedValueOnce({ total: 1, resolved: 1 });
+    mockDb.getFirstAsync.mockResolvedValueOnce({ diagnosis_summary: '{}' });
     mockDb.runAsync.mockResolvedValueOnce({ changes: 1 });
 
     const result = await unlockSyndromes('session-1', ['P005']);
@@ -475,43 +486,45 @@ describe('unlockSyndromes', () => {
     expect(result).toBe(1);
     const [sql, params] = mockDb.runAsync.mock.calls[0];
     expect(sql).toContain('IN (?)');
-    expect(params).toEqual([1700000000, 1700000000, 'session-1', 'P005']);
+    expect(params).toEqual([1700000000, 'session-1', 'P005']);
   });
 });
 
 // ========== autoCheckAndUnlock ==========
 
 describe('autoCheckAndUnlock', () => {
+  // T-001 修复后：shouldUnlockSyndrome 通过 getTeachingHistory 读 teaching_history
+  // consecutiveFailedTrainings 恒为 0，仅 disputeCount 触发解锁
+
   it('对每个 active 症候检测并仅解锁满足条件的症候', async () => {
     // 1) autoCheckAndUnlock 获取 active 列表
     mockDb.getAllAsync.mockResolvedValueOnce([
       { syndrome_id: 'P001' },
       { syndrome_id: 'P002' },
     ]);
-    // 2) P001: 连续 2 次 failed → shouldUnlock=true
-    mockDb.getAllAsync.mockResolvedValueOnce([
-      { result: 'failed' },
-      { result: 'failed' },
+    // 2) P001 shouldUnlockSyndrome: disputed 2 次 → shouldUnlock=true
+    (getTeachingHistory as jest.Mock).mockResolvedValueOnce([
+      { type: 'confirmation', syndromes: ['P001'], syndromeName: 'x', action: 'disputed', timestamp: 1, sessionId: 'session-1' },
+      { type: 'confirmation', syndromes: ['P001'], syndromeName: 'x', action: 'disputed', timestamp: 2, sessionId: 'session-1' },
     ]);
-    mockDb.getFirstAsync.mockResolvedValueOnce({ cnt: 0 });
-    // 3) P002: 1 次 failed + 1 次 success → shouldUnlock=false
-    mockDb.getAllAsync.mockResolvedValueOnce([
-      { result: 'failed' },
-      { result: 'success' },
-    ]);
-    mockDb.getFirstAsync.mockResolvedValueOnce({ cnt: 0 });
-    // 4) unlockSyndromes 的 runAsync
-    mockDb.runAsync.mockResolvedValueOnce({ changes: 1 });
+    // 3) P002 shouldUnlockSyndrome: 无 disputed → shouldUnlock=false
+    (getTeachingHistory as jest.Mock).mockResolvedValueOnce([]);
+    // 4) unlockSyndromes 的 runAsync + summary 重算
+    mockDb.runAsync.mockResolvedValueOnce({ changes: 1 }); // UPDATE active_problem
+    mockDb.getFirstAsync.mockResolvedValueOnce({ total: 2, resolved: 1 }); // counts
+    mockDb.getFirstAsync.mockResolvedValueOnce({ diagnosis_summary: '{}' }); // sessionRow
+    mockDb.runAsync.mockResolvedValueOnce({ changes: 1 }); // UPDATE sessions
 
     const unlocked = await autoCheckAndUnlock('session-1');
 
     expect(unlocked).toEqual(['P001']);
     expect(getDb).toHaveBeenCalled();
-    expect(mockDb.runAsync).toHaveBeenCalledTimes(1);
+    // 2 次 runAsync：UPDATE active_problem + UPDATE sessions
+    expect(mockDb.runAsync).toHaveBeenCalledTimes(2);
     const [sql, params] = mockDb.runAsync.mock.calls[0];
     expect(sql).toContain('UPDATE active_problem');
-    // Wave 6 后参数顺序：[resolvedAt, updated_at, sessionId, ...syndromeIds]
-    expect(params).toEqual([1700000000, 1700000000, 'session-1', 'P001']);
+    // T-004 修复后参数顺序：[resolvedAt, sessionId, ...syndromeIds]
+    expect(params).toEqual([1700000000, 'session-1', 'P001']);
   });
 
   it('无 active 症候时返回空数组且不调用 unlock', async () => {
@@ -525,12 +538,8 @@ describe('autoCheckAndUnlock', () => {
 
   it('所有 active 症候均不满足解锁条件 → 返回空数组且不调用 unlock', async () => {
     mockDb.getAllAsync.mockResolvedValueOnce([{ syndrome_id: 'P001' }]);
-    // P001: 1 次 failed + 1 次 success → 不解锁
-    mockDb.getAllAsync.mockResolvedValueOnce([
-      { result: 'failed' },
-      { result: 'success' },
-    ]);
-    mockDb.getFirstAsync.mockResolvedValueOnce({ cnt: 0 });
+    // P001: 无 disputed → shouldUnlock=false
+    (getTeachingHistory as jest.Mock).mockResolvedValueOnce([]);
 
     const unlocked = await autoCheckAndUnlock('session-1');
 
@@ -543,24 +552,28 @@ describe('autoCheckAndUnlock', () => {
       { syndrome_id: 'P001' },
       { syndrome_id: 'P002' },
     ]);
-    // P001: 2 次 failed
-    mockDb.getAllAsync.mockResolvedValueOnce([
-      { result: 'failed' },
-      { result: 'failed' },
+    // P001: disputed 2 次 → shouldUnlock=true
+    (getTeachingHistory as jest.Mock).mockResolvedValueOnce([
+      { type: 'confirmation', syndromes: ['P001'], syndromeName: 'x', action: 'disputed', timestamp: 1, sessionId: 'session-1' },
+      { type: 'confirmation', syndromes: ['P001'], syndromeName: 'x', action: 'disputed', timestamp: 2, sessionId: 'session-1' },
     ]);
-    mockDb.getFirstAsync.mockResolvedValueOnce({ cnt: 0 });
-    // P002: 质疑 2 次
-    mockDb.getAllAsync.mockResolvedValueOnce([]);
-    mockDb.getFirstAsync.mockResolvedValueOnce({ cnt: 2 });
-    // unlockSyndromes 的 runAsync
+    // P002: disputed 2 次 → shouldUnlock=true
+    (getTeachingHistory as jest.Mock).mockResolvedValueOnce([
+      { type: 'confirmation', syndromes: ['P002'], syndromeName: 'x', action: 'disputed', timestamp: 3, sessionId: 'session-1' },
+      { type: 'confirmation', syndromes: ['P002'], syndromeName: 'x', action: 'disputed', timestamp: 4, sessionId: 'session-1' },
+    ]);
+    // unlockSyndromes 的 runAsync + summary 重算
     mockDb.runAsync.mockResolvedValueOnce({ changes: 2 });
+    mockDb.getFirstAsync.mockResolvedValueOnce({ total: 2, resolved: 2 });
+    mockDb.getFirstAsync.mockResolvedValueOnce({ diagnosis_summary: '{}' });
+    mockDb.runAsync.mockResolvedValueOnce({ changes: 1 });
 
     const unlocked = await autoCheckAndUnlock('session-1');
 
     expect(unlocked).toEqual(['P001', 'P002']);
-    expect(mockDb.runAsync).toHaveBeenCalledTimes(1);
+    expect(mockDb.runAsync).toHaveBeenCalledTimes(2);
     const [, params] = mockDb.runAsync.mock.calls[0];
-    // Wave 6 后参数顺序：[resolvedAt, updated_at, sessionId, ...syndromeIds]
-    expect(params).toEqual([1700000000, 1700000000, 'session-1', 'P001', 'P002']);
+    // T-004 修复后参数顺序：[resolvedAt, sessionId, ...syndromeIds]
+    expect(params).toEqual([1700000000, 'session-1', 'P001', 'P002']);
   });
 });

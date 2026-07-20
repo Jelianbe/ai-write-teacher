@@ -33,7 +33,7 @@ export function AbandonPracticeModal({
           </Text>
 
           <View style={styles.buttonRow}>
-            <TouchableOpacity
+            <TouchableOpacity accessibilityRole="button"
               style={styles.continueButton}
               onPress={onContinue}
               activeOpacity={0.8}
@@ -41,7 +41,7 @@ export function AbandonPracticeModal({
               <Text style={styles.continueButtonText}>继续练习</Text>
             </TouchableOpacity>
 
-            <TouchableOpacity
+            <TouchableOpacity accessibilityRole="button"
               style={styles.skipButton}
               onPress={onConfirmSkip}
               activeOpacity={0.8}

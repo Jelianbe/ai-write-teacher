@@ -10,6 +10,7 @@ import {
 import { useLocalSearchParams, useRouter } from 'expo-router';
 import { listAttachedFilesByRole, deleteAttachedFile } from '@/db/dao/file-dao';
 import { EmptyState } from '@/components/shared/EmptyState';
+import { PageHeader } from '@/components/shared/PageHeader';
 import { FileViewerModal } from '@/components/manuscript/FileViewerModal';
 import { colors, spacing, radius, typography } from '@/config/theme';
 import type { AttachedFile } from '@/types/db';
@@ -89,7 +90,7 @@ export default function MaterialsPage() {
   }, []);
 
   const renderFileItem = ({ item }: { item: AttachedFile }) => (
-    <TouchableOpacity
+    <TouchableOpacity accessibilityRole="button"
       style={styles.fileCard}
       onPress={() => setViewingFileId(item.id)}
       onLongPress={() => handleDelete(item)}
@@ -115,14 +116,11 @@ export default function MaterialsPage() {
 
   return (
     <View style={styles.container}>
-      {/* Navbar */}
-      <View style={styles.navbar}>
-        <TouchableOpacity onPress={() => router.back()} style={styles.navBackBtn}>
-          <Text style={styles.navBackText}>← 返回</Text>
-        </TouchableOpacity>
-        <Text style={styles.navTitle}>素材</Text>
-        <View style={styles.uploadBtnPlaceholder} />
-      </View>
+      <PageHeader
+        title="素材"
+        onBack={() => router.back()}
+        breadcrumbs={['书架', '作品', '素材']}
+      />
 
       {/* Materials list */}
       {loading ? (
@@ -161,33 +159,6 @@ const styles = StyleSheet.create({
   container: {
     flex: 1,
     backgroundColor: colors.bgApp,
-  },
-  navbar: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    justifyContent: 'space-between',
-    paddingHorizontal: spacing.lg,
-    paddingVertical: spacing.lg,
-    borderBottomWidth: 2,
-    borderBottomColor: colors.brand,
-    backgroundColor: colors.bgApp,
-  },
-  navBackBtn: {
-    paddingVertical: spacing.sm,
-  },
-  navBackText: {
-    fontSize: typography.base.fontSize,
-    color: colors.brand,
-    fontWeight: '500',
-  },
-  navTitle: {
-    fontSize: typography.headingSm.fontSize,
-    fontWeight: typography.headingSm.fontWeight,
-    color: colors.textPrimary,
-  },
-  uploadBtnPlaceholder: {
-    width: spacing.xxl,
-    height: spacing.xxl,
   },
   loadingContainer: {
     flex: 1,

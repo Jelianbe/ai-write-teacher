@@ -80,6 +80,17 @@ export const MIGRATIONS: Migration[] = [
       }
     },
   },
+  {
+    version: 7,
+    name: 'add_previous_content_to_chapters',
+    up: async (db) => {
+      const rows = await db.getAllAsync<{ name: string }>(`PRAGMA table_info(chapters)`);
+      const hasPreviousContent = rows.some((r) => r.name === 'previous_content');
+      if (!hasPreviousContent) {
+        await db.execAsync(`ALTER TABLE chapters ADD COLUMN previous_content TEXT DEFAULT NULL`);
+      }
+    },
+  },
 ];
 
 /** 目标版本 = 迁移表里最大的 version */

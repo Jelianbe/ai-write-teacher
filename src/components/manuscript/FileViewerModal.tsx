@@ -113,7 +113,7 @@ export function FileViewerModal({ visible, fileId, bookId, onClose }: FileViewer
       <View style={styles.container}>
         {/* Navbar */}
         <View style={styles.navbar}>
-          <TouchableOpacity onPress={onClose} style={styles.navBtn}>
+          <TouchableOpacity accessibilityRole="button" onPress={onClose} style={styles.navBtn}>
             <Text style={styles.navBackText}>← 关闭</Text>
           </TouchableOpacity>
         </View>
@@ -146,10 +146,10 @@ export function FileViewerModal({ visible, fileId, bookId, onClose }: FileViewer
 
             {/* 底部操作栏 */}
             <View style={styles.bottomBar}>
-              <TouchableOpacity style={styles.actionBtn} onPress={handleChangeRole}>
+              <TouchableOpacity accessibilityRole="button" style={styles.actionBtn} onPress={handleChangeRole}>
                 <Text style={styles.actionBtnText}>更改角色</Text>
               </TouchableOpacity>
-              <TouchableOpacity style={styles.deleteBtn} onPress={handleDelete}>
+              <TouchableOpacity accessibilityRole="button" style={styles.deleteBtn} onPress={handleDelete}>
                 <Text style={styles.deleteBtnText}>删除文件</Text>
               </TouchableOpacity>
             </View>

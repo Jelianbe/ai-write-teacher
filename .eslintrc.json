@@ -1,11 +1,12 @@
 {
   "root": true,
   "parser": "@typescript-eslint/parser",
-  "plugins": ["@typescript-eslint", "boundaries"],
+  "plugins": ["@typescript-eslint", "boundaries", "react-native-a11y"],
   "extends": [
     "eslint:recommended",
     "plugin:@typescript-eslint/recommended",
     "plugin:boundaries/recommended",
+    "plugin:react-native-a11y/android",
     "prettier"
   ],
   "settings": {
@@ -22,6 +23,7 @@
       { "type": "shared", "pattern": "src/components/shared/**", "partialMatch": false, "capture": ["components", "shared"] },
       { "type": "common", "pattern": "src/components/common/**", "partialMatch": false, "capture": ["components", "common"] },
       { "type": "dev", "pattern": "src/components/dev/**", "partialMatch": false, "capture": ["components", "dev"] },
+      { "type": "onboarding", "pattern": "src/components/onboarding/**", "partialMatch": false, "capture": ["components", "onboarding"] },
       { "type": "services", "pattern": "src/services/**", "partialMatch": false, "capture": ["services"] },
       { "type": "store", "pattern": "src/store/**", "partialMatch": false, "capture": ["store"] },
       { "type": "hooks", "pattern": "src/hooks/**", "partialMatch": false, "capture": ["hooks"] },
@@ -75,7 +77,7 @@
       {
         "default": "disallow",
         "policies": [
-          { "from": "pages", "allow": ["chat", "diagnosis", "profile", "reference", "manuscript", "materials", "modals", "shared", "common", "dev", "services", "store", "hooks", "db", "types", "utils", "config", "assets"] },
+          { "from": "pages", "allow": ["chat", "diagnosis", "profile", "reference", "manuscript", "materials", "modals", "onboarding", "shared", "common", "dev", "services", "store", "hooks", "db", "types", "utils", "config", "assets"] },
           { "from": "chat", "allow": ["shared", "common", "store", "hooks", "types", "utils", "config", "services", "assets"] },
           { "from": "diagnosis", "allow": ["shared", "common", "store", "hooks", "types", "utils", "config", "services", "assets"] },
           { "from": "profile", "allow": ["shared", "common", "store", "hooks", "types", "utils", "config", "services", "assets"] },

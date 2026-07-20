@@ -1,6 +1,7 @@
 import { useState, useCallback } from 'react';
 import { View, Text, FlatList, TouchableOpacity, StyleSheet, ActivityIndicator } from 'react-native';
 import { useRouter } from 'expo-router';
+import { PageHeader } from '@/components/shared/PageHeader';
 import { useChatStore } from '@/store/chat-store';
 import { useFocusRefresh } from '@/hooks/useFocusRefresh';
 import {
@@ -62,20 +63,14 @@ export default function ChatListPage() {
 
   return (
     <View style={styles.container}>
-      {/* Navbar */}
-      <View style={styles.navbar}>
-        <Text style={styles.navbarTitle}>对话</Text>
-        <TouchableOpacity
-          style={styles.navbarAddBtn}
-          onPress={handleNewChat}
-          activeOpacity={0.7}
-        >
-          <Text style={styles.navbarAddIcon}>+</Text>
-        </TouchableOpacity>
-      </View>
+      <PageHeader
+        title="对话"
+        onBack={() => router.back()}
+        rightAction={{ label: '新建', onPress: handleNewChat }}
+      />
 
       {/* 快捷入口 */}
-      <TouchableOpacity style={styles.quickStartCard} onPress={handleNewChat} activeOpacity={0.8}>
+      <TouchableOpacity accessibilityRole="button" style={styles.quickStartCard} onPress={handleNewChat} activeOpacity={0.8}>
         <View style={styles.quickStartIcon}>
           <Text style={styles.quickStartIconText}>✨</Text>
         </View>
@@ -125,34 +120,7 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     backgroundColor: colors.bgApp,
   },
-  navbar: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    justifyContent: 'space-between',
-    paddingHorizontal: spacing.lg,
-    paddingVertical: spacing.lg,
-    borderBottomWidth: 1,
-    borderBottomColor: colors.divider,
-    backgroundColor: colors.bgApp,
-  },
-  navbarTitle: {
-    fontSize: typography.headingSm.fontSize,
-    fontWeight: typography.headingSm.fontWeight,
-    color: colors.textPrimary,
-  },
-  navbarAddBtn: {
-    width: spacing.xxl,
-    height: spacing.xxl,
-    borderRadius: radius.base,
-    backgroundColor: colors.brand,
-    alignItems: 'center',
-    justifyContent: 'center',
-  },
-  navbarAddIcon: {
-    fontSize: typography.xl.fontSize,
-    color: colors.textOnBrand,
-    fontWeight: '600',
-  },
+
   quickStartCard: {
     flexDirection: 'row',
     alignItems: 'center',

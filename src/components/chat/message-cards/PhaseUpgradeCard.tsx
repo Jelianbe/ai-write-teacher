@@ -43,7 +43,7 @@ export function PhaseUpgradeCard({
       </Text>
 
       <View style={styles.buttonRow}>
-        <TouchableOpacity
+        <TouchableOpacity accessibilityRole="button"
           style={styles.continueButton}
           onPress={onContinue}
           activeOpacity={0.8}
@@ -52,7 +52,7 @@ export function PhaseUpgradeCard({
         </TouchableOpacity>
 
         {onViewProfile && (
-          <TouchableOpacity
+          <TouchableOpacity accessibilityRole="button"
             style={styles.viewProfileButton}
             onPress={onViewProfile}
             activeOpacity={0.8}

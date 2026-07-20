@@ -55,15 +55,15 @@ export function ProgressReport({ report, sessionId: _sessionId, onBack }: Progre
   return (
     <View style={styles.container}>
       <View style={styles.header}>
-        <TouchableOpacity onPress={onBack} style={styles.headerButton}>
+        <TouchableOpacity accessibilityRole="button" onPress={onBack} style={styles.headerButton}>
           <Text style={styles.backText}>{REPORT_TEXT.back}</Text>
         </TouchableOpacity>
         <Text style={styles.title}>{REPORT_TEXT.title}</Text>
         <View style={styles.headerActions}>
-          <TouchableOpacity onPress={handleCopy} style={styles.iconButton}>
+          <TouchableOpacity accessibilityRole="button" onPress={handleCopy} style={styles.iconButton}>
             <Text style={styles.iconText}>{REPORT_TEXT.copyIcon}</Text>
           </TouchableOpacity>
-          <TouchableOpacity onPress={handleShare} style={styles.iconButton}>
+          <TouchableOpacity accessibilityRole="button" onPress={handleShare} style={styles.iconButton}>
             <Text style={styles.iconText}>{REPORT_TEXT.shareIcon}</Text>
           </TouchableOpacity>
         </View>

@@ -1,13 +1,13 @@
 /**
- * FileUploadModal 组件测试 — Phase C
+ * WorkImportModal 组件测试 — Phase C
  *
  * 验证：
- * 1. 上传中/非上传状态切换
+ * 1. 导入中/非导入状态切换
  * 2. 进度条逻辑
  * 3. 错误状态显示
  * 4. 选项按钮（选择文件/粘贴文本）
  */
-describe('FileUploadModal 组件', () => {
+describe('WorkImportModal 组件', () => {
   describe('上传状态切换', () => {
     it('uploading=false 时显示选项按钮', () => {
       const uploading = false;

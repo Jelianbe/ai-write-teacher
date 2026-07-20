@@ -16,6 +16,7 @@ import {
   deleteManuscript,
 } from '@/db/dao/basic-dao';
 import { useBookStore } from '@/store/book-store';
+import { PageHeader } from '@/components/shared/PageHeader';
 import type { Manuscript } from '@/types/db';
 import { colors, spacing, radius, typography } from '@/config/theme';
 
@@ -140,16 +141,15 @@ export default function ProjectSettingsPage() {
       contentContainerStyle={styles.scrollContent}
       keyboardShouldPersistTaps="handled"
     >
-      {/* Navbar */}
-      <View style={styles.navbar}>
-        <TouchableOpacity onPress={() => router.back()} style={styles.navBackBtn}>
-          <Text style={styles.navBackText}>← 返回</Text>
-        </TouchableOpacity>
-        <Text style={styles.navTitle}>项目设置</Text>
-        <TouchableOpacity onPress={handleSave} style={styles.navSaveBtn}>
-          <Text style={styles.navSaveText}>保存</Text>
-        </TouchableOpacity>
-      </View>
+      <PageHeader
+        title="项目设置"
+        onBack={() => router.back()}
+        breadcrumbs={['书架', name || '作品', '设置']}
+        rightAction={{
+          label: '保存',
+          onPress: handleSave,
+        }}
+      />
 
       {/* 作品名称 */}
       <View style={styles.section}>
@@ -157,6 +157,8 @@ export default function ProjectSettingsPage() {
 
         <Text style={styles.inputLabel}>作品名称</Text>
         <TextInput
+          accessibilityLabel="作品名称"
+          accessibilityHint="修改作品的名称"
           style={styles.textInput}
           value={name}
           onChangeText={setName}
@@ -167,7 +169,7 @@ export default function ProjectSettingsPage() {
         <Text style={styles.inputLabel}>体裁</Text>
         <View style={styles.chipGroup}>
           {GENRES.map((g) => (
-            <TouchableOpacity
+            <TouchableOpacity accessibilityRole="button"
               key={g}
               style={[styles.chip, genre === g && styles.chipActive]}
               onPress={() => setGenre(g)}
@@ -182,6 +184,8 @@ export default function ProjectSettingsPage() {
 
         <Text style={styles.inputLabel}>简介</Text>
         <TextInput
+          accessibilityLabel="作品简介"
+          accessibilityHint="修改作品的简介描述"
           style={[styles.textInput, styles.textArea]}
           value={description}
           onChangeText={setDescription}
@@ -200,12 +204,12 @@ export default function ProjectSettingsPage() {
           {tags.map((tag, i) => (
             <View key={i} style={styles.tag}>
               <Text style={styles.tagText}>{tag}</Text>
-              <TouchableOpacity onPress={() => removeTag(i)} style={styles.tagRemove}>
+              <TouchableOpacity accessibilityRole="button" onPress={() => removeTag(i)} style={styles.tagRemove}>
                 <Text style={styles.tagRemoveText}>×</Text>
               </TouchableOpacity>
             </View>
           ))}
-          <TouchableOpacity style={styles.addTagBtn} onPress={addTag}>
+          <TouchableOpacity accessibilityRole="button" style={styles.addTagBtn} onPress={addTag}>
             <Text style={styles.addTagText}>+ 添加标签</Text>
           </TouchableOpacity>
         </View>
@@ -226,7 +230,7 @@ export default function ProjectSettingsPage() {
       {/* 危险区 */}
       <View style={styles.section}>
         <Text style={[styles.sectionTitle, styles.dangerSectionTitle]}>危险区</Text>
-        <TouchableOpacity style={styles.deleteBtn} onPress={handleDelete}>
+        <TouchableOpacity accessibilityRole="button" style={styles.deleteBtn} onPress={handleDelete}>
           <Text style={styles.deleteBtnText}>删除项目</Text>
         </TouchableOpacity>
         <Text style={styles.deleteWarning}>
@@ -252,37 +256,6 @@ const styles = StyleSheet.create({
     justifyContent: 'center',
     alignItems: 'center',
     backgroundColor: colors.bgApp,
-  },
-  navbar: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    justifyContent: 'space-between',
-    marginBottom: spacing.lg,
-    paddingVertical: spacing.md,
-  },
-  navBackBtn: {
-    paddingVertical: spacing.sm,
-  },
-  navBackText: {
-    fontSize: typography.base.fontSize,
-    color: colors.brand,
-    fontWeight: '500',
-  },
-  navTitle: {
-    fontSize: typography.headingSm.fontSize,
-    fontWeight: typography.headingSm.fontWeight,
-    color: colors.textPrimary,
-  },
-  navSaveBtn: {
-    backgroundColor: colors.brand,
-    paddingHorizontal: spacing.lg,
-    paddingVertical: spacing.md,
-    borderRadius: radius.base,
-  },
-  navSaveText: {
-    fontSize: typography.base.fontSize,
-    fontWeight: '500',
-    color: colors.textOnBrand,
   },
   section: {
     marginBottom: spacing.xl,

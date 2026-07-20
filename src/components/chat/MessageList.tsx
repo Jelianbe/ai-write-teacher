@@ -45,6 +45,7 @@ interface MessageListProps {
   onDismissEvaluationReport: (messageId: string) => void;
   onRetryLastMessage: () => void;
   onSaveToFile?: (message: Message) => void;
+  onAdoptToChapter?: (message: Message) => void;
 }
 
 export function MessageList({
@@ -78,6 +79,7 @@ export function MessageList({
   onDismissEvaluationReport,
   onRetryLastMessage,
   onSaveToFile,
+  onAdoptToChapter,
 }: MessageListProps) {
   const data: Message[] = [...messages];
   if (isStreaming && streamingContent) {
@@ -129,6 +131,7 @@ export function MessageList({
           onDismissEvaluationReport={onDismissEvaluationReport}
           onRetryLastMessage={onRetryLastMessage}
           onSaveToFile={onSaveToFile}
+          onAdoptToChapter={onAdoptToChapter}
         />
       );
     },
@@ -158,6 +161,7 @@ export function MessageList({
       onDismissEvaluationReport,
       onRetryLastMessage,
       onSaveToFile,
+      onAdoptToChapter,
     ]
   );
 
@@ -179,13 +183,13 @@ export function MessageList({
             <Text style={styles.deleteConfirmTitle}>确认删除</Text>
             <Text style={styles.deleteConfirmMessage}>确定要删除这条消息吗？此操作不可撤销。</Text>
             <View style={styles.deleteConfirmButtons}>
-              <TouchableOpacity
+              <TouchableOpacity accessibilityRole="button"
                 style={styles.deleteCancelButton}
                 onPress={onCancelDelete}
               >
                 <Text style={styles.deleteCancelText}>取消</Text>
               </TouchableOpacity>
-              <TouchableOpacity
+              <TouchableOpacity accessibilityRole="button"
                 style={styles.deleteConfirmButton}
                 onPress={onConfirmDelete}
                 disabled={deletingMessageId !== null}

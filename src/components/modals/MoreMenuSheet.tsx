@@ -50,7 +50,7 @@ export function MoreMenuSheet({
       animationType="fade"
       onRequestClose={onClose}
     >
-      <TouchableOpacity
+      <TouchableOpacity accessibilityRole="button"
         style={styles.overlay}
         activeOpacity={1}
         onPress={onClose}
@@ -60,7 +60,7 @@ export function MoreMenuSheet({
           <View style={styles.handleBar} />
 
           {/* Menu items */}
-          <TouchableOpacity
+          <TouchableOpacity accessibilityRole="button"
             style={styles.menuItem}
             onPress={() => handleWip(MENU_TEXT.exportWip)}
             activeOpacity={0.5}
@@ -72,7 +72,7 @@ export function MoreMenuSheet({
             </View>
           </TouchableOpacity>
 
-          <TouchableOpacity
+          <TouchableOpacity accessibilityRole="button"
             style={styles.menuItem}
             onPress={() => handleWip(MENU_TEXT.shareWip)}
             activeOpacity={0.5}
@@ -84,19 +84,19 @@ export function MoreMenuSheet({
             </View>
           </TouchableOpacity>
 
-          <TouchableOpacity style={styles.menuItem} onPress={handleSettings}>
+          <TouchableOpacity accessibilityRole="button" style={styles.menuItem} onPress={handleSettings}>
             <Text style={styles.menuIcon}>⚙️</Text>
             <Text style={styles.menuText}>项目设置</Text>
           </TouchableOpacity>
 
           <View style={styles.divider} />
 
-          <TouchableOpacity style={styles.menuItem} onPress={handleDelete}>
+          <TouchableOpacity accessibilityRole="button" style={styles.menuItem} onPress={handleDelete}>
             <Text style={[styles.menuIcon, styles.dangerIcon]}>🗑️</Text>
             <Text style={styles.dangerText}>删除项目</Text>
           </TouchableOpacity>
 
-          <TouchableOpacity style={styles.cancelBtn} onPress={onClose}>
+          <TouchableOpacity accessibilityRole="button" style={styles.cancelBtn} onPress={onClose}>
             <Text style={styles.cancelText}>取消</Text>
           </TouchableOpacity>
         </View>

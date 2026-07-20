@@ -1,5 +1,6 @@
 /**
- * 建表语句（9 张表）— 严格对应 PRD-V2.1-数据模型规格.md（含 V2.1.1 增补 session_reference）。
+ * 建表语句（11 张表）— 严格对应 PRD-V2.1-数据模型规格.md（含 V2.1.1 增补 session_reference、V2.1.2 app_state/error_logs）。
+ * 第 12 张表 attached_files 在 migrations.ts v5 中通过 ALTER 增量建。
  * 用 TS 字符串常量而非 .sql 文件：RN/Metro 默认不打包 .sql，字符串最省事。
  * 所有 CREATE 都带 IF NOT EXISTS，作为迁移 v1 的内容执行。
  */

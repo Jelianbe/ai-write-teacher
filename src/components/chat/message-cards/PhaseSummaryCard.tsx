@@ -108,7 +108,7 @@ export function PhaseSummaryCard({
       )}
 
       <View style={styles.buttonContainer}>
-        <TouchableOpacity
+        <TouchableOpacity accessibilityRole="button"
           style={[styles.primaryButton, { backgroundColor: config.color }]}
           onPress={onContinueTraining}
           activeOpacity={0.8}
@@ -117,7 +117,7 @@ export function PhaseSummaryCard({
         </TouchableOpacity>
 
         <View style={styles.secondaryButtonRow}>
-          <TouchableOpacity
+          <TouchableOpacity accessibilityRole="button"
             style={styles.secondaryButton}
             onPress={onViewProfile}
             activeOpacity={0.8}
@@ -125,7 +125,7 @@ export function PhaseSummaryCard({
             <Text style={styles.secondaryButtonText}>查看学员画像</Text>
           </TouchableOpacity>
 
-          <TouchableOpacity
+          <TouchableOpacity accessibilityRole="button"
             style={styles.secondaryButton}
             onPress={onBackToChat}
             activeOpacity={0.8}

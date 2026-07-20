@@ -22,7 +22,7 @@ export function Breadcrumb({ items }: BreadcrumbProps) {
         const isLast = index === items.length - 1;
         return (
           <View key={`${item.label}-${index}`} style={styles.itemWrapper}>
-            <TouchableOpacity
+            <TouchableOpacity accessibilityRole="button"
               disabled={!item.onPress || isLast}
               onPress={item.onPress}
               activeOpacity={0.6}

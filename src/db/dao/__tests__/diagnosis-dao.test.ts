@@ -211,13 +211,21 @@ describe('diagnosis-dao', () => {
 
   describe('resolveProblem', () => {
     test('标记症候为已解决', async () => {
+      // T-004 修复后 resolveSyndromesBatch 加了 summary 重算：
+      //   1) UPDATE active_problem（status='resolved'）
+      //   2) SELECT counts（total/resolved）
+      //   3) SELECT sessionRow（diagnosis_summary）
+      //   4) UPDATE sessions（diagnosis_summary）
+      mockDb.getFirstAsync
+        .mockResolvedValueOnce({ total: 1, resolved: 1 })
+        .mockResolvedValueOnce({ diagnosis_summary: '{}' });
+
       await resolveProblem('s1', 'P001');
 
-      // Wave 6 后 resolveProblem 内部走 resolveSyndromesBatch，参数顺序：
-      // [resolvedAt, updated_at, sessionId, ...syndromeIds]
+      // T-004 修复后参数顺序：[resolvedAt, sessionId, ...syndromeIds]（去掉 updated_at）
       expect(mockDb.runAsync).toHaveBeenCalledWith(
         expect.stringContaining("status = 'resolved'"),
-        [1700000000, 1700000000, 's1', 'P001'],
+        [1700000000, 's1', 'P001'],
       );
     });
   });

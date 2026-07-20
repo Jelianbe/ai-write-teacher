@@ -1,0 +1,10 @@
+﻿--------- beginning of main
+07-19 19:11:45.070 I/ReactNativeJS(11131): [perf] render:root: 7.8ms
+07-19 19:11:45.097 I/ReactNativeJS(11131): [perf] render:root: 7.5ms
+07-19 19:11:45.125 I/ReactNativeJS(11131): [perf] render:root: 8.0ms
+07-19 19:11:45.142 I/ReactNativeJS(11131): [perf] render:root: 7.7ms
+07-19 19:11:45.164 I/ReactNativeJS(11131): [perf] render:root: 9.7ms
+07-19 19:11:45.204 I/ReactNativeJS(11131): [perf] render:root: 7.1ms
+07-19 19:11:45.213 I/ReactNativeJS(11131): [perf] render:root: 0.6ms
+07-19 19:11:45.455 I/ReactNativeJS(11131): [perf] render:root: 0.5ms
+--------- beginning of system

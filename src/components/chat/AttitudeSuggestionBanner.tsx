@@ -40,14 +40,14 @@ export function AttitudeSuggestionBanner({
           {suggestion.reason}
         </Text>
         <View style={styles.actions}>
-          <TouchableOpacity
+          <TouchableOpacity accessibilityRole="button"
             style={styles.acceptButton}
             onPress={onAccept}
             activeOpacity={BANNER_TEXT.activeOpacity.accept}
           >
             <Text style={styles.acceptText}>{BANNER_TEXT.switchTo(targetLabel)}</Text>
           </TouchableOpacity>
-          <TouchableOpacity
+          <TouchableOpacity accessibilityRole="button"
             style={styles.dismissButton}
             onPress={onDismiss}
             activeOpacity={BANNER_TEXT.activeOpacity.dismiss}

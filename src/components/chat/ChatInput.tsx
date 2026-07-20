@@ -23,6 +23,7 @@ interface ChatInputProps {
   onInputChange: (text: string) => void;
   onSend: () => void;
   onUploadFile: () => void;
+  onMention: () => void;
   /** 入口标识：'manuscript' 显示诊断模式占位符 */
   entryPoint?: string;
 }
@@ -33,6 +34,7 @@ export function ChatInput({
   onInputChange,
   onSend,
   onUploadFile,
+  onMention,
   entryPoint,
 }: ChatInputProps) {
   const placeholder = entryPoint === 'manuscript'
@@ -41,7 +43,7 @@ export function ChatInput({
   return (
     <View style={styles.inputBar}>
       {/* + 按钮 (secondary) */}
-      <TouchableOpacity
+      <TouchableOpacity accessibilityRole="button"
         style={styles.plusButton}
         onPress={onUploadFile}
         activeOpacity={INPUT_TEXT.activeOpacity.normal}
@@ -50,9 +52,11 @@ export function ChatInput({
       </TouchableOpacity>
 
       {/* @ 按钮 (ghost) */}
-      <TouchableOpacity
+      <TouchableOpacity accessibilityRole="button"
+        accessibilityLabel="添加引用"
+        accessibilityHint="打开引用选择器，选择要引用的作品或章节"
         style={styles.atButton}
-        onPress={onUploadFile}
+        onPress={onMention}
         activeOpacity={INPUT_TEXT.activeOpacity.normal}
       >
         <Text style={styles.atIcon}>{INPUT_TEXT.atIcon}</Text>
@@ -60,6 +64,8 @@ export function ChatInput({
 
       {/* 圆角输入框 */}
       <TextInput
+        accessibilityLabel="消息输入框"
+        accessibilityHint="输入要发送给月笙的消息"
         style={styles.input}
         value={input}
         onChangeText={onInputChange}
@@ -70,7 +76,7 @@ export function ChatInput({
       />
 
       {/* 圆形品牌色发送按钮 */}
-      <TouchableOpacity
+      <TouchableOpacity accessibilityRole="button"
         style={[
           styles.sendButton,
           (!input.trim() || isStreaming) && styles.sendButtonDisabled,

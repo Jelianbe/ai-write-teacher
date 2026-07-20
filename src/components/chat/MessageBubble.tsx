@@ -1,6 +1,7 @@
 import { memo } from 'react';
 import { Text, TouchableOpacity, StyleSheet, Animated, View } from 'react-native';
 import { DiagnosisCard } from '../diagnosis/DiagnosisCard';
+import { Icon } from '@/components/shared/Icon';
 import { PracticeTaskCard } from '../diagnosis/PracticeTaskCard';
 import { EvaluationReportPanel } from '../profile/EvaluationReportPanel';
 import { PhaseUpgradeCard, PartialAgreementCard, PhaseSummaryCard, DiagnosisFailedCard } from './message-cards';
@@ -40,6 +41,7 @@ interface MessageBubbleProps {
   onDismissEvaluationReport: (messageId: string) => void;
   onRetryLastMessage: () => void;
   onSaveToFile?: (message: Message) => void;
+  onAdoptToChapter?: (message: Message) => void;
 }
 
 /** 格式化消息时间戳为 HH:mm */
@@ -80,9 +82,12 @@ export const MessageBubble = memo(function MessageBubble({
   onDismissEvaluationReport,
   onRetryLastMessage,
   onSaveToFile,
+  onAdoptToChapter,
 }: MessageBubbleProps) {
   const isLastAssistant = message.role === 'assistant' && index === totalCount - 1;
   const showDiagnosis = isLastAssistant && latestDiagnosis && latestDiagnosis.syndromes.length > 0;
+  const hasRewriteContent = message.role === 'assistant' &&
+    (message.content.includes('改写') || message.content.includes('修改') || message.content.includes('建议'));
 
   const parseCardPayload = <T,>(contentType: MessageType): T | null => {
     if (message.message_type !== contentType) return null;
@@ -241,7 +246,7 @@ export const MessageBubble = memo(function MessageBubble({
                   </View>
                 </View>
               )}
-              <TouchableOpacity
+              <TouchableOpacity accessibilityRole="button"
                 style={[
                   styles.bubble,
                   styles.userBubble,
@@ -256,13 +261,13 @@ export const MessageBubble = memo(function MessageBubble({
                 </Text>
               </TouchableOpacity>
               {message.status === 'failed' && (
-                <TouchableOpacity
+                <TouchableOpacity accessibilityRole="button"
                   style={styles.retryButton}
                   onPress={onRetryLastMessage}
                   disabled={isStreaming}
                   activeOpacity={0.8}
                 >
-                  <Text style={styles.retryIcon}>⚠</Text>
+                  <Icon name="⚠" size={14} color={colors.danger} />
                   <Text style={styles.retryText}>发送失败，点击重试</Text>
                 </TouchableOpacity>
               )}
@@ -275,7 +280,7 @@ export const MessageBubble = memo(function MessageBubble({
                 </View>
               </View>
               <View style={styles.assistantContent}>
-                <TouchableOpacity
+                <TouchableOpacity accessibilityRole="button"
                   style={[
                     styles.bubble,
                     styles.assistantBubble,
@@ -292,15 +297,30 @@ export const MessageBubble = memo(function MessageBubble({
                   <Text style={styles.timestamp}>
                     {formatMessageTime(message.timestamp)}
                   </Text>
-                  {onSaveToFile && !streamingBubble && (
-                    <TouchableOpacity
-                      style={styles.saveActionBtn}
-                      onPress={() => onSaveToFile(message)}
-                      activeOpacity={0.7}
-                    >
-                      <Text style={styles.saveActionBtnText}>💾 保存到文件</Text>
-                    </TouchableOpacity>
-                  )}
+                  <View style={styles.actionBtnGroup}>
+                    {hasRewriteContent && onAdoptToChapter && !streamingBubble && (
+                      <TouchableOpacity accessibilityRole="button"
+                        accessibilityLabel="采纳到章节"
+                        accessibilityHint="将 AI 改写内容保存到对应章节"
+                        style={styles.adoptActionBtn}
+                        onPress={() => onAdoptToChapter(message)}
+                        activeOpacity={0.7}
+                      >
+                        <Icon name="📥" size={12} color={colors.success} />
+                      <Text style={styles.adoptActionBtnText}>采纳到章节</Text>
+                      </TouchableOpacity>
+                    )}
+                    {onSaveToFile && !streamingBubble && (
+                      <TouchableOpacity accessibilityRole="button"
+                        style={styles.saveActionBtn}
+                        onPress={() => onSaveToFile(message)}
+                        activeOpacity={0.7}
+                      >
+                        <Icon name="💾" size={12} color={colors.brand} />
+                        <Text style={styles.saveActionBtnText}>保存到文件</Text>
+                      </TouchableOpacity>
+                    )}
+                  </View>
                 </View>
               </View>
             </View>
@@ -455,7 +475,28 @@ const styles = StyleSheet.create({
     marginTop: spacing.sm,
     paddingLeft: spacing.sm,
   },
+  actionBtnGroup: {
+    flexDirection: 'row',
+    gap: spacing.sm,
+  },
+  adoptActionBtn: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: spacing.xs,
+    paddingHorizontal: spacing.md,
+    paddingVertical: spacing.xs,
+    backgroundColor: colors.successSoft,
+    borderRadius: radius.md,
+  },
+  adoptActionBtnText: {
+    fontSize: typography.xs.fontSize,
+    color: colors.success,
+    fontWeight: '500',
+  },
   saveActionBtn: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: spacing.xs,
     paddingHorizontal: spacing.md,
     paddingVertical: spacing.xs,
     backgroundColor: colors.brandSoft,

@@ -50,7 +50,7 @@ export function ChatSessionCard({ session, onPress, manuscriptTitle }: ChatSessi
   const avatarColor = getAvatarColor(session.id.charCodeAt(0) || 0);
 
   return (
-    <TouchableOpacity
+    <TouchableOpacity accessibilityRole="button"
       style={styles.card}
       onPress={() => onPress(session)}
       activeOpacity={0.7}

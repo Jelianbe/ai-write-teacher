@@ -66,12 +66,12 @@ export function SyndromeDetailModal({ visible, syndrome, onClose }: SyndromeDeta
       animationType="slide"
       onRequestClose={onClose}
     >
-      <TouchableOpacity
+      <TouchableOpacity accessibilityRole="button"
         style={styles.overlay}
         activeOpacity={1}
         onPress={onClose}
       >
-        <TouchableOpacity
+        <TouchableOpacity accessibilityRole="button"
           style={styles.panel}
           activeOpacity={1}
           onPress={(e) => e.stopPropagation()}
@@ -80,7 +80,7 @@ export function SyndromeDetailModal({ visible, syndrome, onClose }: SyndromeDeta
 
           <View style={styles.header}>
             <SyndromeTag name={syndrome.name} severity={syndrome.currentSeverity} />
-            <TouchableOpacity
+            <TouchableOpacity accessibilityRole="button"
               style={styles.closeButton}
               onPress={onClose}
               activeOpacity={MODAL_TEXT.activeOpacity}

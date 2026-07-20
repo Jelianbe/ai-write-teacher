@@ -14,7 +14,7 @@ import { addReference } from '@/db/dao/reference-dao';
 import { useChatStore } from '@/store/chat-store';
 import { colors, spacing, radius, typography } from '@/config/theme';
 
-interface FileUploadModalProps {
+interface WorkImportModalProps {
   visible: boolean;
   onClose: () => void;
   onUploadComplete: (manuscriptId: string, firstChapterId: string, meta?: {
@@ -25,24 +25,24 @@ interface FileUploadModalProps {
 }
 
 const UPLOAD_TEXT = {
-  title: '上传作品',
-  subtitle: '从文件导入或粘贴文本',
+  title: '导入作品',
+  subtitle: '从文件导入小说，自动按章节拆分',
   options: {
-    pickFile: { title: '选择文件', desc: '支持 .txt .md 格式', icon: '📁' },
+    pickFile: { title: '选择文件', desc: '支持 .txt .md 格式，自动识别章节', icon: '📖' },
     pasteText: { title: '粘贴文本', desc: '直接粘贴小说内容', icon: '📋' },
   },
   cancel: '取消',
   fileReadError: '文件读取失败',
   noChapters: '未识别到有效章节内容',
-  uploadFailed: '上传失败',
+  uploadFailed: '导入失败',
   createFailed: '创建作品失败',
   pickingFile: '正在选择文件...',
   readingFile: (name: string) => `正在读取: ${name}`,
-  parsing: '正在解析内容...',
+  parsing: '正在解析章节...',
   creatingWork: (title: string) => `正在创建作品: ${title}`,
   creatingChapter: (i: number, total: number) => `正在创建章节 ${i + 1}/${total}`,
   settingRef: '正在设置引用...',
-  uploadDone: '上传完成！',
+  uploadDone: '导入完成！',
   pasteTitle: '粘贴文本',
   pastePlaceholder: '在此输入或粘贴小说文本...',
   pasteConfirm: '确认导入',
@@ -50,7 +50,7 @@ const UPLOAD_TEXT = {
   activeOpacity: 0.7,
 } as const;
 
-export function FileUploadModal({ visible, onClose, onUploadComplete }: FileUploadModalProps) {
+export function WorkImportModal({ visible, onClose, onUploadComplete }: WorkImportModalProps) {
   const [uploading, setUploading] = useState(false);
   const [progress, setProgress] = useState(0);
   const [progressText, setProgressText] = useState('');
@@ -195,12 +195,12 @@ export function FileUploadModal({ visible, onClose, onUploadComplete }: FileUplo
         animationType="slide"
         onRequestClose={onClose}
       >
-        <TouchableOpacity
+        <TouchableOpacity accessibilityRole="button"
           style={styles.overlay}
           activeOpacity={1}
           onPress={onClose}
         >
-          <TouchableOpacity
+          <TouchableOpacity accessibilityRole="button"
             style={styles.bottomSheet}
             activeOpacity={1}
             onPress={(e) => e.stopPropagation()}
@@ -219,7 +219,7 @@ export function FileUploadModal({ visible, onClose, onUploadComplete }: FileUplo
               </View>
             ) : (
               <View style={styles.optionsContainer}>
-                <TouchableOpacity
+                <TouchableOpacity accessibilityRole="button"
                   style={styles.optionButton}
                   onPress={handlePickFile}
                   activeOpacity={UPLOAD_TEXT.activeOpacity}
@@ -232,7 +232,7 @@ export function FileUploadModal({ visible, onClose, onUploadComplete }: FileUplo
                   <Text style={styles.optionArrow}>{UPLOAD_TEXT.arrow}</Text>
                 </TouchableOpacity>
 
-                <TouchableOpacity
+                <TouchableOpacity accessibilityRole="button"
                   style={styles.optionButton}
                   onPress={handlePasteText}
                   activeOpacity={UPLOAD_TEXT.activeOpacity}
@@ -254,7 +254,7 @@ export function FileUploadModal({ visible, onClose, onUploadComplete }: FileUplo
             )}
 
             {!uploading && (
-              <TouchableOpacity style={styles.cancelBtn} onPress={onClose}>
+              <TouchableOpacity accessibilityRole="button" style={styles.cancelBtn} onPress={onClose}>
                 <Text style={styles.cancelText}>{UPLOAD_TEXT.cancel}</Text>
               </TouchableOpacity>
             )}
@@ -269,18 +269,20 @@ export function FileUploadModal({ visible, onClose, onUploadComplete }: FileUplo
         animationType="fade"
         onRequestClose={() => { setPasteContent(''); setShowPasteModal(false); }}
       >
-        <TouchableOpacity
+        <TouchableOpacity accessibilityRole="button"
           style={styles.overlay}
           activeOpacity={1}
           onPress={() => { setPasteContent(''); setShowPasteModal(false); }}
         >
-          <TouchableOpacity
+          <TouchableOpacity accessibilityRole="button"
             style={styles.pasteModal}
             activeOpacity={1}
             onPress={(e) => e.stopPropagation()}
           >
             <Text style={styles.pasteTitle}>{UPLOAD_TEXT.pasteTitle}</Text>
             <TextInput
+              accessibilityLabel="粘贴作品内容"
+              accessibilityHint="粘贴或输入要导入的作品内容"
               style={styles.pasteInput}
               value={pasteContent}
               onChangeText={setPasteContent}
@@ -290,13 +292,13 @@ export function FileUploadModal({ visible, onClose, onUploadComplete }: FileUplo
               textAlignVertical="top"
             />
             <View style={styles.pasteActions}>
-              <TouchableOpacity
+              <TouchableOpacity accessibilityRole="button"
                 style={styles.cancelBtn}
                 onPress={() => { setPasteContent(''); setShowPasteModal(false); }}
               >
                 <Text style={styles.cancelText}>{UPLOAD_TEXT.cancel}</Text>
               </TouchableOpacity>
-              <TouchableOpacity style={styles.pasteConfirmBtn} onPress={handlePasteConfirm}>
+              <TouchableOpacity accessibilityRole="button" style={styles.pasteConfirmBtn} onPress={handlePasteConfirm}>
                 <Text style={styles.pasteConfirmText}>{UPLOAD_TEXT.pasteConfirm}</Text>
               </TouchableOpacity>
             </View>

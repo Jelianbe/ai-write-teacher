@@ -1,0 +1,4 @@
+﻿--------- beginning of main
+--------- beginning of system
+07-19 19:03:20.976 I/ReactNativeJS(10491): [perf] render:root: 0.8ms
+07-19 19:03:21.225 I/ReactNativeJS(10491): [perf] render:root: 2.5ms

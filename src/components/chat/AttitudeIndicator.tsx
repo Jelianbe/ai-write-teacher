@@ -48,7 +48,7 @@ export function AttitudeIndicator({
   return (
     <>
       {/* 顶部指示器 */}
-      <TouchableOpacity
+      <TouchableOpacity accessibilityRole="button"
         style={styles.indicator}
         onPress={() => setIsSheetVisible(true)}
         activeOpacity={ATTITUDE_TEXT.activeOpacity}
@@ -64,11 +64,11 @@ export function AttitudeIndicator({
         animationType="slide"
         onRequestClose={() => setIsSheetVisible(false)}
       >
-        <Pressable
+        <Pressable accessibilityRole="button"
           style={styles.overlay}
           onPress={() => setIsSheetVisible(false)}
         >
-          <Pressable
+          <Pressable accessibilityRole="button"
             style={styles.sheet}
             onPress={(e) => e.stopPropagation()}
           >
@@ -78,7 +78,7 @@ export function AttitudeIndicator({
               const color = ATTITUDE_COLORS[config?.color] ?? colors.textDisabled;
               const isActive = attitude === currentAttitude;
               return (
-                <TouchableOpacity
+                <TouchableOpacity accessibilityRole="button"
                   key={attitude}
                   style={[styles.option, isActive && styles.optionActive]}
                   onPress={() => handleSelect(attitude)}

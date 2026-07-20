@@ -85,7 +85,7 @@ export function GrowthOverviewCard({
       {/* Detail link */}
       <View style={styles.bottomRow}>
         <View style={styles.divider} />
-        <TouchableOpacity
+        <TouchableOpacity accessibilityRole="button"
           style={styles.detailLink}
           onPress={handleViewDetail}
         >
