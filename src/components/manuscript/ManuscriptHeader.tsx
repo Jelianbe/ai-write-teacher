@@ -1,6 +1,7 @@
 import { View, Text, TouchableOpacity, StyleSheet } from 'react-native';
+import { Ionicons } from '@expo/vector-icons';
 import { useRouter } from 'expo-router';
-import { colors, radius, spacing, typography } from '@/config/theme';
+import { colors, radius, spacing, typography, iconSize } from '@/config/theme';
 
 const SUB_TABS = ['章节', '对话', '文件'] as const;
 
@@ -25,8 +26,9 @@ export function ManuscriptHeader({
   return (
     <>
       <View style={styles.navbar}>
-        <TouchableOpacity accessibilityRole="button" onPress={() => router.back()} style={styles.navBackBtn}>
-          <Text style={styles.navBackText}>← 书架</Text>
+        <TouchableOpacity accessibilityRole="button" accessibilityLabel="返回书架" accessibilityHint="返回到书架页面" onPress={() => router.back()} style={styles.navBackBtn}>
+          <Ionicons name="chevron-back" size={iconSize.lg} color={colors.textPrimary} />
+          <Text style={styles.navBackText}>书架</Text>
         </TouchableOpacity>
         <TouchableOpacity accessibilityRole="button" style={styles.navMoreBtn} onPress={onMorePress}>
           <Text style={styles.navMoreIcon}>···</Text>
@@ -63,12 +65,17 @@ const styles = StyleSheet.create({
     marginBottom: spacing.lg,
   },
   navBackBtn: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    minHeight: 44,
+    paddingHorizontal: spacing.sm,
     paddingVertical: spacing.sm,
   },
   navBackText: {
     fontSize: typography.base.fontSize,
     color: colors.brand,
     fontWeight: '500',
+    marginLeft: 2,
   },
   navMoreBtn: {
     width: spacing.xxl,

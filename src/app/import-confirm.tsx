@@ -9,11 +9,12 @@ import {
   Alert,
 } from 'react-native';
 import { useRouter, useLocalSearchParams } from 'expo-router';
+import { Ionicons } from '@expo/vector-icons';
 import { pickDocument, readFileContent, parseDocument } from '@/services/file-parser';
 import { listChapters, createChaptersBatch } from '@/db/dao/basic-dao';
 import { ImportSuccessSheet } from '@/components/reference/ImportSuccessSheet';
 import { EmptyState } from '@/components/shared/EmptyState';
-import { colors, spacing, radius, typography } from '@/config/theme';
+import { colors, spacing, radius, typography, iconSize } from '@/config/theme';
 
 interface ParsedChapter {
   title: string;
@@ -133,7 +134,7 @@ export default function ImportConfirmPage() {
           style={styles.backBtn}
           onPress={() => router.back()}
         >
-          <Text style={styles.backIcon}>←</Text>
+          <Ionicons name="chevron-back" size={iconSize.lg} color={colors.textPrimary} />
         </TouchableOpacity>
         <Text style={styles.headerTitle}>追加章节</Text>
         <View style={styles.headerPlaceholder} />
@@ -274,10 +275,6 @@ const styles = StyleSheet.create({
     height: spacing.xl,
     justifyContent: 'center',
     alignItems: 'center',
-  },
-  backIcon: {
-    fontSize: typography.xl.fontSize,
-    color: colors.textPrimary,
   },
   headerTitle: {
     fontSize: typography.xl.fontSize,

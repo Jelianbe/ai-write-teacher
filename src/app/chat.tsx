@@ -22,7 +22,7 @@ import { ChatInput } from '@/components/chat/ChatInput';
 import { QuickChips } from '@/components/chat/QuickChips';
 import { TaskPanel } from '@/components/chat/TaskPanel';
 import { AttitudeSuggestionBanner } from '@/components/chat/AttitudeSuggestionBanner';
-import { ChatBreadcrumb } from '@/components/chat/ChatBreadcrumb';
+import { Breadcrumb } from '@/components/shared/Breadcrumb';
 import { ChatWelcome } from '@/components/chat/ChatWelcome';
 import { ChatModals } from '@/components/chat/ChatModals';
 import { AdoptToChapterSheet } from '@/components/modals/AdoptToChapterSheet';
@@ -336,7 +336,33 @@ export default function ChatPage() {
           onBack={() => router.back()}
         />
 
-        <ChatBreadcrumb primaryRef={primaryRef} />
+        {(() => {
+          let breadcrumbItems: { label: string; onPress?: () => void }[] = [];
+          if (params.entryPoint === 'manuscript') {
+            breadcrumbItems = [
+              { label: '书架', onPress: () => router.push('/bookshelf') },
+              {
+                label: params.manuscriptTitle || '作品',
+                onPress: () => router.push({
+                  pathname: '/manuscript-detail',
+                  params: { manuscriptId: params.manuscriptId, title: params.manuscriptTitle },
+                }),
+              },
+              { label: '对话' },
+            ];
+          } else if (primaryRef) {
+            breadcrumbItems = [
+              { label: '对话', onPress: () => router.push('/chat-list') },
+              { label: primaryRef.title || (primaryRef.ref_type === 'chapter' ? '章节' : '作品') },
+            ];
+          }
+          if (breadcrumbItems.length === 0) return null;
+          return (
+            <View style={styles.breadcrumbBar}>
+              <Breadcrumb items={breadcrumbItems} />
+            </View>
+          );
+        })()}
 
         {attitudeSuggestion && (
           <AttitudeSuggestionBanner
@@ -469,6 +495,15 @@ export default function ChatPage() {
 
 const styles = StyleSheet.create({
   container: { flex: 1, backgroundColor: colors.bgApp },
+  breadcrumbBar: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    paddingHorizontal: spacing.base,
+    paddingVertical: spacing.md,
+    backgroundColor: colors.bgSubtle,
+    borderBottomWidth: 1,
+    borderBottomColor: colors.divider,
+  },
   referenceToast: {
     backgroundColor: colors.brandSoft, paddingHorizontal: spacing.lg,
     paddingVertical: spacing.sm2, alignItems: 'center',
