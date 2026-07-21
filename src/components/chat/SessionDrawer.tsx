@@ -1,4 +1,4 @@
-import { useEffect, useRef } from 'react';
+import { useEffect, useMemo, useRef } from 'react';
 import {
   View,
   Text,
@@ -13,7 +13,7 @@ import type { SessionWithPhase } from '@/db/dao/basic-dao';
 import type { TeachingPhase } from '@/types/db';
 import { formatRelativeTime } from '@/utils/time';
 import { EmptyState } from '@/components/shared/EmptyState';
-import { colors, spacing, radius, typography, shadows } from '@/config/theme';
+import { spacing, radius, typography, shadows, useThemeColors, type ThemeColors } from '@/config/theme';
 
 const { width: SCREEN_WIDTH } = Dimensions.get('window');
 const DRAWER_WIDTH = SCREEN_WIDTH * 0.8;
@@ -65,6 +65,8 @@ export function SessionDrawer({
   onCreate,
   onClose,
 }: SessionDrawerProps) {
+  const { colors } = useThemeColors();
+  const styles = useMemo(() => getStyles(colors), [colors]);
   const slideAnim = useRef(new Animated.Value(-DRAWER_WIDTH)).current;
   const fadeAnim = useRef(new Animated.Value(0)).current;
 
@@ -201,131 +203,133 @@ export function SessionDrawer({
   );
 }
 
-const styles = StyleSheet.create({
-  container: {
-    flex: 1,
-    flexDirection: 'row',
-  },
-  overlay: {
-    ...StyleSheet.absoluteFill,
-    backgroundColor: colors.overlayStrong,
-  },
-  overlayTouch: {
-    flex: 1,
-  },
-  drawer: {
-    width: DRAWER_WIDTH,
-    height: '100%',
-    backgroundColor: colors.bgApp,
-    ...shadows.cardElevated,
-    elevation: 5,
-  },
-  drawerHeader: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    justifyContent: 'space-between',
-    paddingHorizontal: spacing.lg,
-    paddingVertical: spacing.md + spacing.sm2,
-    borderBottomWidth: 1,
-    borderBottomColor: colors.divider,
-  },
-  headerLeft: {
-    width: spacing.xxxl,
-  },
-  drawerTitle: {
-    fontSize: typography.headingSm.fontSize,
-    lineHeight: typography.headingSm.lineHeight,
-    fontWeight: typography.headingSm.fontWeight,
-    color: colors.textPrimary,
-  },
-  searchButton: {
-    width: spacing.xxxl,
-    height: spacing.xxxl,
-    borderRadius: radius.full,
-    alignItems: 'center',
-    justifyContent: 'center',
-  },
-  searchButtonText: {
-    fontSize: typography.lg.fontSize,
-  },
-  listContent: {
-    paddingVertical: spacing.md,
-  },
-  emptyContainer: {
-    flex: 1,
-    paddingTop: spacing.xxxl,
-  },
-  sessionCard: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    paddingHorizontal: spacing.lg,
-    paddingVertical: spacing.base,
-    borderBottomWidth: 1,
-    borderBottomColor: colors.divider,
-  },
-  avatar: {
-    width: spacing.xxxl,
-    height: spacing.xxxl,
-    borderRadius: spacing.xxxl / 2,
-    alignItems: 'center',
-    justifyContent: 'center',
-    marginRight: spacing.base,
-  },
-  avatarUnread: {
-    backgroundColor: colors.brand,
-  },
-  avatarRead: {
-    backgroundColor: colors.bgMuted,
-  },
-  avatarText: {
-    color: colors.textOnBrand,
-    fontSize: typography.headingSm.fontSize,
-    fontWeight: '600',
-  },
-  avatarTextRead: {
-    color: colors.textTertiary,
-  },
-  sessionContent: {
-    flex: 1,
-  },
-  sessionHeader: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    justifyContent: 'space-between',
-    marginBottom: spacing.xs,
-  },
-  sessionTitle: {
-    flex: 1,
-    fontSize: typography.base.fontSize,
-    lineHeight: typography.base.lineHeight,
-    fontWeight: '600',
-    color: colors.textPrimary,
-    marginRight: spacing.md,
-  },
-  sessionTime: {
-    fontSize: typography.xs.fontSize,
-    color: colors.textTertiary,
-    flexShrink: 0,
-  },
-  sessionMeta: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    justifyContent: 'space-between',
-  },
-  sessionWorkName: {
-    flex: 1,
-    fontSize: typography.bodySm.fontSize,
-    lineHeight: typography.bodySm.lineHeight,
-    color: colors.textTertiary,
-    marginRight: spacing.md,
-  },
-  phaseTag: {
-    paddingHorizontal: spacing.md,
-    paddingVertical: spacing.xs,
-    borderRadius: radius.sm,
-  },
-  phaseTagText: {
-    fontSize: typography.sm.fontSize,
-    fontWeight: '500',
-  },
-});
+function getStyles(colors: ThemeColors) {
+  return StyleSheet.create({
+    container: {
+      flex: 1,
+      flexDirection: 'row',
+    },
+    overlay: {
+      ...StyleSheet.absoluteFill,
+      backgroundColor: colors.overlayStrong,
+    },
+    overlayTouch: {
+      flex: 1,
+    },
+    drawer: {
+      width: DRAWER_WIDTH,
+      height: '100%',
+      backgroundColor: colors.bgApp,
+      ...shadows.cardElevated,
+      elevation: 5,
+    },
+    drawerHeader: {
+      flexDirection: 'row',
+      alignItems: 'center',
+      justifyContent: 'space-between',
+      paddingHorizontal: spacing.lg,
+      paddingVertical: spacing.md + spacing.sm2,
+      borderBottomWidth: 1,
+      borderBottomColor: colors.divider,
+    },
+    headerLeft: {
+      width: spacing.xxxl,
+    },
+    drawerTitle: {
+      fontSize: typography.headingSm.fontSize,
+      lineHeight: typography.headingSm.lineHeight,
+      fontWeight: typography.headingSm.fontWeight,
+      color: colors.textPrimary,
+    },
+    searchButton: {
+      width: spacing.xxxl,
+      height: spacing.xxxl,
+      borderRadius: radius.full,
+      alignItems: 'center',
+      justifyContent: 'center',
+    },
+    searchButtonText: {
+      fontSize: typography.lg.fontSize,
+    },
+    listContent: {
+      paddingVertical: spacing.md,
+    },
+    emptyContainer: {
+      flex: 1,
+      paddingTop: spacing.xxxl,
+    },
+    sessionCard: {
+      flexDirection: 'row',
+      alignItems: 'center',
+      paddingHorizontal: spacing.lg,
+      paddingVertical: spacing.base,
+      borderBottomWidth: 1,
+      borderBottomColor: colors.divider,
+    },
+    avatar: {
+      width: spacing.xxxl,
+      height: spacing.xxxl,
+      borderRadius: spacing.xxxl / 2,
+      alignItems: 'center',
+      justifyContent: 'center',
+      marginRight: spacing.base,
+    },
+    avatarUnread: {
+      backgroundColor: colors.brand,
+    },
+    avatarRead: {
+      backgroundColor: colors.bgMuted,
+    },
+    avatarText: {
+      color: colors.textOnBrand,
+      fontSize: typography.headingSm.fontSize,
+      fontWeight: '600',
+    },
+    avatarTextRead: {
+      color: colors.textTertiary,
+    },
+    sessionContent: {
+      flex: 1,
+    },
+    sessionHeader: {
+      flexDirection: 'row',
+      alignItems: 'center',
+      justifyContent: 'space-between',
+      marginBottom: spacing.xs,
+    },
+    sessionTitle: {
+      flex: 1,
+      fontSize: typography.base.fontSize,
+      lineHeight: typography.base.lineHeight,
+      fontWeight: '600',
+      color: colors.textPrimary,
+      marginRight: spacing.md,
+    },
+    sessionTime: {
+      fontSize: typography.xs.fontSize,
+      color: colors.textTertiary,
+      flexShrink: 0,
+    },
+    sessionMeta: {
+      flexDirection: 'row',
+      alignItems: 'center',
+      justifyContent: 'space-between',
+    },
+    sessionWorkName: {
+      flex: 1,
+      fontSize: typography.bodySm.fontSize,
+      lineHeight: typography.bodySm.lineHeight,
+      color: colors.textTertiary,
+      marginRight: spacing.md,
+    },
+    phaseTag: {
+      paddingHorizontal: spacing.md,
+      paddingVertical: spacing.xs,
+      borderRadius: radius.sm,
+    },
+    phaseTagText: {
+      fontSize: typography.sm.fontSize,
+      fontWeight: '500',
+    },
+  });
+}

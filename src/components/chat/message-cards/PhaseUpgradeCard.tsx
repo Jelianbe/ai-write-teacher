@@ -1,5 +1,6 @@
+import { useMemo } from 'react';
 import { View, Text, StyleSheet, TouchableOpacity } from 'react-native';
-import { colors, spacing, radius, typography, shadows } from '@/config/theme';
+import { spacing, radius, typography, shadows, useThemeColors, type ThemeColors } from '@/config/theme';
 import {
   PHASE_UPGRADE_LABELS,
   PHASE_DEFAULT_LABEL,
@@ -21,6 +22,8 @@ export function PhaseUpgradeCard({
   onContinue,
   onViewProfile,
 }: PhaseUpgradeCardProps) {
+  const { colors } = useThemeColors();
+  const styles = useMemo(() => getStyles(colors), [colors]);
   return (
     <View style={styles.card}>
       <View style={styles.iconContainer}>
@@ -75,89 +78,91 @@ const CARD = {
   gap: 14,
 } as const;
 
-const styles = StyleSheet.create({
-  card: {
-    backgroundColor: colors.bgApp,
-    borderRadius: radius.xl2,
-    padding: spacing.xl,
-    marginHorizontal: spacing.lg,
-    marginVertical: spacing.md,
-    alignItems: 'center',
-    gap: CARD.gap,
-    borderWidth: 1,
-    borderColor: colors.borderSolid,
-    ...shadows.cardElevated,
-  },
-  iconContainer: {
-    width: CARD.iconSize,
-    height: CARD.iconSize,
-    borderRadius: CARD.iconSize / 2,
-    backgroundColor: colors.resultBg.partial,
-    alignItems: 'center',
-    justifyContent: 'center',
-  },
-  icon: {
-    fontSize: CARD.iconFontSize,
-  },
-  title: {
-    fontSize: typography.xxl.fontSize,
-    fontWeight: '700',
-    color: colors.textPrimary,
-    textAlign: 'center',
-  },
-  phaseContainer: {
-    backgroundColor: colors.brandSoft,
-    paddingHorizontal: spacing.lg,
-    paddingVertical: spacing.md2,
-    borderRadius: radius.xl,
-  },
-  phaseLabel: {
-    fontSize: typography.lg.fontSize,
-    fontWeight: '600',
-    color: colors.brand,
-  },
-  unlockText: {
-    fontSize: typography.base.fontSize,
-    color: colors.textSecondary,
-    textAlign: 'center',
-    lineHeight: typography.base.lineHeight,
-  },
-  encourageText: {
-    fontSize: typography.headingXs.fontSize,
-    color: colors.textTertiary,
-    textAlign: 'center',
-    fontStyle: 'italic',
-  },
-  buttonRow: {
-    flexDirection: 'row',
-    gap: spacing.base,
-    width: '100%',
-    marginTop: spacing.sm,
-  },
-  continueButton: {
-    flex: 1,
-    backgroundColor: colors.brand,
-    borderRadius: radius.xl,
-    paddingVertical: CARD.buttonPaddingVertical,
-    alignItems: 'center',
-  },
-  continueButtonText: {
-    fontSize: CARD.buttonTextSize,
-    fontWeight: '600',
-    color: colors.textOnBrand,
-  },
-  viewProfileButton: {
-    flex: 1,
-    backgroundColor: colors.bgApp,
-    borderWidth: 1,
-    borderColor: colors.brand,
-    borderRadius: radius.xl,
-    paddingVertical: CARD.buttonPaddingVertical,
-    alignItems: 'center',
-  },
-  viewProfileButtonText: {
-    fontSize: CARD.buttonTextSize,
-    fontWeight: '600',
-    color: colors.brand,
-  },
-});
+function getStyles(colors: ThemeColors) {
+  return StyleSheet.create({
+    card: {
+      backgroundColor: colors.bgApp,
+      borderRadius: radius.xl2,
+      padding: spacing.xl,
+      marginHorizontal: spacing.lg,
+      marginVertical: spacing.md,
+      alignItems: 'center',
+      gap: CARD.gap,
+      borderWidth: 1,
+      borderColor: colors.borderSolid,
+      ...shadows.cardElevated,
+    },
+    iconContainer: {
+      width: CARD.iconSize,
+      height: CARD.iconSize,
+      borderRadius: CARD.iconSize / 2,
+      backgroundColor: colors.resultBg.partial,
+      alignItems: 'center',
+      justifyContent: 'center',
+    },
+    icon: {
+      fontSize: CARD.iconFontSize,
+    },
+    title: {
+      fontSize: typography.xxl.fontSize,
+      fontWeight: '700',
+      color: colors.textPrimary,
+      textAlign: 'center',
+    },
+    phaseContainer: {
+      backgroundColor: colors.brandSoft,
+      paddingHorizontal: spacing.lg,
+      paddingVertical: spacing.md2,
+      borderRadius: radius.xl,
+    },
+    phaseLabel: {
+      fontSize: typography.lg.fontSize,
+      fontWeight: '600',
+      color: colors.brand,
+    },
+    unlockText: {
+      fontSize: typography.base.fontSize,
+      color: colors.textSecondary,
+      textAlign: 'center',
+      lineHeight: typography.base.lineHeight,
+    },
+    encourageText: {
+      fontSize: typography.headingXs.fontSize,
+      color: colors.textTertiary,
+      textAlign: 'center',
+      fontStyle: 'italic',
+    },
+    buttonRow: {
+      flexDirection: 'row',
+      gap: spacing.base,
+      width: '100%',
+      marginTop: spacing.sm,
+    },
+    continueButton: {
+      flex: 1,
+      backgroundColor: colors.brand,
+      borderRadius: radius.xl,
+      paddingVertical: CARD.buttonPaddingVertical,
+      alignItems: 'center',
+    },
+    continueButtonText: {
+      fontSize: CARD.buttonTextSize,
+      fontWeight: '600',
+      color: colors.textOnBrand,
+    },
+    viewProfileButton: {
+      flex: 1,
+      backgroundColor: colors.bgApp,
+      borderWidth: 1,
+      borderColor: colors.brand,
+      borderRadius: radius.xl,
+      paddingVertical: CARD.buttonPaddingVertical,
+      alignItems: 'center',
+    },
+    viewProfileButtonText: {
+      fontSize: CARD.buttonTextSize,
+      fontWeight: '600',
+      color: colors.brand,
+    },
+  });
+}

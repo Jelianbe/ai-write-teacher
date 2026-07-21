@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useMemo, useState } from 'react';
 import {
   View,
   Text,
@@ -9,19 +9,13 @@ import {
 } from 'react-native';
 import attitudeRhythm from '@/config/attitude-rhythm.json';
 import type { AttitudeLevel } from '@/types/db';
-import { colors, spacing, radius, typography } from '@/config/theme';
+import { spacing, radius, typography, useThemeColors, type ThemeColors } from '@/config/theme';
 import { Icon } from '@/components/shared/Icon';
 
 interface AttitudeIndicatorProps {
   currentAttitude: AttitudeLevel;
   onSelect: (attitude: AttitudeLevel) => void;
 }
-
-const ATTITUDE_COLORS: Record<string, string> = {
-  green: colors.success,
-  yellow: colors.warning,
-  red: colors.danger,
-};
 
 const ATTITUDE_ORDER: AttitudeLevel[] = ['doubao', 'yuesheng', 'sensei'];
 
@@ -35,10 +29,20 @@ export function AttitudeIndicator({
   currentAttitude,
   onSelect,
 }: AttitudeIndicatorProps) {
+  const { colors } = useThemeColors();
+  const styles = useMemo(() => getStyles(colors), [colors]);
+  const attitudeColors = useMemo<Record<string, string>>(
+    () => ({
+      green: colors.success,
+      yellow: colors.warning,
+      red: colors.danger,
+    }),
+    [colors]
+  );
   const [isSheetVisible, setIsSheetVisible] = useState(false);
 
   const currentConfig = attitudeRhythm.attitudes[currentAttitude];
-  const currentColor = ATTITUDE_COLORS[currentConfig?.color] ?? colors.textDisabled;
+  const currentColor = attitudeColors[currentConfig?.color] ?? colors.textDisabled;
   const currentLabel = currentConfig?.label ?? currentAttitude;
 
   const handleSelect = (attitude: AttitudeLevel) => {
@@ -76,7 +80,7 @@ export function AttitudeIndicator({
             <Text style={styles.sheetTitle}>{ATTITUDE_TEXT.sheetTitle}</Text>
             {ATTITUDE_ORDER.map((attitude) => {
               const config = attitudeRhythm.attitudes[attitude];
-              const color = ATTITUDE_COLORS[config?.color] ?? colors.textDisabled;
+              const color = attitudeColors[config?.color] ?? colors.textDisabled;
               const isActive = attitude === currentAttitude;
               return (
                 <TouchableOpacity accessibilityRole="button"
@@ -113,79 +117,80 @@ const ATTITUDE_LAYOUT = {
   optionPaddingV: 14,
   optionPaddingH: spacing.lg,
   optionGap: spacing.base,
-  overlayColor: colors.overlayMedium,
 } as const;
 
-const styles = StyleSheet.create({
-  indicator: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    paddingHorizontal: ATTITUDE_LAYOUT.indicatorPaddingH,
-    paddingVertical: ATTITUDE_LAYOUT.indicatorPaddingV,
-    backgroundColor: colors.bgTint,
-    borderRadius: ATTITUDE_LAYOUT.badgeBorderRadius,
-    gap: spacing.sm2,
-  },
-  colorDot: {
-    width: ATTITUDE_LAYOUT.dotSize,
-    height: ATTITUDE_LAYOUT.dotSize,
-    borderRadius: ATTITUDE_LAYOUT.dotSize / 2,
-  },
-  indicatorLabel: {
-    fontSize: typography.base.fontSize,
-    fontWeight: '500',
-    color: colors.textSecondary,
-  },
-  overlay: {
-    flex: 1,
-    justifyContent: 'flex-end',
-    backgroundColor: ATTITUDE_LAYOUT.overlayColor,
-  },
-  sheet: {
-    backgroundColor: colors.bgApp,
-    borderTopLeftRadius: ATTITUDE_LAYOUT.sheetBorderRadius,
-    borderTopRightRadius: ATTITUDE_LAYOUT.sheetBorderRadius,
-    padding: ATTITUDE_LAYOUT.sheetPadding,
-    paddingBottom: ATTITUDE_LAYOUT.sheetPaddingBottom,
-  },
-  sheetTitle: {
-    fontSize: typography.xl.fontSize,
-    fontWeight: '600',
-    color: colors.textPrimary,
-    marginBottom: spacing.lg,
-    textAlign: 'center',
-  },
-  option: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    paddingVertical: ATTITUDE_LAYOUT.optionPaddingV,
-    paddingHorizontal: ATTITUDE_LAYOUT.optionPaddingH,
-    borderRadius: radius.lg,
-    marginBottom: spacing.md,
-    backgroundColor: colors.bgSoftest,
-    gap: ATTITUDE_LAYOUT.optionGap,
-  },
-  optionActive: {
-    backgroundColor: colors.brandSoft,
-    borderWidth: 1,
-    borderColor: colors.brand,
-  },
-  optionContent: {
-    flex: 1,
-  },
-  optionLabel: {
-    fontSize: typography.lg.fontSize,
-    fontWeight: '500',
-    color: colors.textPrimary,
-    marginBottom: spacing.xs,
-  },
-  optionDesc: {
-    fontSize: typography.headingXs.fontSize,
-    color: colors.textTertiary,
-  },
-  checkmark: {
-    fontSize: typography.xl.fontSize,
-    color: colors.brand,
-    fontWeight: '600',
-  },
-});
+function getStyles(colors: ThemeColors) {
+  return StyleSheet.create({
+    indicator: {
+      flexDirection: 'row',
+      alignItems: 'center',
+      paddingHorizontal: ATTITUDE_LAYOUT.indicatorPaddingH,
+      paddingVertical: ATTITUDE_LAYOUT.indicatorPaddingV,
+      backgroundColor: colors.bgTint,
+      borderRadius: ATTITUDE_LAYOUT.badgeBorderRadius,
+      gap: spacing.sm2,
+    },
+    colorDot: {
+      width: ATTITUDE_LAYOUT.dotSize,
+      height: ATTITUDE_LAYOUT.dotSize,
+      borderRadius: ATTITUDE_LAYOUT.dotSize / 2,
+    },
+    indicatorLabel: {
+      fontSize: typography.base.fontSize,
+      fontWeight: '500',
+      color: colors.textSecondary,
+    },
+    overlay: {
+      flex: 1,
+      justifyContent: 'flex-end',
+      backgroundColor: colors.overlayMedium,
+    },
+    sheet: {
+      backgroundColor: colors.bgApp,
+      borderTopLeftRadius: ATTITUDE_LAYOUT.sheetBorderRadius,
+      borderTopRightRadius: ATTITUDE_LAYOUT.sheetBorderRadius,
+      padding: ATTITUDE_LAYOUT.sheetPadding,
+      paddingBottom: ATTITUDE_LAYOUT.sheetPaddingBottom,
+    },
+    sheetTitle: {
+      fontSize: typography.xl.fontSize,
+      fontWeight: '600',
+      color: colors.textPrimary,
+      marginBottom: spacing.lg,
+      textAlign: 'center',
+    },
+    option: {
+      flexDirection: 'row',
+      alignItems: 'center',
+      paddingVertical: ATTITUDE_LAYOUT.optionPaddingV,
+      paddingHorizontal: ATTITUDE_LAYOUT.optionPaddingH,
+      borderRadius: radius.lg,
+      marginBottom: spacing.md,
+      backgroundColor: colors.bgSoftest,
+      gap: ATTITUDE_LAYOUT.optionGap,
+    },
+    optionActive: {
+      backgroundColor: colors.brandSoft,
+      borderWidth: 1,
+      borderColor: colors.brand,
+    },
+    optionContent: {
+      flex: 1,
+    },
+    optionLabel: {
+      fontSize: typography.lg.fontSize,
+      fontWeight: '500',
+      color: colors.textPrimary,
+      marginBottom: spacing.xs,
+    },
+    optionDesc: {
+      fontSize: typography.headingXs.fontSize,
+      color: colors.textTertiary,
+    },
+    checkmark: {
+      fontSize: typography.xl.fontSize,
+      color: colors.brand,
+      fontWeight: '600',
+    },
+  });
+}

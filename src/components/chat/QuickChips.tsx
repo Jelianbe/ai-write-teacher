@@ -1,5 +1,6 @@
+import { useMemo } from 'react';
 import { View, Text, TouchableOpacity, ScrollView, StyleSheet } from 'react-native';
-import { colors, spacing, radius, typography } from '@/config/theme';
+import { spacing, radius, typography, useThemeColors, type ThemeColors } from '@/config/theme';
 
 interface QuickChip {
   id: string;
@@ -19,6 +20,8 @@ interface QuickChipsProps {
 }
 
 export function QuickChips({ chips = DEFAULT_CHIPS, onSelect }: QuickChipsProps) {
+  const { colors } = useThemeColors();
+  const styles = useMemo(() => getStyles(colors), [colors]);
   return (
     <View style={styles.wrapper}>
       <ScrollView
@@ -41,34 +44,36 @@ export function QuickChips({ chips = DEFAULT_CHIPS, onSelect }: QuickChipsProps)
   );
 }
 
-const styles = StyleSheet.create({
-  wrapper: {
-    height: 56,
-    justifyContent: 'center',
-  },
-  container: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    paddingHorizontal: spacing.lg,
-    gap: spacing.md,
-  },
-  chip: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    justifyContent: 'center',
-    backgroundColor: colors.brandSoft,
-    borderRadius: radius.xl,
-    paddingHorizontal: spacing.lg,
-    paddingVertical: spacing.md,
-    borderWidth: 1,
-    borderColor: colors.brand,
-    height: 40,
-    flexShrink: 0,
-  },
-  chipLabel: {
-    fontSize: typography.md.fontSize,
-    color: colors.brand,
-    fontWeight: '500',
-  },
-});
+function getStyles(colors: ThemeColors) {
+  return StyleSheet.create({
+    wrapper: {
+      height: 56,
+      justifyContent: 'center',
+    },
+    container: {
+      flexDirection: 'row',
+      alignItems: 'center',
+      paddingHorizontal: spacing.lg,
+      gap: spacing.md,
+    },
+    chip: {
+      flexDirection: 'row',
+      alignItems: 'center',
+      justifyContent: 'center',
+      backgroundColor: colors.brandSoft,
+      borderRadius: radius.xl,
+      paddingHorizontal: spacing.lg,
+      paddingVertical: spacing.md,
+      borderWidth: 1,
+      borderColor: colors.brand,
+      height: 40,
+      flexShrink: 0,
+    },
+    chipLabel: {
+      fontSize: typography.md.fontSize,
+      color: colors.brand,
+      fontWeight: '500',
+    },
+  });
+}
 

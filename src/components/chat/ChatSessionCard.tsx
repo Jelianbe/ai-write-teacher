@@ -1,5 +1,6 @@
+import { useMemo } from 'react';
 import { View, Text, TouchableOpacity, StyleSheet } from 'react-native';
-import { colors, spacing, radius, typography } from '@/config/theme';
+import { spacing, radius, typography, useThemeColors, type ThemeColors } from '@/config/theme';
 import { PHASE_LABELS } from '@/config/phase-constants';
 import { getAvatarColor, TIME_CONSTANTS } from '@/config/shared-constants';
 import type { SessionWithPhase } from '@/db/dao/basic-dao';
@@ -34,6 +35,8 @@ export function formatSessionTime(timestamp: number): string {
 }
 
 export function ChatSessionCard({ session, onPress, manuscriptTitle }: ChatSessionCardProps) {
+  const { colors } = useThemeColors();
+  const styles = useMemo(() => getStyles(colors), [colors]);
   const phaseLabel = session.current_phase ? PHASE_LABELS[session.current_phase] : null;
   const hasUnread = session.diagnosis_summary
     ? (() => {
@@ -95,84 +98,86 @@ const CARD = {
   avatarSize: 36,
 } as const;
 
-const styles = StyleSheet.create({
-  card: {
-    flexDirection: 'row',
-    alignItems: 'flex-start',
-    backgroundColor: colors.bgSubtle,
-    borderRadius: radius.lg,
-    padding: spacing.lg,
-    marginBottom: spacing.base,
-    borderWidth: 1,
-    borderColor: colors.divider,
-    gap: spacing.base,
-  },
-  avatar: {
-    width: CARD.avatarSize,
-    height: CARD.avatarSize,
-    borderRadius: radius.full,
-    alignItems: 'center',
-    justifyContent: 'center',
-    flexShrink: 0,
-    marginTop: spacing.xs,
-  },
-  avatarText: {
-    fontSize: typography.lg.fontSize,
-    fontWeight: '600',
-    color: colors.brand,
-  },
-  content: {
-    flex: 1,
-    minWidth: 0,
-  },
-  titleRow: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: spacing.md,
-  },
-  title: {
-    fontSize: typography.headingXs.fontSize,
-    fontWeight: typography.headingXs.fontWeight,
-    color: colors.textPrimary,
-    flex: 1,
-  },
-  unreadBadge: {
-    backgroundColor: colors.brandSoft,
-    paddingHorizontal: spacing.md,
-    paddingVertical: spacing.xs,
-    borderRadius: radius.md,
-  },
-  unreadText: {
-    fontSize: typography.sm.fontSize,
-    fontWeight: '500',
-    color: colors.brand,
-  },
-  preview: {
-    fontSize: typography.md.fontSize,
-    color: colors.textTertiary,
-    marginTop: spacing.xs,
-  },
-  manuscriptTag: {
-    fontSize: typography.sm.fontSize,
-    color: colors.brand,
-    marginTop: spacing.xs,
-  },
-  metaRow: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: spacing.sm,
-    marginTop: spacing.md,
-  },
-  phase: {
-    fontSize: typography.sm.fontSize,
-    color: colors.textTertiary,
-  },
-  dot: {
-    fontSize: typography.sm.fontSize,
-    color: colors.textDisabled,
-  },
-  time: {
-    fontSize: typography.sm.fontSize,
-    color: colors.textTertiary,
-  },
-});
+function getStyles(colors: ThemeColors) {
+  return StyleSheet.create({
+    card: {
+      flexDirection: 'row',
+      alignItems: 'flex-start',
+      backgroundColor: colors.bgSubtle,
+      borderRadius: radius.lg,
+      padding: spacing.lg,
+      marginBottom: spacing.base,
+      borderWidth: 1,
+      borderColor: colors.divider,
+      gap: spacing.base,
+    },
+    avatar: {
+      width: CARD.avatarSize,
+      height: CARD.avatarSize,
+      borderRadius: radius.full,
+      alignItems: 'center',
+      justifyContent: 'center',
+      flexShrink: 0,
+      marginTop: spacing.xs,
+    },
+    avatarText: {
+      fontSize: typography.lg.fontSize,
+      fontWeight: '600',
+      color: colors.brand,
+    },
+    content: {
+      flex: 1,
+      minWidth: 0,
+    },
+    titleRow: {
+      flexDirection: 'row',
+      alignItems: 'center',
+      gap: spacing.md,
+    },
+    title: {
+      fontSize: typography.headingXs.fontSize,
+      fontWeight: typography.headingXs.fontWeight,
+      color: colors.textPrimary,
+      flex: 1,
+    },
+    unreadBadge: {
+      backgroundColor: colors.brandSoft,
+      paddingHorizontal: spacing.md,
+      paddingVertical: spacing.xs,
+      borderRadius: radius.md,
+    },
+    unreadText: {
+      fontSize: typography.sm.fontSize,
+      fontWeight: '500',
+      color: colors.brand,
+    },
+    preview: {
+      fontSize: typography.md.fontSize,
+      color: colors.textTertiary,
+      marginTop: spacing.xs,
+    },
+    manuscriptTag: {
+      fontSize: typography.sm.fontSize,
+      color: colors.brand,
+      marginTop: spacing.xs,
+    },
+    metaRow: {
+      flexDirection: 'row',
+      alignItems: 'center',
+      gap: spacing.sm,
+      marginTop: spacing.md,
+    },
+    phase: {
+      fontSize: typography.sm.fontSize,
+      color: colors.textTertiary,
+    },
+    dot: {
+      fontSize: typography.sm.fontSize,
+      color: colors.textDisabled,
+    },
+    time: {
+      fontSize: typography.sm.fontSize,
+      color: colors.textTertiary,
+    },
+  });
+}

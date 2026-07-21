@@ -1,7 +1,8 @@
+import { useMemo } from 'react';
 import { View, Text, StyleSheet, TouchableOpacity, ScrollView } from 'react-native';
 import type { Severity } from '@/types/db';
 import { EmptyState } from '@/components/shared/EmptyState';
-import { colors, spacing, radius, typography } from '@/config/theme';
+import { spacing, radius, typography, useThemeColors, type ThemeColors } from '@/config/theme';
 
 interface ActiveProblemView {
   syndrome_id: string;
@@ -38,6 +39,8 @@ const TASK_LAYOUT = {
 } as const;
 
 export function TaskPanel({ problems, onMarkComplete }: TaskPanelProps) {
+  const { colors } = useThemeColors();
+  const styles = useMemo(() => getStyles(colors), [colors]);
   if (problems.length === 0) {
     return (
       <EmptyState
@@ -80,94 +83,96 @@ export function TaskPanel({ problems, onMarkComplete }: TaskPanelProps) {
   );
 }
 
-const styles = StyleSheet.create({
-  container: {
-    flex: 1,
-    backgroundColor: colors.bgApp,
-  },
-  header: {
-    paddingHorizontal: spacing.lg,
-    paddingVertical: spacing.lg,
-    flexDirection: 'row',
-    justifyContent: 'space-between',
-    alignItems: 'center',
-  },
-  headerTitle: {
-    fontSize: typography.headingSm.fontSize,
-    fontWeight: typography.headingSm.fontWeight,
-    color: colors.textPrimary,
-  },
-  headerCount: {
-    fontSize: typography.md.fontSize,
-    color: colors.textTertiary,
-    backgroundColor: colors.bgSubtle,
-    paddingHorizontal: spacing.md,
-    paddingVertical: spacing.xs,
-    borderRadius: radius.xl,
-  },
-  divider: {
-    height: 1,
-    backgroundColor: colors.divider,
-  },
-  emptyContainer: {
-    paddingHorizontal: spacing.lg,
-    paddingVertical: spacing.xl,
-    alignItems: 'center',
-  },
-  emptyText: {
-    fontSize: typography.base.fontSize,
-    color: colors.textTertiary,
-    marginBottom: spacing.sm,
-  },
-  emptyHint: {
-    fontSize: typography.md.fontSize,
-    color: colors.textDisabled,
-  },
-  taskItem: {
-    paddingHorizontal: spacing.lg,
-    paddingVertical: spacing.base,
-    borderBottomWidth: 1,
-    borderBottomColor: colors.bgSubtle,
-  },
-  severityBorder: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: spacing.md2,
-    borderLeftWidth: TASK_LAYOUT.accentBorderWidth,
-    paddingLeft: spacing.md2,
-    borderRadius: TASK_LAYOUT.accentBorderRadius,
-  },
-  severityDot: {
-    width: TASK_LAYOUT.severityDotSize,
-    height: TASK_LAYOUT.severityDotSize,
-    borderRadius: TASK_LAYOUT.severityDotSize / 2,
-    flexShrink: 0,
-  },
-  taskContent: {
-    flex: 1,
-    minWidth: 0,
-  },
-  taskName: {
-    fontSize: typography.base.fontSize,
-    color: colors.textPrimary,
-    fontWeight: '500',
-    marginBottom: spacing.xs,
-  },
-  taskSeverity: {
-    fontSize: typography.sm.fontSize,
-    fontWeight: '500',
-  },
-  completeButton: {
-    backgroundColor: colors.brand,
-    paddingHorizontal: spacing.base,
-    paddingVertical: spacing.md,
-    borderRadius: radius.md,
-    flexShrink: 0,
-    marginLeft: spacing.md,
-  },
-  completeButtonText: {
-    fontSize: typography.md.fontSize,
-    color: colors.textOnBrand,
-    fontWeight: '500',
-  },
-});
+function getStyles(colors: ThemeColors) {
+  return StyleSheet.create({
+    container: {
+      flex: 1,
+      backgroundColor: colors.bgApp,
+    },
+    header: {
+      paddingHorizontal: spacing.lg,
+      paddingVertical: spacing.lg,
+      flexDirection: 'row',
+      justifyContent: 'space-between',
+      alignItems: 'center',
+    },
+    headerTitle: {
+      fontSize: typography.headingSm.fontSize,
+      fontWeight: typography.headingSm.fontWeight,
+      color: colors.textPrimary,
+    },
+    headerCount: {
+      fontSize: typography.md.fontSize,
+      color: colors.textTertiary,
+      backgroundColor: colors.bgSubtle,
+      paddingHorizontal: spacing.md,
+      paddingVertical: spacing.xs,
+      borderRadius: radius.xl,
+    },
+    divider: {
+      height: 1,
+      backgroundColor: colors.divider,
+    },
+    emptyContainer: {
+      paddingHorizontal: spacing.lg,
+      paddingVertical: spacing.xl,
+      alignItems: 'center',
+    },
+    emptyText: {
+      fontSize: typography.base.fontSize,
+      color: colors.textTertiary,
+      marginBottom: spacing.sm,
+    },
+    emptyHint: {
+      fontSize: typography.md.fontSize,
+      color: colors.textDisabled,
+    },
+    taskItem: {
+      paddingHorizontal: spacing.lg,
+      paddingVertical: spacing.base,
+      borderBottomWidth: 1,
+      borderBottomColor: colors.bgSubtle,
+    },
+    severityBorder: {
+      flexDirection: 'row',
+      alignItems: 'center',
+      gap: spacing.md2,
+      borderLeftWidth: TASK_LAYOUT.accentBorderWidth,
+      paddingLeft: spacing.md2,
+      borderRadius: TASK_LAYOUT.accentBorderRadius,
+    },
+    severityDot: {
+      width: TASK_LAYOUT.severityDotSize,
+      height: TASK_LAYOUT.severityDotSize,
+      borderRadius: TASK_LAYOUT.severityDotSize / 2,
+      flexShrink: 0,
+    },
+    taskContent: {
+      flex: 1,
+      minWidth: 0,
+    },
+    taskName: {
+      fontSize: typography.base.fontSize,
+      color: colors.textPrimary,
+      fontWeight: '500',
+      marginBottom: spacing.xs,
+    },
+    taskSeverity: {
+      fontSize: typography.sm.fontSize,
+      fontWeight: '500',
+    },
+    completeButton: {
+      backgroundColor: colors.brand,
+      paddingHorizontal: spacing.base,
+      paddingVertical: spacing.md,
+      borderRadius: radius.md,
+      flexShrink: 0,
+      marginLeft: spacing.md,
+    },
+    completeButtonText: {
+      fontSize: typography.md.fontSize,
+      color: colors.textOnBrand,
+      fontWeight: '500',
+    },
+  });
+}

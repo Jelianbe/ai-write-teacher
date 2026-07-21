@@ -1,5 +1,6 @@
+import { useMemo } from 'react';
 import { View, Text, StyleSheet } from 'react-native';
-import { colors, radius, spacing, typography } from '@/config/theme';
+import { radius, spacing, typography, useThemeColors, type ThemeColors } from '@/config/theme';
 
 const WELCOME_TEXT = {
   avatar: '月',
@@ -13,6 +14,8 @@ const WELCOME_LAYOUT = {
 } as const;
 
 export function ChatWelcome() {
+  const { colors } = useThemeColors();
+  const styles = useMemo(() => getStyles(colors), [colors]);
   return (
     <View style={styles.welcomeSection}>
       <View style={styles.welcomeAvatar}>
@@ -24,37 +27,39 @@ export function ChatWelcome() {
   );
 }
 
-const styles = StyleSheet.create({
-  welcomeSection: {
-    alignItems: 'center',
-    paddingVertical: spacing.xxxl,
-    paddingHorizontal: spacing.xl,
-  },
-  welcomeAvatar: {
-    width: WELCOME_LAYOUT.avatarSize,
-    height: WELCOME_LAYOUT.avatarSize,
-    borderRadius: radius.full,
-    backgroundColor: colors.brand,
-    alignItems: 'center',
-    justifyContent: 'center',
-    marginBottom: spacing.lg,
-  },
-  welcomeAvatarText: {
-    fontSize: WELCOME_LAYOUT.avatarFontSize,
-    fontWeight: '700',
-    color: colors.textOnBrand,
-  },
-  welcomeTitle: {
-    fontSize: typography.xl.fontSize,
-    fontWeight: typography.xl.fontWeight,
-    lineHeight: typography.xl.lineHeight,
-    color: colors.textPrimary,
-    marginBottom: spacing.sm,
-  },
-  welcomeSubtitle: {
-    fontSize: typography.base.fontSize,
-    lineHeight: typography.base.lineHeight,
-    color: colors.textTertiary,
-    textAlign: 'center',
-  },
-});
+function getStyles(colors: ThemeColors) {
+  return StyleSheet.create({
+    welcomeSection: {
+      alignItems: 'center',
+      paddingVertical: spacing.xxxl,
+      paddingHorizontal: spacing.xl,
+    },
+    welcomeAvatar: {
+      width: WELCOME_LAYOUT.avatarSize,
+      height: WELCOME_LAYOUT.avatarSize,
+      borderRadius: radius.full,
+      backgroundColor: colors.brand,
+      alignItems: 'center',
+      justifyContent: 'center',
+      marginBottom: spacing.lg,
+    },
+    welcomeAvatarText: {
+      fontSize: WELCOME_LAYOUT.avatarFontSize,
+      fontWeight: '700',
+      color: colors.textOnBrand,
+    },
+    welcomeTitle: {
+      fontSize: typography.xl.fontSize,
+      fontWeight: typography.xl.fontWeight,
+      lineHeight: typography.xl.lineHeight,
+      color: colors.textPrimary,
+      marginBottom: spacing.sm,
+    },
+    welcomeSubtitle: {
+      fontSize: typography.base.fontSize,
+      lineHeight: typography.base.lineHeight,
+      color: colors.textTertiary,
+      textAlign: 'center',
+    },
+  });
+}

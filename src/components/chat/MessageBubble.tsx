@@ -1,11 +1,11 @@
-import { memo } from 'react';
+import { memo, useMemo } from 'react';
 import { Text, TouchableOpacity, StyleSheet, Animated, View } from 'react-native';
 import { DiagnosisCard } from '../diagnosis/DiagnosisCard';
 import { Icon } from '@/components/shared/Icon';
 import { PracticeTaskCard } from '../diagnosis/PracticeTaskCard';
 import { EvaluationReportPanel } from '../profile/EvaluationReportPanel';
 import { PhaseUpgradeCard, PartialAgreementCard, PhaseSummaryCard, DiagnosisFailedCard } from './message-cards';
-import { colors, radius, spacing, typography } from '@/config/theme';
+import { radius, spacing, typography, useThemeColors, type ThemeColors } from '@/config/theme';
 import { parseJson } from '@/db/index';
 import type { Message, DiagnosisResult, Syndrome, TeachingSubphase, ReferencedItem, MessageType, TeachingPhase, Severity } from '@/types/db';
 import type { PracticeTask } from '@/store/practice-store';
@@ -84,6 +84,8 @@ export const MessageBubble = memo(function MessageBubble({
   onSaveToFile,
   onAdoptToChapter,
 }: MessageBubbleProps) {
+  const { colors } = useThemeColors();
+  const styles = useMemo(() => getStyles(colors), [colors]);
   const isLastAssistant = message.role === 'assistant' && index === totalCount - 1;
   const showDiagnosis = isLastAssistant && latestDiagnosis && latestDiagnosis.syndromes.length > 0;
   const hasRewriteContent = message.role === 'assistant' &&
@@ -366,209 +368,211 @@ export const MessageBubble = memo(function MessageBubble({
   );
 });
 
-const styles = StyleSheet.create({
-  // ── 用户消息容器 ──
-  userMessageContainer: {
-    alignItems: 'flex-end',
-    marginBottom: spacing.md,
-  },
+function getStyles(colors: ThemeColors) {
+  return StyleSheet.create({
+    // ── 用户消息容器 ──
+    userMessageContainer: {
+      alignItems: 'flex-end',
+      marginBottom: spacing.md,
+    },
 
-  // ── 章节引用卡片 ──
-  chapterRefCard: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    alignSelf: 'stretch',
-    backgroundColor: colors.bgSubtle,
-    borderRadius: radius.base,
-    borderWidth: 1,
-    borderColor: colors.border,
-    padding: spacing.md,
-    marginBottom: spacing.md,
-    gap: spacing.md,
-  },
-  chapterRefIcon: {
-    fontSize: 16,
-    flexShrink: 0,
-  },
-  chapterRefInfo: {
-    flex: 1,
-    minWidth: 0,
-  },
-  chapterRefTitle: {
-    fontSize: typography.md.fontSize,
-    fontWeight: '500',
-    color: colors.textSecondary,
-    lineHeight: typography.md.lineHeight,
-  },
+    // ── 章节引用卡片 ──
+    chapterRefCard: {
+      flexDirection: 'row',
+      alignItems: 'center',
+      alignSelf: 'stretch',
+      backgroundColor: colors.bgSubtle,
+      borderRadius: radius.base,
+      borderWidth: 1,
+      borderColor: colors.border,
+      padding: spacing.md,
+      marginBottom: spacing.md,
+      gap: spacing.md,
+    },
+    chapterRefIcon: {
+      fontSize: 16,
+      flexShrink: 0,
+    },
+    chapterRefInfo: {
+      flex: 1,
+      minWidth: 0,
+    },
+    chapterRefTitle: {
+      fontSize: typography.md.fontSize,
+      fontWeight: '500',
+      color: colors.textSecondary,
+      lineHeight: typography.md.lineHeight,
+    },
 
-  // ── AI 消息容器 ──
-  assistantMessageContainer: {
-    flexDirection: 'row',
-    gap: spacing.md,
-    marginBottom: spacing.md,
-  },
-  avatarContainer: {
-    flexShrink: 0,
-    paddingTop: spacing.xs,
-  },
-  avatar: {
-    width: spacing.xxxl,
-    height: spacing.xxxl,
-    borderRadius: radius.full,
-    backgroundColor: colors.brand,
-    alignItems: 'center',
-    justifyContent: 'center',
-  },
-  avatarText: {
-    fontSize: typography.base.fontSize,
-    fontWeight: typography.base.fontWeight,
-    color: colors.textOnBrand,
-  },
-  assistantContent: {
-    flex: 1,
-    minWidth: 0,
-  },
+    // ── AI 消息容器 ──
+    assistantMessageContainer: {
+      flexDirection: 'row',
+      gap: spacing.md,
+      marginBottom: spacing.md,
+    },
+    avatarContainer: {
+      flexShrink: 0,
+      paddingTop: spacing.xs,
+    },
+    avatar: {
+      width: spacing.xxxl,
+      height: spacing.xxxl,
+      borderRadius: radius.full,
+      backgroundColor: colors.brand,
+      alignItems: 'center',
+      justifyContent: 'center',
+    },
+    avatarText: {
+      fontSize: typography.base.fontSize,
+      fontWeight: typography.base.fontWeight,
+      color: colors.textOnBrand,
+    },
+    assistantContent: {
+      flex: 1,
+      minWidth: 0,
+    },
 
-  // ── 气泡通用 ──
-  bubble: {
-    maxWidth: '80%',
-    paddingHorizontal: spacing.base,
-    paddingVertical: spacing.md,
-    borderRadius: radius.xl2,
-  },
-  userBubble: {
-    alignSelf: 'flex-end',
-    backgroundColor: colors.brand,
-    borderBottomRightRadius: radius.sm,
-  },
-  assistantBubble: {
-    alignSelf: 'flex-start',
-    backgroundColor: colors.bgApp,
-    borderWidth: 1,
-    borderColor: colors.border,
-    borderBottomLeftRadius: radius.sm,
-  },
+    // ── 气泡通用 ──
+    bubble: {
+      maxWidth: '80%',
+      paddingHorizontal: spacing.base,
+      paddingVertical: spacing.md,
+      borderRadius: radius.xl2,
+    },
+    userBubble: {
+      alignSelf: 'flex-end',
+      backgroundColor: colors.brand,
+      borderBottomRightRadius: radius.sm,
+    },
+    assistantBubble: {
+      alignSelf: 'flex-start',
+      backgroundColor: colors.bgApp,
+      borderWidth: 1,
+      borderColor: colors.border,
+      borderBottomLeftRadius: radius.sm,
+    },
 
-  // ── 气泡文字 ──
-  bubbleText: {
-    fontSize: typography.base.fontSize,
-    lineHeight: typography.base.lineHeight,
-  },
-  userBubbleText: {
-    color: colors.textOnBrand,
-  },
-  assistantBubbleText: {
-    color: colors.textPrimary,
-  },
+    // ── 气泡文字 ──
+    bubbleText: {
+      fontSize: typography.base.fontSize,
+      lineHeight: typography.base.lineHeight,
+    },
+    userBubbleText: {
+      color: colors.textOnBrand,
+    },
+    assistantBubbleText: {
+      color: colors.textPrimary,
+    },
 
-  // ── 时间戳 ──
-  timestamp: {
-    fontSize: typography.xs.fontSize,
-    lineHeight: typography.xs.lineHeight,
-    color: colors.textTertiary,
-  },
-  // ── 消息元信息行（时间戳 + 操作按钮）──
-  messageMetaRow: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    justifyContent: 'space-between',
-    marginTop: spacing.sm,
-    paddingLeft: spacing.sm,
-  },
-  actionBtnGroup: {
-    flexDirection: 'row',
-    gap: spacing.sm,
-  },
-  adoptActionBtn: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: spacing.xs,
-    paddingHorizontal: spacing.md,
-    paddingVertical: spacing.xs,
-    backgroundColor: colors.successSoft,
-    borderRadius: radius.md,
-  },
-  adoptActionBtnText: {
-    fontSize: typography.xs.fontSize,
-    color: colors.success,
-    fontWeight: '500',
-  },
-  saveActionBtn: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: spacing.xs,
-    paddingHorizontal: spacing.md,
-    paddingVertical: spacing.xs,
-    backgroundColor: colors.brandSoft,
-    borderRadius: radius.md,
-  },
-  saveActionBtnText: {
-    fontSize: typography.xs.fontSize,
-    color: colors.brand,
-    fontWeight: '500',
-  },
+    // ── 时间戳 ──
+    timestamp: {
+      fontSize: typography.xs.fontSize,
+      lineHeight: typography.xs.lineHeight,
+      color: colors.textTertiary,
+    },
+    // ── 消息元信息行（时间戳 + 操作按钮）──
+    messageMetaRow: {
+      flexDirection: 'row',
+      alignItems: 'center',
+      justifyContent: 'space-between',
+      marginTop: spacing.sm,
+      paddingLeft: spacing.sm,
+    },
+    actionBtnGroup: {
+      flexDirection: 'row',
+      gap: spacing.sm,
+    },
+    adoptActionBtn: {
+      flexDirection: 'row',
+      alignItems: 'center',
+      gap: spacing.xs,
+      paddingHorizontal: spacing.md,
+      paddingVertical: spacing.xs,
+      backgroundColor: colors.successSoft,
+      borderRadius: radius.md,
+    },
+    adoptActionBtnText: {
+      fontSize: typography.xs.fontSize,
+      color: colors.success,
+      fontWeight: '500',
+    },
+    saveActionBtn: {
+      flexDirection: 'row',
+      alignItems: 'center',
+      gap: spacing.xs,
+      paddingHorizontal: spacing.md,
+      paddingVertical: spacing.xs,
+      backgroundColor: colors.brandSoft,
+      borderRadius: radius.md,
+    },
+    saveActionBtnText: {
+      fontSize: typography.xs.fontSize,
+      color: colors.brand,
+      fontWeight: '500',
+    },
 
-  // ── 状态 ──
-  failedBubble: {
-    backgroundColor: colors.dangerBg,
-    borderWidth: 1,
-    borderColor: colors.danger,
-  },
-  pendingBubble: {
-    opacity: 0.6,
-  },
-  retryButton: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    alignSelf: 'flex-end',
-    gap: 4,
-    marginRight: 4,
-    marginBottom: spacing.md,
-    paddingVertical: 4,
-    paddingHorizontal: spacing.md,
-  },
-  retryIcon: {
-    fontSize: typography.base.fontSize,
-    color: colors.danger,
-  },
-  retryText: {
-    fontSize: typography.base.fontSize,
-    color: colors.danger,
-    fontWeight: '500',
-  },
+    // ── 状态 ──
+    failedBubble: {
+      backgroundColor: colors.dangerBg,
+      borderWidth: 1,
+      borderColor: colors.danger,
+    },
+    pendingBubble: {
+      opacity: 0.6,
+    },
+    retryButton: {
+      flexDirection: 'row',
+      alignItems: 'center',
+      alignSelf: 'flex-end',
+      gap: 4,
+      marginRight: 4,
+      marginBottom: spacing.md,
+      paddingVertical: 4,
+      paddingHorizontal: spacing.md,
+    },
+    retryIcon: {
+      fontSize: typography.base.fontSize,
+      color: colors.danger,
+    },
+    retryText: {
+      fontSize: typography.base.fontSize,
+      color: colors.danger,
+      fontWeight: '500',
+    },
 
-  // ── 引用变更卡片 ──
-  referenceChangeCard: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    alignSelf: 'center',
-    backgroundColor: colors.bgSubtle,
-    borderRadius: radius.xl2,
-    borderWidth: 1,
-    borderColor: colors.border,
-    paddingHorizontal: spacing.lg,
-    paddingVertical: spacing.md,
-    marginBottom: spacing.md,
-    gap: spacing.md,
-    maxWidth: '90%',
-  },
-  referenceChangeIcon: {
-    fontSize: 16,
-    flexShrink: 0,
-  },
-  referenceChangeInfo: {
-    flex: 1,
-    minWidth: 0,
-  },
-  referenceChangeLabel: {
-    fontSize: typography.xs.fontSize,
-    color: colors.textTertiary,
-    lineHeight: typography.xs.lineHeight,
-  },
-  referenceChangeTitle: {
-    fontSize: typography.md.fontSize,
-    fontWeight: '500',
-    color: colors.textPrimary,
-    lineHeight: typography.md.lineHeight,
-  },
-});
+    // ── 引用变更卡片 ──
+    referenceChangeCard: {
+      flexDirection: 'row',
+      alignItems: 'center',
+      alignSelf: 'center',
+      backgroundColor: colors.bgSubtle,
+      borderRadius: radius.xl2,
+      borderWidth: 1,
+      borderColor: colors.border,
+      paddingHorizontal: spacing.lg,
+      paddingVertical: spacing.md,
+      marginBottom: spacing.md,
+      gap: spacing.md,
+      maxWidth: '90%',
+    },
+    referenceChangeIcon: {
+      fontSize: 16,
+      flexShrink: 0,
+    },
+    referenceChangeInfo: {
+      flex: 1,
+      minWidth: 0,
+    },
+    referenceChangeLabel: {
+      fontSize: typography.xs.fontSize,
+      color: colors.textTertiary,
+      lineHeight: typography.xs.lineHeight,
+    },
+    referenceChangeTitle: {
+      fontSize: typography.md.fontSize,
+      fontWeight: '500',
+      color: colors.textPrimary,
+      lineHeight: typography.md.lineHeight,
+    },
+  });
+}

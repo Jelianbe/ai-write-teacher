@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useMemo, useState } from 'react';
 import {
   View,
   Text,
@@ -12,7 +12,7 @@ import { MaterialIcons } from '@expo/vector-icons';
 import { AttitudeIndicator } from './AttitudeIndicator';
 import { SubphaseIndicator } from './SubphaseIndicator';
 import type { AttitudeLevel, TeachingPhase, TeachingSubphase } from '@/types/db';
-import { colors, spacing, radius, typography, iconSize } from '@/config/theme';
+import { spacing, radius, typography, iconSize, useThemeColors, type ThemeColors } from '@/config/theme';
 
 const HEADER_TEXT = {
   title: '会话',
@@ -64,6 +64,8 @@ export function ChatHeader({
   entryPoint,
   onBack,
 }: ChatHeaderProps) {
+  const { colors } = useThemeColors();
+  const styles = useMemo(() => getStyles(colors), [colors]);
   const [menuVisible, setMenuVisible] = useState(false);
   const isP2Phase = currentPhase === 'P2_PRACTICE_LOOP';
   const isManuscriptEntry = entryPoint === 'manuscript';
@@ -216,121 +218,123 @@ export function ChatHeader({
   );
 }
 
-const styles = StyleSheet.create({
-  headerBar: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    justifyContent: 'space-between',
-    height: HEADER_LAYOUT.height,
-    paddingHorizontal: spacing.sm,
-    backgroundColor: colors.bgApp,
-    borderBottomWidth: 1,
-    borderBottomColor: colors.divider,
-  },
-  backButton: {
-    width: 44,
-    height: 44,
-    alignItems: 'center',
-    justifyContent: 'center',
-  },
-  titleContainer: {
-    flex: 1,
-    flexDirection: 'row',
-    alignItems: 'center',
-    justifyContent: 'center',
-    gap: spacing.sm2,
-    paddingHorizontal: spacing.sm,
-  },
-  titleText: {
-    fontSize: typography.base.fontSize,
-    fontWeight: '600',
-    color: colors.textPrimary,
-  },
-  entryBadge: {
-    paddingHorizontal: spacing.sm + spacing.xs,
-    paddingVertical: spacing.xs,
-    borderRadius: radius.sm,
-    backgroundColor: colors.bgSubtle,
-    borderWidth: 1,
-    borderColor: colors.divider,
-  },
-  entryBadgeManuscript: {
-    backgroundColor: colors.severityBg.L2,
-    borderColor: colors.severity.L2,
-  },
-  entryBadgeText: {
-    fontSize: typography.sm.fontSize,
-    color: colors.textTertiary,
-    fontWeight: '500',
-  },
-  entryBadgeTextManuscript: {
-    color: colors.severity.L2,
-  },
-  moreButton: {
-    width: 44,
-    height: 44,
-    alignItems: 'center',
-    justifyContent: 'center',
-  },
-  overlay: {
-    flex: 1,
-    justifyContent: 'flex-end',
-    backgroundColor: colors.overlayMedium,
-  },
-  menuSheet: {
-    backgroundColor: colors.bgApp,
-    borderTopLeftRadius: radius.xxxl,
-    borderTopRightRadius: radius.xxxl,
-    padding: spacing.lg2,
-    paddingBottom: 36,
-    maxHeight: '70%',
-  },
-  menuSection: {
-    marginBottom: spacing.lg,
-    paddingBottom: spacing.base,
-    borderBottomWidth: 1,
-    borderBottomColor: colors.divider,
-  },
-  menuSectionLabel: {
-    fontSize: typography.sm.fontSize,
-    color: colors.textTertiary,
-    fontWeight: '500',
-    marginBottom: spacing.sm2,
-  },
-  phaseValue: {
-    fontSize: typography.lg.fontSize,
-    fontWeight: '600',
-    color: colors.textPrimary,
-  },
-  subphaseRow: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: spacing.base,
-  },
-  subphaseSwitchBtn: {
-    paddingHorizontal: spacing.md2,
-    paddingVertical: HEADER_LAYOUT.buttonPaddingV,
-    backgroundColor: colors.bgSubtle,
-    borderRadius: radius.base,
-  },
-  subphaseSwitchBtnText: {
-    fontSize: typography.md.fontSize,
-    color: colors.textSecondary,
-    fontWeight: '500',
-  },
-  subphaseInactive: {
-    fontSize: typography.md.fontSize,
-    color: colors.textDisabled,
-  },
-  menuAction: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    paddingVertical: spacing.md3,
-    gap: spacing.md2,
-  },
-  menuActionText: {
-    fontSize: typography.lg.fontSize,
-    color: colors.textPrimary,
-    fontWeight: '500',
-  },
-});
+function getStyles(colors: ThemeColors) {
+  return StyleSheet.create({
+    headerBar: {
+      flexDirection: 'row',
+      alignItems: 'center',
+      justifyContent: 'space-between',
+      height: HEADER_LAYOUT.height,
+      paddingHorizontal: spacing.sm,
+      backgroundColor: colors.bgApp,
+      borderBottomWidth: 1,
+      borderBottomColor: colors.divider,
+    },
+    backButton: {
+      width: 44,
+      height: 44,
+      alignItems: 'center',
+      justifyContent: 'center',
+    },
+    titleContainer: {
+      flex: 1,
+      flexDirection: 'row',
+      alignItems: 'center',
+      justifyContent: 'center',
+      gap: spacing.sm2,
+      paddingHorizontal: spacing.sm,
+    },
+    titleText: {
+      fontSize: typography.base.fontSize,
+      fontWeight: '600',
+      color: colors.textPrimary,
+    },
+    entryBadge: {
+      paddingHorizontal: spacing.sm + spacing.xs,
+      paddingVertical: spacing.xs,
+      borderRadius: radius.sm,
+      backgroundColor: colors.bgSubtle,
+      borderWidth: 1,
+      borderColor: colors.divider,
+    },
+    entryBadgeManuscript: {
+      backgroundColor: colors.severityBg.L2,
+      borderColor: colors.severity.L2,
+    },
+    entryBadgeText: {
+      fontSize: typography.sm.fontSize,
+      color: colors.textTertiary,
+      fontWeight: '500',
+    },
+    entryBadgeTextManuscript: {
+      color: colors.severity.L2,
+    },
+    moreButton: {
+      width: 44,
+      height: 44,
+      alignItems: 'center',
+      justifyContent: 'center',
+    },
+    overlay: {
+      flex: 1,
+      justifyContent: 'flex-end',
+      backgroundColor: colors.overlayMedium,
+    },
+    menuSheet: {
+      backgroundColor: colors.bgApp,
+      borderTopLeftRadius: radius.xxxl,
+      borderTopRightRadius: radius.xxxl,
+      padding: spacing.lg2,
+      paddingBottom: 36,
+      maxHeight: '70%',
+    },
+    menuSection: {
+      marginBottom: spacing.lg,
+      paddingBottom: spacing.base,
+      borderBottomWidth: 1,
+      borderBottomColor: colors.divider,
+    },
+    menuSectionLabel: {
+      fontSize: typography.sm.fontSize,
+      color: colors.textTertiary,
+      fontWeight: '500',
+      marginBottom: spacing.sm2,
+    },
+    phaseValue: {
+      fontSize: typography.lg.fontSize,
+      fontWeight: '600',
+      color: colors.textPrimary,
+    },
+    subphaseRow: {
+      flexDirection: 'row',
+      alignItems: 'center',
+      gap: spacing.base,
+    },
+    subphaseSwitchBtn: {
+      paddingHorizontal: spacing.md2,
+      paddingVertical: HEADER_LAYOUT.buttonPaddingV,
+      backgroundColor: colors.bgSubtle,
+      borderRadius: radius.base,
+    },
+    subphaseSwitchBtnText: {
+      fontSize: typography.md.fontSize,
+      color: colors.textSecondary,
+      fontWeight: '500',
+    },
+    subphaseInactive: {
+      fontSize: typography.md.fontSize,
+      color: colors.textDisabled,
+    },
+    menuAction: {
+      flexDirection: 'row',
+      alignItems: 'center',
+      paddingVertical: spacing.md3,
+      gap: spacing.md2,
+    },
+    menuActionText: {
+      fontSize: typography.lg.fontSize,
+      color: colors.textPrimary,
+      fontWeight: '500',
+    },
+  });
+}

@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useMemo, useState } from 'react';
 import {
   View,
   Text,
@@ -7,7 +7,7 @@ import {
   TextInput,
   ScrollView,
 } from 'react-native';
-import { colors, radius, spacing, typography, shadows } from '@/config/theme';
+import { radius, spacing, typography, shadows, useThemeColors, type ThemeColors } from '@/config/theme';
 import type { Severity } from '@/types/db';
 
 interface PartialAgreementCardProps {
@@ -34,6 +34,8 @@ export function PartialAgreementCard({
   onSkip,
   quickOptions = DEFAULT_QUICK_OPTIONS,
 }: PartialAgreementCardProps) {
+  const { colors } = useThemeColors();
+  const styles = useMemo(() => getStyles(colors), [colors]);
   const [feedback, setFeedback] = useState('');
 
   const handleQuickOption = (option: string) => {
@@ -123,119 +125,121 @@ export function PartialAgreementCard({
   );
 }
 
-const styles = StyleSheet.create({
-  card: {
-    backgroundColor: colors.bgApp,
-    borderRadius: radius.xl2,
-    padding: spacing.lg2,
-    marginHorizontal: spacing.lg,
-    marginVertical: spacing.md,
-    gap: spacing.lg,
-    borderWidth: 1,
-    borderColor: colors.divider,
-    ...shadows.cardElevated,
-  },
-  header: {
-    flexDirection: 'row',
-    justifyContent: 'space-between',
-    alignItems: 'center',
-  },
-  title: {
-    fontSize: typography.xl.fontSize,
-    fontWeight: '700',
-    color: colors.textPrimary,
-  },
-  severityTag: {
-    paddingHorizontal: spacing.md,
-    paddingVertical: spacing.sm,
-    borderRadius: radius.sm,
-  },
-  severityTagText: {
-    fontSize: typography.sm.fontSize,
-    fontWeight: '600',
-  },
-  syndromeName: {
-    fontSize: typography.base.fontSize,
-    fontWeight: '600',
-    color: colors.brand,
-    backgroundColor: colors.brandSoft,
-    paddingHorizontal: spacing.base,
-    paddingVertical: spacing.md,
-    borderRadius: radius.base,
-    alignSelf: 'flex-start',
-  },
-  message: {
-    fontSize: typography.base.fontSize,
-    color: colors.textTertiary,
-    lineHeight: 20,
-  },
-  input: {
-    backgroundColor: colors.bgSubtle,
-    borderWidth: 1,
-    borderColor: colors.divider,
-    borderRadius: radius.xl,
-    padding: spacing.base,
-    fontSize: typography.base.fontSize,
-    color: colors.textPrimary,
-    minHeight: 80,
-  },
-  quickOptions: {
-    gap: spacing.md,
-  },
-  quickOptionsTitle: {
-    fontSize: typography.sm.fontSize,
-    fontWeight: '600',
-    color: colors.textTertiary,
-  },
-  quickOptionsList: {
-    gap: spacing.md,
-    flexDirection: 'row',
-  },
-  quickOptionButton: {
-    backgroundColor: colors.bgSubtle,
-    paddingHorizontal: spacing.base,
-    paddingVertical: spacing.md,
-    borderRadius: radius.base,
-    borderWidth: 1,
-    borderColor: colors.divider,
-  },
-  quickOptionText: {
-    fontSize: typography.md.fontSize,
-    color: colors.textSecondary,
-    fontWeight: '500',
-  },
-  buttonRow: {
-    flexDirection: 'row',
-    gap: spacing.base,
-    marginTop: spacing.sm,
-  },
-  skipButton: {
-    flex: 1,
-    backgroundColor: colors.bgApp,
-    borderWidth: 1,
-    borderColor: colors.bgMuted,
-    borderRadius: radius.xl,
-    paddingVertical: spacing.lg,
-    alignItems: 'center',
-  },
-  skipButtonText: {
-    fontSize: typography.base.fontSize,
-    fontWeight: '600',
-    color: colors.textTertiary,
-  },
-  submitButton: {
-    flex: 1,
-    backgroundColor: colors.brand,
-    borderRadius: radius.xl,
-    paddingVertical: spacing.lg,
-    alignItems: 'center',
-  },
-  submitButtonDisabled: {
-    backgroundColor: colors.bgMuted,
-  },
-  submitButtonText: {
-    fontSize: typography.base.fontSize,
-    fontWeight: '600',
-    color: colors.textOnBrand,
-  },
-});
+function getStyles(colors: ThemeColors) {
+  return StyleSheet.create({
+    card: {
+      backgroundColor: colors.bgApp,
+      borderRadius: radius.xl2,
+      padding: spacing.lg2,
+      marginHorizontal: spacing.lg,
+      marginVertical: spacing.md,
+      gap: spacing.lg,
+      borderWidth: 1,
+      borderColor: colors.divider,
+      ...shadows.cardElevated,
+    },
+    header: {
+      flexDirection: 'row',
+      justifyContent: 'space-between',
+      alignItems: 'center',
+    },
+    title: {
+      fontSize: typography.xl.fontSize,
+      fontWeight: '700',
+      color: colors.textPrimary,
+    },
+    severityTag: {
+      paddingHorizontal: spacing.md,
+      paddingVertical: spacing.sm,
+      borderRadius: radius.sm,
+    },
+    severityTagText: {
+      fontSize: typography.sm.fontSize,
+      fontWeight: '600',
+    },
+    syndromeName: {
+      fontSize: typography.base.fontSize,
+      fontWeight: '600',
+      color: colors.brand,
+      backgroundColor: colors.brandSoft,
+      paddingHorizontal: spacing.base,
+      paddingVertical: spacing.md,
+      borderRadius: radius.base,
+      alignSelf: 'flex-start',
+    },
+    message: {
+      fontSize: typography.base.fontSize,
+      color: colors.textTertiary,
+      lineHeight: 20,
+    },
+    input: {
+      backgroundColor: colors.bgSubtle,
+      borderWidth: 1,
+      borderColor: colors.divider,
+      borderRadius: radius.xl,
+      padding: spacing.base,
+      fontSize: typography.base.fontSize,
+      color: colors.textPrimary,
+      minHeight: 80,
+    },
+    quickOptions: {
+      gap: spacing.md,
+    },
+    quickOptionsTitle: {
+      fontSize: typography.sm.fontSize,
+      fontWeight: '600',
+      color: colors.textTertiary,
+    },
+    quickOptionsList: {
+      gap: spacing.md,
+      flexDirection: 'row',
+    },
+    quickOptionButton: {
+      backgroundColor: colors.bgSubtle,
+      paddingHorizontal: spacing.base,
+      paddingVertical: spacing.md,
+      borderRadius: radius.base,
+      borderWidth: 1,
+      borderColor: colors.divider,
+    },
+    quickOptionText: {
+      fontSize: typography.md.fontSize,
+      color: colors.textSecondary,
+      fontWeight: '500',
+    },
+    buttonRow: {
+      flexDirection: 'row',
+      gap: spacing.base,
+      marginTop: spacing.sm,
+    },
+    skipButton: {
+      flex: 1,
+      backgroundColor: colors.bgApp,
+      borderWidth: 1,
+      borderColor: colors.bgMuted,
+      borderRadius: radius.xl,
+      paddingVertical: spacing.lg,
+      alignItems: 'center',
+    },
+    skipButtonText: {
+      fontSize: typography.base.fontSize,
+      fontWeight: '600',
+      color: colors.textTertiary,
+    },
+    submitButton: {
+      flex: 1,
+      backgroundColor: colors.brand,
+      borderRadius: radius.xl,
+      paddingVertical: spacing.lg,
+      alignItems: 'center',
+    },
+    submitButtonDisabled: {
+      backgroundColor: colors.bgMuted,
+    },
+    submitButtonText: {
+      fontSize: typography.base.fontSize,
+      fontWeight: '600',
+      color: colors.textOnBrand,
+    },
+  });
+}

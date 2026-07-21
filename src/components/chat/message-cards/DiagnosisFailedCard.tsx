@@ -1,5 +1,6 @@
+import { useMemo } from 'react';
 import { View, Text, StyleSheet, TouchableOpacity, ScrollView } from 'react-native';
-import { colors, spacing, radius, typography, shadows } from '@/config/theme';
+import { spacing, radius, typography, shadows, useThemeColors, type ThemeColors } from '@/config/theme';
 import { UI_LIMITS } from '@/config/shared-constants';
 import { Icon } from '@/components/shared/Icon';
 
@@ -23,6 +24,8 @@ export function DiagnosisFailedCard({
   onAddContent,
   onContinueChat,
 }: DiagnosisFailedCardProps) {
+  const { colors } = useThemeColors();
+  const styles = useMemo(() => getStyles(colors), [colors]);
   const displaySuggestions: string[] = suggestions.length > 0 ? suggestions : [...DEFAULT_DIAGNOSIS_SUGGESTIONS];
 
   return (
@@ -86,108 +89,110 @@ const CARD = {
   buttonPaddingVertical: 14,
 } as const;
 
-const styles = StyleSheet.create({
-  card: {
-    backgroundColor: colors.bgApp,
-    borderRadius: radius.xl2,
-    padding: spacing.xl,
-    marginHorizontal: spacing.lg,
-    marginVertical: spacing.md,
-    alignItems: 'center',
-    gap: spacing.base,
-    borderWidth: 1,
-    borderColor: colors.borderSolid,
-    ...shadows.cardElevated,
-  },
-  iconContainer: {
-    width: CARD.iconSize,
-    height: CARD.iconSize,
-    borderRadius: CARD.iconSize / 2,
-    backgroundColor: colors.bgTint,
-    alignItems: 'center',
-    justifyContent: 'center',
-  },
-  icon: {
-    fontSize: CARD.iconFontSize,
-  },
-  title: {
-    fontSize: typography.xl.fontSize,
-    fontWeight: '700',
-    color: colors.textPrimary,
-    textAlign: 'center',
-  },
-  message: {
-    fontSize: typography.base.fontSize,
-    color: colors.textTertiary,
-    textAlign: 'center',
-    lineHeight: typography.base.lineHeight,
-  },
-  suggestionsSection: {
-    width: '100%',
-    backgroundColor: colors.suggestBg,
-    borderRadius: radius.xl,
-    padding: spacing.base,
-    gap: spacing.md,
-  },
-  suggestionsTitle: {
-    fontSize: typography.md.fontSize,
-    fontWeight: '600',
-    color: colors.suggestTitle,
-  },
-  suggestionsList: {
-    maxHeight: CARD.suggestionsListMaxHeight,
-  },
-  suggestionItem: {
-    flexDirection: 'row',
-    alignItems: 'flex-start',
-    gap: spacing.sm2,
-    marginTop: spacing.sm,
-  },
-  suggestionBullet: {
-    fontSize: typography.headingXs.fontSize,
-    color: colors.suggestBullet,
-  },
-  suggestionText: {
-    flex: 1,
-    fontSize: typography.headingXs.fontSize,
-    color: colors.suggestText,
-    lineHeight: typography.headingXs.lineHeight,
-  },
-  buttonRow: {
-    flexDirection: 'row',
-    gap: spacing.base,
-    width: '100%',
-  },
-  addContentButton: {
-    flex: 1,
-    backgroundColor: colors.brand,
-    borderRadius: radius.xl,
-    paddingVertical: CARD.buttonPaddingVertical,
-    alignItems: 'center',
-  },
-  addContentButtonText: {
-    fontSize: CARD.buttonTextSize,
-    fontWeight: '600',
-    color: colors.textOnBrand,
-  },
-  continueButton: {
-    flex: 1,
-    backgroundColor: colors.bgApp,
-    borderWidth: 1,
-    borderColor: colors.borderSolid,
-    borderRadius: radius.xl,
-    paddingVertical: CARD.buttonPaddingVertical,
-    alignItems: 'center',
-  },
-  continueButtonText: {
-    fontSize: CARD.buttonTextSize,
-    fontWeight: '600',
-    color: colors.textTertiary,
-  },
-  hint: {
-    fontSize: typography.sm.fontSize,
-    color: colors.textDisabled,
-    textAlign: 'center',
-    marginTop: spacing.sm,
-  },
-});
+function getStyles(colors: ThemeColors) {
+  return StyleSheet.create({
+    card: {
+      backgroundColor: colors.bgApp,
+      borderRadius: radius.xl2,
+      padding: spacing.xl,
+      marginHorizontal: spacing.lg,
+      marginVertical: spacing.md,
+      alignItems: 'center',
+      gap: spacing.base,
+      borderWidth: 1,
+      borderColor: colors.borderSolid,
+      ...shadows.cardElevated,
+    },
+    iconContainer: {
+      width: CARD.iconSize,
+      height: CARD.iconSize,
+      borderRadius: CARD.iconSize / 2,
+      backgroundColor: colors.bgTint,
+      alignItems: 'center',
+      justifyContent: 'center',
+    },
+    icon: {
+      fontSize: CARD.iconFontSize,
+    },
+    title: {
+      fontSize: typography.xl.fontSize,
+      fontWeight: '700',
+      color: colors.textPrimary,
+      textAlign: 'center',
+    },
+    message: {
+      fontSize: typography.base.fontSize,
+      color: colors.textTertiary,
+      textAlign: 'center',
+      lineHeight: typography.base.lineHeight,
+    },
+    suggestionsSection: {
+      width: '100%',
+      backgroundColor: colors.suggestBg,
+      borderRadius: radius.xl,
+      padding: spacing.base,
+      gap: spacing.md,
+    },
+    suggestionsTitle: {
+      fontSize: typography.md.fontSize,
+      fontWeight: '600',
+      color: colors.suggestTitle,
+    },
+    suggestionsList: {
+      maxHeight: CARD.suggestionsListMaxHeight,
+    },
+    suggestionItem: {
+      flexDirection: 'row',
+      alignItems: 'flex-start',
+      gap: spacing.sm2,
+      marginTop: spacing.sm,
+    },
+    suggestionBullet: {
+      fontSize: typography.headingXs.fontSize,
+      color: colors.suggestBullet,
+    },
+    suggestionText: {
+      flex: 1,
+      fontSize: typography.headingXs.fontSize,
+      color: colors.suggestText,
+      lineHeight: typography.headingXs.lineHeight,
+    },
+    buttonRow: {
+      flexDirection: 'row',
+      gap: spacing.base,
+      width: '100%',
+    },
+    addContentButton: {
+      flex: 1,
+      backgroundColor: colors.brand,
+      borderRadius: radius.xl,
+      paddingVertical: CARD.buttonPaddingVertical,
+      alignItems: 'center',
+    },
+    addContentButtonText: {
+      fontSize: CARD.buttonTextSize,
+      fontWeight: '600',
+      color: colors.textOnBrand,
+    },
+    continueButton: {
+      flex: 1,
+      backgroundColor: colors.bgApp,
+      borderWidth: 1,
+      borderColor: colors.borderSolid,
+      borderRadius: radius.xl,
+      paddingVertical: CARD.buttonPaddingVertical,
+      alignItems: 'center',
+    },
+    continueButtonText: {
+      fontSize: CARD.buttonTextSize,
+      fontWeight: '600',
+      color: colors.textTertiary,
+    },
+    hint: {
+      fontSize: typography.sm.fontSize,
+      color: colors.textDisabled,
+      textAlign: 'center',
+      marginTop: spacing.sm,
+    },
+  });
+}

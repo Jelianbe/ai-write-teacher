@@ -1,6 +1,7 @@
+import { useMemo } from 'react';
 import { View, Text, StyleSheet } from 'react-native';
 import type { TeachingSubphase } from '@/types/db';
-import { colors, spacing, radius, typography } from '@/config/theme';
+import { spacing, radius, typography, useThemeColors } from '@/config/theme';
 
 interface SubphaseIndicatorProps {
   subphase: TeachingSubphase | null;
@@ -18,16 +19,20 @@ const SUBPHASE_LAYOUT = {
   practiceBg: '#ffedd5',
 } as const;
 
-const SUBPHASE_COLORS: Record<TeachingSubphase, { bg: string; text: string; dot: string }> = {
-  DIAGNOSIS: { bg: SUBPHASE_LAYOUT.diagnosisBg, text: colors.info, dot: colors.info },
-  PRACTICE: { bg: SUBPHASE_LAYOUT.practiceBg, text: colors.warning, dot: colors.warning },
-  FEEDBACK: { bg: colors.resultBg.passed, text: colors.success, dot: colors.success },
-};
-
 export function SubphaseIndicator({ subphase }: SubphaseIndicatorProps) {
+  const { colors } = useThemeColors();
+  const subphaseColors = useMemo<Record<TeachingSubphase, { bg: string; text: string; dot: string }>>(
+    () => ({
+      DIAGNOSIS: { bg: SUBPHASE_LAYOUT.diagnosisBg, text: colors.info, dot: colors.info },
+      PRACTICE: { bg: SUBPHASE_LAYOUT.practiceBg, text: colors.warning, dot: colors.warning },
+      FEEDBACK: { bg: colors.resultBg.passed, text: colors.success, dot: colors.success },
+    }),
+    [colors]
+  );
+
   if (!subphase) return null;
 
-  const subColors = SUBPHASE_COLORS[subphase];
+  const subColors = subphaseColors[subphase];
 
   return (
     <View style={[styles.container, { backgroundColor: subColors.bg }]}>

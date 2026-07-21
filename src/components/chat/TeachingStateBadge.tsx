@@ -1,25 +1,7 @@
+import { useMemo } from 'react';
 import { View, Text, StyleSheet } from 'react-native';
 import type { TeachingState } from '@/types/profile';
-import { colors, spacing } from '@/config/theme';
-
-const STATE_CONFIG: Record<TeachingState, { color: string; label: string }> = {
-  identified: {
-    color: colors.warning,
-    label: '刚识别',
-  },
-  in_progress: {
-    color: colors.info,
-    label: '训练中',
-  },
-  consolidating: {
-    color: colors.success,
-    label: '趋稳中',
-  },
-  mastered: {
-    color: colors.textDisabled,
-    label: '已掌握',
-  },
-};
+import { spacing, useThemeColors, type ThemeColors } from '@/config/theme';
 
 const BADGE_LAYOUT = {
   sizes: {
@@ -40,7 +22,30 @@ export function TeachingStateBadge({
   size = 'md',
   showLabel = false,
 }: TeachingStateBadgeProps) {
-  const config = STATE_CONFIG[state];
+  const { colors } = useThemeColors();
+  const styles = useMemo(() => getStyles(colors), [colors]);
+  const stateConfig = useMemo<Record<TeachingState, { color: string; label: string }>>(
+    () => ({
+      identified: {
+        color: colors.warning,
+        label: '刚识别',
+      },
+      in_progress: {
+        color: colors.info,
+        label: '训练中',
+      },
+      consolidating: {
+        color: colors.success,
+        label: '趋稳中',
+      },
+      mastered: {
+        color: colors.textDisabled,
+        label: '已掌握',
+      },
+    }),
+    [colors]
+  );
+  const config = stateConfig[state];
   const sizeConfig = BADGE_LAYOUT.sizes[size];
 
   return (
@@ -65,17 +70,19 @@ export function TeachingStateBadge({
   );
 }
 
-const styles = StyleSheet.create({
-  container: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: spacing.sm,
-  },
-  dot: {
-    // 尺寸通过 props 动态设置
-  },
-  label: {
-    color: colors.textTertiary,
-    fontWeight: '500',
-  },
-});
+function getStyles(colors: ThemeColors) {
+  return StyleSheet.create({
+    container: {
+      flexDirection: 'row',
+      alignItems: 'center',
+      gap: spacing.sm,
+    },
+    dot: {
+      // 尺寸通过 props 动态设置
+    },
+    label: {
+      color: colors.textTertiary,
+      fontWeight: '500',
+    },
+  });
+}

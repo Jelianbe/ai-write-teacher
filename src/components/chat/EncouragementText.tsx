@@ -1,7 +1,7 @@
 import { useMemo } from 'react';
 import { View, Text, StyleSheet } from 'react-native';
 import { Icon } from '@/components/shared/Icon';
-import { colors, spacing, radius, typography } from '@/config/theme';
+import { spacing, radius, typography, useThemeColors, type ThemeColors } from '@/config/theme';
 
 /** 教练鼓励文案池（常数数组，无需后端） */
 export const ENCOURAGEMENTS = [
@@ -36,6 +36,8 @@ function getEncouragementBySeed(seed: number): string {
 }
 
 export function EncouragementText({ text, seed }: EncouragementTextProps) {
+  const { colors } = useThemeColors();
+  const styles = useMemo(() => getStyles(colors), [colors]);
   const message = useMemo(() => {
     if (text) return text;
     const s = seed ?? Date.now();
@@ -50,24 +52,26 @@ export function EncouragementText({ text, seed }: EncouragementTextProps) {
   );
 }
 
-const styles = StyleSheet.create({
-  container: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: spacing.sm,
-    paddingHorizontal: spacing.base,
-    paddingVertical: spacing.sm,
-    backgroundColor: colors.successSoft,
-    borderRadius: radius.lg,
-    marginVertical: spacing.sm,
-  },
-  icon: {
-    fontSize: 14,
-  },
-  text: {
-    fontSize: typography.sm.fontSize,
-    color: colors.success,
-    fontWeight: '500',
-    flex: 1,
-  },
-});
+function getStyles(colors: ThemeColors) {
+  return StyleSheet.create({
+    container: {
+      flexDirection: 'row',
+      alignItems: 'center',
+      gap: spacing.sm,
+      paddingHorizontal: spacing.base,
+      paddingVertical: spacing.sm,
+      backgroundColor: colors.successSoft,
+      borderRadius: radius.lg,
+      marginVertical: spacing.sm,
+    },
+    icon: {
+      fontSize: 14,
+    },
+    text: {
+      fontSize: typography.sm.fontSize,
+      color: colors.success,
+      fontWeight: '500',
+      flex: 1,
+    },
+  });
+}

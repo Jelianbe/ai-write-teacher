@@ -1,4 +1,4 @@
-import { useCallback } from 'react';
+import { useCallback, useMemo } from 'react';
 import {
   FlatList,
   View,
@@ -12,7 +12,7 @@ import type { Message, DiagnosisResult, TeachingSubphase, ReferencedItem } from 
 import type { PracticeTask } from '@/store/practice-store';
 import type { TeachingState } from '@/types/profile';
 import type { EvaluationData } from '@/types/display';
-import { colors, spacing, radius, typography } from '@/config/theme';
+import { spacing, radius, typography, useThemeColors, type ThemeColors } from '@/config/theme';
 
 interface MessageListProps {
   messages: Message[];
@@ -81,6 +81,8 @@ export function MessageList({
   onSaveToFile,
   onAdoptToChapter,
 }: MessageListProps) {
+  const { colors } = useThemeColors();
+  const styles = useMemo(() => getStyles(colors), [colors]);
   const data: Message[] = [...messages];
   if (isStreaming && streamingContent) {
     data.push({
@@ -206,64 +208,66 @@ export function MessageList({
   );
 }
 
-const styles = StyleSheet.create({
-  list: {
-    padding: spacing.lg,
-  },
-  deleteConfirmOverlay: {
-    ...StyleSheet.absoluteFill,
-    backgroundColor: colors.overlayStrong,
-    justifyContent: 'center',
-    alignItems: 'center',
-    zIndex: 1000,
-  },
-  deleteConfirmModal: {
-    backgroundColor: colors.bgCard,
-    borderRadius: radius.xl2,
-    padding: spacing.xxl - spacing.md,
-    marginHorizontal: spacing.xxxl - spacing.md,
-    width: '80%',
-  },
-  deleteConfirmTitle: {
-    fontSize: typography.xl.fontSize,
-    fontWeight: '600',
-    color: colors.textPrimary,
-    marginBottom: spacing.md,
-    textAlign: 'center',
-  },
-  deleteConfirmMessage: {
-    fontSize: typography.base.fontSize,
-    color: colors.textTertiary,
-    textAlign: 'center',
-    marginBottom: spacing.xl - spacing.sm,
-    lineHeight: typography.base.lineHeight,
-  },
-  deleteConfirmButtons: {
-    flexDirection: 'row',
-    gap: spacing.base,
-  },
-  deleteCancelButton: {
-    flex: 1,
-    paddingVertical: spacing.base,
-    backgroundColor: colors.bgSubtle,
-    borderRadius: radius.xl,
-    alignItems: 'center',
-  },
-  deleteCancelText: {
-    fontSize: 15,
-    color: colors.textSecondary,
-    fontWeight: '500',
-  },
-  deleteConfirmButton: {
-    flex: 1,
-    paddingVertical: spacing.base,
-    backgroundColor: colors.danger,
-    borderRadius: radius.xl,
-    alignItems: 'center',
-  },
-  deleteConfirmText: {
-    fontSize: 15,
-    color: colors.textOnBrand,
-    fontWeight: '500',
-  },
-});
+function getStyles(colors: ThemeColors) {
+  return StyleSheet.create({
+    list: {
+      padding: spacing.lg,
+    },
+    deleteConfirmOverlay: {
+      ...StyleSheet.absoluteFill,
+      backgroundColor: colors.overlayStrong,
+      justifyContent: 'center',
+      alignItems: 'center',
+      zIndex: 1000,
+    },
+    deleteConfirmModal: {
+      backgroundColor: colors.bgCard,
+      borderRadius: radius.xl2,
+      padding: spacing.xxl - spacing.md,
+      marginHorizontal: spacing.xxxl - spacing.md,
+      width: '80%',
+    },
+    deleteConfirmTitle: {
+      fontSize: typography.xl.fontSize,
+      fontWeight: '600',
+      color: colors.textPrimary,
+      marginBottom: spacing.md,
+      textAlign: 'center',
+    },
+    deleteConfirmMessage: {
+      fontSize: typography.base.fontSize,
+      color: colors.textTertiary,
+      textAlign: 'center',
+      marginBottom: spacing.xl - spacing.sm,
+      lineHeight: typography.base.lineHeight,
+    },
+    deleteConfirmButtons: {
+      flexDirection: 'row',
+      gap: spacing.base,
+    },
+    deleteCancelButton: {
+      flex: 1,
+      paddingVertical: spacing.base,
+      backgroundColor: colors.bgSubtle,
+      borderRadius: radius.xl,
+      alignItems: 'center',
+    },
+    deleteCancelText: {
+      fontSize: 15,
+      color: colors.textSecondary,
+      fontWeight: '500',
+    },
+    deleteConfirmButton: {
+      flex: 1,
+      paddingVertical: spacing.base,
+      backgroundColor: colors.danger,
+      borderRadius: radius.xl,
+      alignItems: 'center',
+    },
+    deleteConfirmText: {
+      fontSize: 15,
+      color: colors.textOnBrand,
+      fontWeight: '500',
+    },
+  });
+}
