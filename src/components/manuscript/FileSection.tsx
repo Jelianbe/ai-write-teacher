@@ -10,6 +10,7 @@ import {
 import { deleteAttachedFile } from '@/db/dao/file-dao';
 import { useBookStore } from '@/store/book-store';
 import { EmptyState } from '@/components/shared/EmptyState';
+import { Icon } from '@/components/shared/Icon';
 import { MaterialUploadSheet } from '@/components/modals/MaterialUploadSheet';
 import { FileViewerModal } from '@/components/manuscript/FileViewerModal';
 import { colors, spacing, radius, typography } from '@/config/theme';
@@ -27,9 +28,9 @@ const ROLE_LABEL: Record<FileRole, string> = {
 };
 
 const ROLE_ICON: Record<FileRole, string> = {
-  outline: '📄',
-  material: '📝',
-  general: '📋',
+  outline: 'document',
+  material: 'create',
+  general: 'clipboard',
 };
 
 export function FileSection({ manuscriptId, manuscriptTitle }: FileSectionProps) {
@@ -88,7 +89,7 @@ export function FileSection({ manuscriptId, manuscriptTitle }: FileSectionProps)
       onLongPress={() => handleDelete(item)}
       activeOpacity={0.7}
     >
-      <Text style={styles.fileIcon}>{ROLE_ICON[item.file_role]}</Text>
+      <Icon name={ROLE_ICON[item.file_role]} size={28} color={colors.textTertiary} />
       <View style={styles.fileInfo}>
         <View style={styles.fileNameRow}>
           <Text style={styles.fileName} numberOfLines={1}>
@@ -116,13 +117,16 @@ export function FileSection({ manuscriptId, manuscriptTitle }: FileSectionProps)
           onPress={() => setShowUploadSheet(true)}
           activeOpacity={0.7}
         >
-          <Text style={styles.uploadBtnText}>📎 添加素材</Text>
+          <View style={styles.uploadBtnContent}>
+            <Icon name="attach" size={typography.md.fontSize} color={colors.brand} />
+            <Text style={styles.uploadBtnText}>添加素材</Text>
+          </View>
         </TouchableOpacity>
       </View>
 
       {files.length === 0 ? (
         <EmptyState
-          icon="📂"
+          icon={<Icon name="folder-open" size={48} color={colors.textTertiary} />}
           title="还没有素材文件"
           description="上传大纲、人物表、世界观等参考文档，在对话中引用后 AI 可以读取这些内容"
           ctaText="上传素材"
@@ -178,6 +182,11 @@ const styles = StyleSheet.create({
     paddingVertical: spacing.md,
     backgroundColor: colors.brandSoft,
     borderRadius: radius.md,
+  },
+  uploadBtnContent: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: spacing.xs,
   },
   uploadBtnText: {
     fontSize: typography.md.fontSize,

@@ -15,6 +15,7 @@ import {
 import type { SyndromeTracked } from '@/services/syndrome-tracker.service';
 import { formatRelativeTime } from '@/utils/time';
 import { colors, spacing, radius, typography } from '@/config/theme';
+import { Icon } from '@/components/shared/Icon';
 import type { Severity } from '@/types/db';
 
 interface SyndromeDetailModalProps {
@@ -25,7 +26,7 @@ interface SyndromeDetailModalProps {
 
 /** 症候详情弹窗文案常量 */
 const MODAL_TEXT = {
-  closeIcon: '✕',
+  closeIcon: 'close',
   stats: { occurrences: '出现次数', trend: '趋势', firstSeen: '首次发现' },
   sections: { trend: '趋势变化', records: '诊断记录' },
   trendLegend: (n: number) => `最近 ${n} 次诊断`,
@@ -85,7 +86,7 @@ export function SyndromeDetailModal({ visible, syndrome, onClose }: SyndromeDeta
               onPress={onClose}
               activeOpacity={MODAL_TEXT.activeOpacity}
             >
-              <Text style={styles.closeText}>{MODAL_TEXT.closeIcon}</Text>
+              <Icon name={MODAL_TEXT.closeIcon} size={typography.lg.fontSize} color={colors.textTertiary} />
             </TouchableOpacity>
           </View>
 

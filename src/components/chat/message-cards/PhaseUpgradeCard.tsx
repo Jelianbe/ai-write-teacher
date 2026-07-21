@@ -7,6 +7,7 @@ import {
   getPhaseEncourageText,
 } from '@/config/phase-constants';
 import type { TeachingPhase } from '@/types/db';
+import { Icon } from '@/components/shared/Icon';
 
 interface PhaseUpgradeCardProps {
   fromPhase: TeachingPhase;
@@ -23,7 +24,7 @@ export function PhaseUpgradeCard({
   return (
     <View style={styles.card}>
       <View style={styles.iconContainer}>
-        <Text style={styles.icon}>🎉</Text>
+        <Icon name="happy" size={CARD.iconFontSize} color={colors.brand} />
       </View>
 
       <Text style={styles.title}>进入新阶段！</Text>

@@ -1,5 +1,6 @@
 import { View, Text, TouchableOpacity, StyleSheet } from 'react-native';
 import { colors, spacing, radius, typography } from '@/config/theme';
+import { Icon } from '@/components/shared/Icon';
 
 interface PracticeResultIndicatorProps {
   /** 训练结果 */
@@ -17,7 +18,7 @@ interface PracticeResultIndicatorProps {
 
 const RESULT_CONFIG = {
   passed: {
-    icon: '✓',
+    icon: 'checkmark',
     color: colors.success,
     bg: colors.resultBg.passed,
     text: '达标！你掌握了这个要点',
@@ -29,7 +30,7 @@ const RESULT_CONFIG = {
     text: '部分达标，方向正确，细节需打磨',
   },
   failed: {
-    icon: '✗',
+    icon: 'close',
     color: colors.danger,
     bg: colors.resultBg.failed,
     text: '未达标，建议重新理解要求',
@@ -55,9 +56,13 @@ export function PracticeResultIndicator({
   return (
     <View style={[styles.container, { backgroundColor: config.bg }]}>
       <View style={styles.header}>
-        <Text style={[styles.icon, { color: config.color }]}>
-          {config.icon}
-        </Text>
+        {config.icon === 'checkmark' || config.icon === 'close' ? (
+          <Icon name={config.icon} size={typography.xxl.fontSize} color={config.color} />
+        ) : (
+          <Text style={[styles.icon, { color: config.color }]}>
+            {config.icon}
+          </Text>
+        )}
         <Text style={[styles.resultText, { color: config.color }]}>
           {config.text}
         </Text>

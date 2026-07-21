@@ -14,6 +14,7 @@ import { createChapter } from '@/db/dao/basic-dao';
 import { useBookStore, type ChapterDiagnosisSnapshot } from '@/store/book-store';
 import type { Chapter, ChapterStatus } from '@/types/db';
 import { EmptyState } from '@/components/shared/EmptyState';
+import { Icon } from '@/components/shared/Icon';
 import { colors, radius, spacing, typography } from '@/config/theme';
 import { UI_LIMITS } from '@/config/shared-constants';
 
@@ -180,7 +181,7 @@ export function ChapterSection({
       {filteredChapters.length === 0 ? (
         chapters.length === 0 ? (
           <EmptyState
-            icon="📝"
+            icon={<Icon name="create" size={48} color={colors.textTertiary} />}
             title="还没有章节"
             description="创建你的第一个章节，开始写作之旅"
             ctaText="新建章节"
@@ -188,7 +189,7 @@ export function ChapterSection({
           />
         ) : (
           <EmptyState
-            icon="🔍"
+            icon={<Icon name="search" size={48} color={colors.textTertiary} />}
             title="未找到匹配的章节"
             description={`当前筛选「${activeFilter}」下没有章节，试试切换其它筛选条件`}
             ctaText="查看全部章节"
@@ -229,7 +230,7 @@ export function ChapterSection({
                     </View>
                     {isDiagnosed && (
                       <View style={styles.diagnosedBadge}>
-                        <Text style={styles.diagnosedDot}>✓</Text>
+                        <Icon name="checkmark" size={10} color={colors.success} />
                         <Text style={styles.diagnosedText}>已诊断</Text>
                       </View>
                     )}

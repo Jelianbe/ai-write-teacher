@@ -1,6 +1,7 @@
 import { View, Text, TouchableOpacity, StyleSheet, ActivityIndicator } from 'react-native';
 import type { Severity } from '@/types/db';
 import { colors, spacing, radius, typography } from '@/config/theme';
+import { Icon } from '@/components/shared/Icon';
 
 interface DiagnosisConfirmationBarProps {
   /** 症候ID */
@@ -28,9 +29,9 @@ interface DiagnosisConfirmationBarProps {
 /** 诊断确认栏文案常量 */
 const CONFIRM_TEXT = {
   prompt: '这个诊断符合你的实际情况吗？',
-  confirmed: { icon: '✓', status: '已认同', hint: (name: string) => `可以开始针对「${name}」的练习` },
+  confirmed: { icon: 'checkmark', status: '已认同', hint: (name: string) => `可以开始针对「${name}」的练习` },
   partial: { icon: '△', status: '部分认同', hint: '建议继续沟通确认' },
-  disputed: { icon: '✗', status: '已质疑', hint: '诊断已标记为不适用' },
+  disputed: { icon: 'close', status: '已质疑', hint: '诊断已标记为不适用' },
   buttons: { confirm: '认同', partial: '部分认同', dispute: '不认同' },
   activeOpacity: 0.7,
   disabledOpacity: 0.6,
@@ -61,7 +62,7 @@ export function DiagnosisConfirmationBar({
     return (
       <View style={styles.statusContainer}>
         <View style={styles.statusRow}>
-          <Text style={styles.statusIcon}>{CONFIRM_TEXT.confirmed.icon}</Text>
+          <Icon name={CONFIRM_TEXT.confirmed.icon} size={typography.lg.fontSize} color={colors.success} />
           <Text style={styles.statusText}>{CONFIRM_TEXT.confirmed.status}</Text>
         </View>
         <Text style={styles.statusHint}>{CONFIRM_TEXT.confirmed.hint(syndromeName)}</Text>
@@ -85,7 +86,7 @@ export function DiagnosisConfirmationBar({
     return (
       <View style={styles.statusContainer}>
         <View style={styles.statusRow}>
-          <Text style={[styles.statusIcon, styles.disputedIcon]}>{CONFIRM_TEXT.disputed.icon}</Text>
+          <Icon name={CONFIRM_TEXT.disputed.icon} size={typography.lg.fontSize} color={colors.danger} />
           <Text style={[styles.statusText, styles.disputedText]}>{CONFIRM_TEXT.disputed.status}</Text>
         </View>
         <Text style={styles.statusHint}>{CONFIRM_TEXT.disputed.hint}</Text>

@@ -1,6 +1,7 @@
 import { View, Text, StyleSheet, TouchableOpacity, ScrollView } from 'react-native';
 import { colors, spacing, radius, typography, shadows } from '@/config/theme';
 import { UI_LIMITS } from '@/config/shared-constants';
+import { Icon } from '@/components/shared/Icon';
 
 /** 默认诊断失败建议列表（未通过 props 传入时使用） */
 export const DEFAULT_DIAGNOSIS_SUGGESTIONS = [
@@ -27,7 +28,7 @@ export function DiagnosisFailedCard({
   return (
     <View style={styles.card}>
       <View style={styles.iconContainer}>
-        <Text style={styles.icon}>🔍</Text>
+        <Icon name="search" size={CARD.iconFontSize} color={colors.textTertiary} />
       </View>
 
       <Text style={styles.title}>未检测到明显问题</Text>

@@ -1,6 +1,7 @@
 import { View, Text, StyleSheet, TouchableOpacity } from 'react-native';
 import type { ProgressSummary } from '@/services/progress-service';
 import { colors, spacing, radius, typography, shadows } from '@/config/theme';
+import { Icon } from '@/components/shared/Icon';
 import { PHASE_LABELS } from '@/config/phase-constants';
 
 interface ProgressCardProps {
@@ -68,7 +69,7 @@ export function ProgressCard({ summary, onPress }: ProgressCardProps) {
 
       <View style={styles.footer}>
         <Text style={styles.diagnosisCount}>{formatDiagnosisCount(summary.totalDiagnoses)}</Text>
-        <Text style={styles.arrow}>→</Text>
+        <Icon name="arrow-forward" size={typography.lg.fontSize} color={colors.brand} />
       </View>
     </TouchableOpacity>
   );

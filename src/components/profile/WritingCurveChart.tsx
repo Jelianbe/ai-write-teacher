@@ -2,6 +2,7 @@ import { View, Text, StyleSheet, ActivityIndicator, ScrollView } from 'react-nat
 import type { WritingDataPoint } from '@/services/growth-service';
 import { colors, spacing, radius, typography } from '@/config/theme';
 import { EmptyState } from '../shared/EmptyState';
+import { Icon } from '../shared/Icon';
 
 interface WritingCurveChartProps {
   points: WritingDataPoint[];
@@ -12,7 +13,7 @@ interface WritingCurveChartProps {
 const WRITING_CURVE_TEXT = {
   sectionTitle: '写作成长曲线',
   sectionDesc: '每日字数与诊断次数趋势',
-  emptyIcon: '📈',
+  emptyIcon: 'trending-up',
   emptyTitle: '暂无写作记录',
   emptyDesc: '持续写作，这里会展示你的成长轨迹',
   todayLabel: '今天',
@@ -60,7 +61,7 @@ export function WritingCurveChart({ points, loading = false }: WritingCurveChart
       <View style={styles.section}>
         <Text style={styles.sectionTitle}>{WRITING_CURVE_TEXT.sectionTitle}</Text>
         <EmptyState
-          icon={WRITING_CURVE_TEXT.emptyIcon}
+          icon={<Icon name={WRITING_CURVE_TEXT.emptyIcon} size={48} color={colors.textTertiary} />}
           title={WRITING_CURVE_TEXT.emptyTitle}
           description={WRITING_CURVE_TEXT.emptyDesc}
         />

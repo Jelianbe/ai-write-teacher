@@ -3,6 +3,7 @@ import type { SyndromeHistoryEvent } from '@/services/growth-service';
 import type { Severity } from '@/types/db';
 import { colors, spacing, radius, typography } from '@/config/theme';
 import { EmptyState } from '../shared/EmptyState';
+import { Icon } from '../shared/Icon';
 
 interface SyndromeHistoryListProps {
   events: SyndromeHistoryEvent[];
@@ -15,7 +16,7 @@ interface SyndromeHistoryListProps {
 const SYNDROME_HISTORY_TEXT = {
   sectionTitle: '症候追踪历史',
   sectionDesc: '问题发现与解决的时间线',
-  emptyIcon: '🗂',
+  emptyIcon: 'file-tray-stacked',
   emptyTitle: '暂无症候记录',
   emptyDesc: '完成诊断后，这里会显示问题发现与解决的时间线',
   detectedLabel: '发现',
@@ -64,7 +65,7 @@ export function SyndromeHistoryList({
       <View style={styles.section}>
         <Text style={styles.sectionTitle}>{SYNDROME_HISTORY_TEXT.sectionTitle}</Text>
         <EmptyState
-          icon={SYNDROME_HISTORY_TEXT.emptyIcon}
+          icon={<Icon name={SYNDROME_HISTORY_TEXT.emptyIcon} size={48} color={colors.textTertiary} />}
           title={SYNDROME_HISTORY_TEXT.emptyTitle}
           description={SYNDROME_HISTORY_TEXT.emptyDesc}
         />

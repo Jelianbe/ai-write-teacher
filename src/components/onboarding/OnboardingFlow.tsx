@@ -8,6 +8,7 @@ import {
   Dimensions,
 } from 'react-native';
 import { colors, spacing, radius, typography } from '@/config/theme';
+import { Icon } from '@/components/shared/Icon';
 
 const { width: SCREEN_WIDTH } = Dimensions.get('window');
 
@@ -122,7 +123,7 @@ export function OnboardingFlow({ onComplete }: OnboardingFlowProps) {
             onPress={handleNext}
           >
             <Text style={styles.nextBtnText}>下一步</Text>
-            <Text style={styles.nextBtnIcon}>→</Text>
+            <Icon name="arrow-forward" size={typography.lg.fontSize} color={colors.textOnBrand} />
           </TouchableOpacity>
         ) : (
           <TouchableOpacity accessibilityRole="button"

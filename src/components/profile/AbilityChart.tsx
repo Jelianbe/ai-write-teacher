@@ -2,6 +2,7 @@ import { View, Text, StyleSheet, ActivityIndicator } from 'react-native';
 import type { AbilityScore } from '@/services/growth-service';
 import { colors, spacing, radius, typography } from '@/config/theme';
 import { EmptyState } from '../shared/EmptyState';
+import { Icon } from '../shared/Icon';
 
 interface AbilityChartProps {
   scores: AbilityScore[];
@@ -12,12 +13,12 @@ interface AbilityChartProps {
 const ABILITY_CHART_TEXT = {
   sectionTitle: '能力图谱',
   sectionDesc: '基于诊断与解决情况评估的六大写作能力',
-  emptyIcon: '📊',
+  emptyIcon: 'bar-chart',
   emptyTitle: '暂无能力数据',
   emptyDesc: '完成几次诊断后，这里会展示你的写作能力画像',
-  trendUp: '↑',
-  trendDown: '↓',
-  trendStable: '→',
+  trendUp: 'arrow-up',
+  trendDown: 'arrow-down',
+  trendStable: 'arrow-forward',
 } as const;
 
 /** 能力图谱布局常量 */
@@ -75,7 +76,7 @@ export function AbilityChart({ scores, loading = false }: AbilityChartProps) {
       <View style={styles.section}>
         <Text style={styles.sectionTitle}>{ABILITY_CHART_TEXT.sectionTitle}</Text>
         <EmptyState
-          icon={ABILITY_CHART_TEXT.emptyIcon}
+          icon={<Icon name={ABILITY_CHART_TEXT.emptyIcon} size={48} color={colors.textTertiary} />}
           title={ABILITY_CHART_TEXT.emptyTitle}
           description={ABILITY_CHART_TEXT.emptyDesc}
         />
@@ -101,9 +102,11 @@ export function AbilityChart({ scores, loading = false }: AbilityChartProps) {
               </View>
               <View style={styles.scoreWrap}>
                 <Text style={[styles.scoreValue, { color: scoreColor }]}>{item.score}</Text>
-                <Text style={[styles.trendIcon, { color: getTrendColor(item.trend) }]}>
-                  {getTrendIcon(item.trend)}
-                </Text>
+                <Icon
+                  name={getTrendIcon(item.trend)}
+                  size={typography.lg.fontSize}
+                  color={getTrendColor(item.trend)}
+                />
               </View>
             </View>
             <View style={styles.barTrack}>

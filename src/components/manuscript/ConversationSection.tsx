@@ -4,6 +4,7 @@ import { listSessionsReferencing } from '@/db/dao/reference-dao';
 import { logWarn } from '@/services/error-logger';
 import type { ReferencingSession } from '@/types/db';
 import { EmptyState } from '@/components/shared/EmptyState';
+import { Icon } from '@/components/shared/Icon';
 import { formatSessionTime } from '@/components/chat/ChatSessionCard';
 import { colors, radius, spacing, typography } from '@/config/theme';
 
@@ -50,7 +51,7 @@ export function ConversationSection({
   if (conversations.length === 0) {
     return (
       <EmptyState
-        icon="💬"
+        icon={<Icon name="chatbubble" size={48} color={colors.textTertiary} />}
         title="还没有诊断记录"
         description="选择章节发送给月笙，诊断记录会出现在这里"
         ctaText="选择章节发送给月笙"

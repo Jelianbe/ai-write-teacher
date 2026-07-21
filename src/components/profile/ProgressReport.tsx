@@ -1,5 +1,6 @@
 import { View, Text, StyleSheet, ScrollView, TouchableOpacity, Alert } from 'react-native';
 import { colors, spacing, radius, typography } from '@/config/theme';
+import { Icon } from '@/components/shared/Icon';
 
 interface ProgressReportProps {
   report: string;
@@ -10,8 +11,8 @@ interface ProgressReportProps {
 const REPORT_TEXT = {
   back: '← 返回',
   title: '学习报告',
-  copyIcon: '📋',
-  shareIcon: '📤',
+  copyIcon: 'clipboard',
+  shareIcon: 'share',
   copySuccess: '报告内容已复制到剪贴板',
   copyFailed: '请手动选择并复制文本',
 } as const;
@@ -61,10 +62,10 @@ export function ProgressReport({ report, sessionId: _sessionId, onBack }: Progre
         <Text style={styles.title}>{REPORT_TEXT.title}</Text>
         <View style={styles.headerActions}>
           <TouchableOpacity accessibilityRole="button" onPress={handleCopy} style={styles.iconButton}>
-            <Text style={styles.iconText}>{REPORT_TEXT.copyIcon}</Text>
+            <Icon name={REPORT_TEXT.copyIcon} size={typography.xl.fontSize} color={colors.textPrimary} />
           </TouchableOpacity>
           <TouchableOpacity accessibilityRole="button" onPress={handleShare} style={styles.iconButton}>
-            <Text style={styles.iconText}>{REPORT_TEXT.shareIcon}</Text>
+            <Icon name={REPORT_TEXT.shareIcon} size={typography.xl.fontSize} color={colors.textPrimary} />
           </TouchableOpacity>
         </View>
       </View>

@@ -1,6 +1,7 @@
 import { View, Text, TouchableOpacity, Modal, Alert, StyleSheet } from 'react-native';
 import { useRouter } from 'expo-router';
 import { colors, spacing, radius, typography } from '@/config/theme';
+import { Icon } from '@/components/shared/Icon';
 
 interface MoreMenuSheetProps {
   visible: boolean;
@@ -65,7 +66,9 @@ export function MoreMenuSheet({
             onPress={() => handleWip(MENU_TEXT.exportWip)}
             activeOpacity={0.5}
           >
-            <Text style={[styles.menuIcon, styles.wipIcon]}>📤</Text>
+            <View style={[styles.menuIcon, styles.wipIcon]}>
+              <Icon name="share" size={20} color={colors.textDisabled} />
+            </View>
             <Text style={[styles.menuText, styles.wipText]}>导出项目</Text>
             <View style={styles.wipTag}>
               <Text style={styles.wipTagText}>{MENU_TEXT.wipTag}</Text>
@@ -77,7 +80,9 @@ export function MoreMenuSheet({
             onPress={() => handleWip(MENU_TEXT.shareWip)}
             activeOpacity={0.5}
           >
-            <Text style={[styles.menuIcon, styles.wipIcon]}>🔗</Text>
+            <View style={[styles.menuIcon, styles.wipIcon]}>
+              <Icon name="link" size={20} color={colors.textDisabled} />
+            </View>
             <Text style={[styles.menuText, styles.wipText]}>分享</Text>
             <View style={styles.wipTag}>
               <Text style={styles.wipTagText}>{MENU_TEXT.wipTag}</Text>
@@ -85,14 +90,18 @@ export function MoreMenuSheet({
           </TouchableOpacity>
 
           <TouchableOpacity accessibilityRole="button" style={styles.menuItem} onPress={handleSettings}>
-            <Text style={styles.menuIcon}>⚙️</Text>
+            <View style={styles.menuIcon}>
+              <Icon name="cog" size={20} color={colors.textPrimary} />
+            </View>
             <Text style={styles.menuText}>项目设置</Text>
           </TouchableOpacity>
 
           <View style={styles.divider} />
 
           <TouchableOpacity accessibilityRole="button" style={styles.menuItem} onPress={handleDelete}>
-            <Text style={[styles.menuIcon, styles.dangerIcon]}>🗑️</Text>
+            <View style={[styles.menuIcon, styles.dangerIcon]}>
+              <Icon name="trash" size={20} color={colors.danger} />
+            </View>
             <Text style={styles.dangerText}>删除项目</Text>
           </TouchableOpacity>
 
@@ -136,7 +145,10 @@ const styles = StyleSheet.create({
     gap: spacing.base,
   },
   menuIcon: {
-    fontSize: 20,
+    width: 20,
+    height: 20,
+    alignItems: 'center',
+    justifyContent: 'center',
   },
   menuText: {
     fontSize: typography.base.fontSize,

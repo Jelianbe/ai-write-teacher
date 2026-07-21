@@ -2,6 +2,7 @@ import { View, Text, TouchableOpacity, Modal, StyleSheet } from 'react-native';
 import { useRouter } from 'expo-router';
 import { getOrCreateSessionForManuscript } from '@/db/dao/basic-dao';
 import { colors, spacing, radius, typography } from '@/config/theme';
+import { Icon } from '@/components/shared/Icon';
 
 interface ImportSuccessSheetProps {
   visible: boolean;
@@ -78,7 +79,7 @@ export function ImportSuccessSheet({
           <View style={styles.handleBar} />
 
           <View style={styles.successIcon}>
-            <Text style={styles.successCheckmark}>✓</Text>
+            <Icon name="checkmark" size={24} color={colors.textOnBrand} />
           </View>
 
           <Text style={styles.title}>导入成功！</Text>

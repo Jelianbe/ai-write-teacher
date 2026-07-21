@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useState, type ReactNode } from 'react';
 import {
   View,
   Text,
@@ -6,6 +6,7 @@ import {
   StyleSheet,
 } from 'react-native';
 import { useRouter } from 'expo-router';
+import { Icon } from '@/components/shared/Icon';
 import { useModalStore } from '@/store/modal-store';
 import { useChatStore } from '@/store/chat-store';
 import { usePracticeStore } from '@/store/practice-store';
@@ -23,7 +24,7 @@ export default function DevToolPanel() {
   const router = useRouter();
   const [showModalLab, setShowModalLab] = useState(false);
   const [showDataLab, setShowDataLab] = useState(false);
-  const [injectStatus, setInjectStatus] = useState<string>('');
+  const [injectStatus, setInjectStatus] = useState<ReactNode>('');
 
   const currentSessionId = useChatStore((s) => s.currentSessionId);
   const setSubphase = useChatStore((s) => s.setSubphase);
@@ -186,11 +187,19 @@ export default function DevToolPanel() {
       const chapter2Content = '第二章 ' + SAMPLE_NOVEL.split('第二章 ')[1].trim();
       await createChapter(manuscriptId, '第二章 旧友重逢', chapter2Content, 2);
 
-      setInjectStatus('✅ 注入完成！作品：雨夜重逢（2 章）');
+      setInjectStatus(
+        <>
+          <Icon name="checkmark-circle" size={13} color="#16a34a" /> 注入完成！作品：雨夜重逢（2 章）
+        </>,
+      );
       
       setTimeout(() => setInjectStatus(''), 5000);
     } catch (e) {
-      setInjectStatus('❌ 注入失败：' + (e instanceof Error ? e.message : String(e)));
+      setInjectStatus(
+        <>
+          <Icon name="close-circle" size={13} color="#dc2626" /> 注入失败：{e instanceof Error ? e.message : String(e)}
+        </>,
+      );
     }
   };
 
@@ -212,12 +221,12 @@ export default function DevToolPanel() {
 
           <View style={styles.modalGrid}>
             <TouchableOpacity accessibilityRole="button" style={styles.modalBtn} onPress={triggerPhaseUpgrade}>
-              <Text style={styles.modalBtnIcon}>🚀</Text>
+              <Icon name="rocket" size={20} color="#374151" />
               <Text style={styles.modalBtnText}>阶段升级</Text>
             </TouchableOpacity>
 
             <TouchableOpacity accessibilityRole="button" style={styles.modalBtn} onPress={triggerPartialAgreement}>
-              <Text style={styles.modalBtnIcon}>💬</Text>
+              <Icon name="chatbubble" size={20} color="#374151" />
               <Text style={styles.modalBtnText}>部分认同</Text>
             </TouchableOpacity>
 
@@ -227,12 +236,12 @@ export default function DevToolPanel() {
             </TouchableOpacity>
 
             <TouchableOpacity accessibilityRole="button" style={styles.modalBtn} onPress={triggerSyndromeDetail}>
-              <Text style={styles.modalBtnIcon}>🔍</Text>
+              <Icon name="search" size={20} color="#374151" />
               <Text style={styles.modalBtnText}>症候详情</Text>
             </TouchableOpacity>
 
             <TouchableOpacity accessibilityRole="button" style={styles.modalBtn} onPress={triggerDiagnosisFailed}>
-              <Text style={styles.modalBtnIcon}>⚠️</Text>
+              <Icon name="warning" size={20} color="#374151" />
               <Text style={styles.modalBtnText}>诊断失败</Text>
             </TouchableOpacity>
 
@@ -273,7 +282,7 @@ export default function DevToolPanel() {
           <Text style={styles.labHint}>快速注入测试数据，用于功能链路验证</Text>
 
           <TouchableOpacity accessibilityRole="button" style={styles.injectBtn} onPress={injectTestNovel}>
-            <Text style={styles.injectBtnIcon}>📖</Text>
+            <Icon name="book" size={28} color="#4338ca" />
             <View style={styles.injectBtnContent}>
               <Text style={styles.injectBtnTitle}>注入虚构小说</Text>
               <Text style={styles.injectBtnDesc}>《雨夜重逢》- 都市言情，2 章约 2500 字</Text>

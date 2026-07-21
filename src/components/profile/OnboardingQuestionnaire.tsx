@@ -9,6 +9,7 @@ import {
   Dimensions,
 } from 'react-native';
 import { colors, radius, spacing, typography } from '@/config/theme';
+import { Icon } from '@/components/shared/Icon';
 import type { OnboardingData } from '@/types/profile';
 
 interface OnboardingQuestionnaireProps {
@@ -184,7 +185,7 @@ export function OnboardingQuestionnaire({
                       activeOpacity={0.7}
                     >
                       <View style={[styles.checkBox, selected && styles.checkBoxActive]}>
-                        {selected && <Text style={styles.checkMark}>✓</Text>}
+                        {selected && <Icon name="checkmark" size={14} color={colors.bgCard} />}
                       </View>
                       <Text style={[styles.checkLabel, selected && styles.checkLabelActive]}>
                         {opt}

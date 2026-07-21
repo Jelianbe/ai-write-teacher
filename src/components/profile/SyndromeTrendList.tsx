@@ -9,6 +9,7 @@ import {
 import { MiniTrendChart } from '../diagnosis/MiniTrendChart';
 import { SyndromeTag } from '../diagnosis/SyndromeTag';
 import { EmptyState } from '../shared/EmptyState';
+import { Icon } from '../shared/Icon';
 import {
   getTrendLabel,
   getTrendColor,
@@ -23,7 +24,7 @@ interface SyndromeTrendListProps {
 }
 
 const TREND_LIST_TEXT = {
-  emptyIcon: '📈',
+  emptyIcon: 'trending-up',
   emptyTitle: '暂无症候追踪',
   emptyDesc: '完成几次诊断后，这里会显示你的问题变化趋势',
   occurrence: (n: number) => `出现 ${n} 次`,
@@ -51,7 +52,7 @@ export function SyndromeTrendList({ syndromes, onSelect, loading = false }: Synd
   if (syndromes.length === 0) {
     return (
       <EmptyState
-        icon={TREND_LIST_TEXT.emptyIcon}
+        icon={<Icon name={TREND_LIST_TEXT.emptyIcon} size={48} color={colors.textTertiary} />}
         title={TREND_LIST_TEXT.emptyTitle}
         description={TREND_LIST_TEXT.emptyDesc}
       />

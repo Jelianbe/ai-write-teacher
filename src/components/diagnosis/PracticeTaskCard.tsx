@@ -9,6 +9,7 @@ import {
 import { colors, spacing, radius, typography } from '@/config/theme';
 import { SyndromeTag } from './SyndromeTag';
 import { PracticeResultIndicator } from './PracticeResultIndicator';
+import { Icon } from '@/components/shared/Icon';
 import type { PracticeTask } from '@/store/practice-store';
 
 interface PracticeTaskCardProps {
@@ -47,7 +48,7 @@ export function PracticeTaskCard({
   return (
     <View style={styles.card}>
       <View style={styles.header}>
-        <Text style={styles.headerIcon}>✏️</Text>
+        <Icon name="pencil" size={typography.lg.fontSize} color={colors.textPrimary} />
         <Text style={styles.headerTitle}>练习任务</Text>
       </View>
 
@@ -63,7 +64,8 @@ export function PracticeTaskCard({
       <View style={styles.section}>
         <Text style={styles.sectionLabel}>练习目标</Text>
         <View style={styles.goalBox}>
-          <Text style={styles.goalText}>🎯 {task.taskGoal}</Text>
+          <Icon name="ribbon" size={typography.headingXs.fontSize} color={colors.goalText} />
+          <Text style={styles.goalText}> {task.taskGoal}</Text>
         </View>
       </View>
 
@@ -169,6 +171,8 @@ const styles = StyleSheet.create({
     lineHeight: typography.base.lineHeight,
   },
   goalBox: {
+    flexDirection: 'row',
+    alignItems: 'center',
     backgroundColor: colors.goalBg,
     borderRadius: radius.base,
     padding: spacing.md2,

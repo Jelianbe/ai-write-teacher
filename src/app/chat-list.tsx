@@ -10,6 +10,7 @@ import {
 import { EmptyState } from '@/components/shared/EmptyState';
 import { listManuscripts } from '@/db/dao/basic-dao';
 import { colors, spacing, radius, typography } from '@/config/theme';
+import { Icon } from '@/components/shared/Icon';
 
 export default function ChatListPage() {
   const router = useRouter();
@@ -72,7 +73,7 @@ export default function ChatListPage() {
       {/* 快捷入口 */}
       <TouchableOpacity accessibilityRole="button" style={styles.quickStartCard} onPress={handleNewChat} activeOpacity={0.8}>
         <View style={styles.quickStartIcon}>
-          <Text style={styles.quickStartIconText}>✨</Text>
+          <Icon name="sparkles" size={18} color={colors.textOnBrand} />
         </View>
         <View style={styles.quickStartInfo}>
           <Text style={styles.quickStartTitle}>开始新诊断</Text>
@@ -84,7 +85,7 @@ export default function ChatListPage() {
       {/* 会话列表 */}
       {sessions.length === 0 ? (
         <EmptyState
-          icon="💬"
+          icon={<Icon name="chatbubble" size={48} color={colors.textTertiary} />}
           title="还没有活跃对话"
           description="打开作品开始诊断，对话记录会出现在这里"
           ctaText="打开作品开始诊断"

@@ -1,12 +1,13 @@
 import { View, Text, TextInput, TouchableOpacity, StyleSheet } from 'react-native';
 import { colors, spacing, radius, typography } from '@/config/theme';
+import { Icon } from '@/components/shared/Icon';
 
 const INPUT_TEXT = {
   placeholderGlobal: '和月笙聊聊...',
   placeholderManuscript: '描述你遇到的写作问题...',
   plusIcon: '+',
   atIcon: '@',
-  sendIcon: '↑',
+  sendIcon: 'arrow-up',
   activeOpacity: { normal: 0.7, send: 0.8 },
 } as const;
 
@@ -85,7 +86,7 @@ export function ChatInput({
         disabled={!input.trim() || isStreaming}
         activeOpacity={INPUT_TEXT.activeOpacity.send}
       >
-        <Text style={styles.sendIcon}>{INPUT_TEXT.sendIcon}</Text>
+        <Icon name={INPUT_TEXT.sendIcon} size={INPUT_LAYOUT.iconSize} color={colors.textOnBrand} />
       </TouchableOpacity>
     </View>
   );

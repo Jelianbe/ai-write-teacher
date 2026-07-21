@@ -23,6 +23,7 @@ import { QuickChips } from '@/components/chat/QuickChips';
 import { TaskPanel } from '@/components/chat/TaskPanel';
 import { AttitudeSuggestionBanner } from '@/components/chat/AttitudeSuggestionBanner';
 import { Breadcrumb } from '@/components/shared/Breadcrumb';
+import { Icon } from '@/components/shared/Icon';
 import { ChatWelcome } from '@/components/chat/ChatWelcome';
 import { ChatModals } from '@/components/chat/ChatModals';
 import { AdoptToChapterSheet } from '@/components/modals/AdoptToChapterSheet';
@@ -443,7 +444,7 @@ export default function ChatPage() {
         {error && (
           <View style={styles.errorBar}>
             <Text style={styles.errorText} numberOfLines={2}>{error}</Text>
-            <TouchableOpacity accessibilityRole="button" onPress={clearError}><Text style={styles.errorClose}>✕</Text></TouchableOpacity>
+            <TouchableOpacity accessibilityRole="button" onPress={clearError}><Icon name="close" size={typography.lg.fontSize} color={colors.dangerText} /></TouchableOpacity>
           </View>
         )}
 

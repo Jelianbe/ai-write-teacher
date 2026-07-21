@@ -4,10 +4,10 @@
 
 /** ── 素材类型配置 ── */
 export const MATERIAL_TYPE_CONFIG = {
-  pdf:     { icon: '📄', bgColor: '#D2CCFF' },
-  image:   { icon: '🖼️', bgColor: '#CCFFCC' },
-  bookmark:{ icon: '🔖', bgColor: '#CCE6FF' },
-  text:    { icon: '📝', bgColor: '#FFECCC' },
+  pdf:     { icon: 'document', bgColor: '#D2CCFF' },
+  image:   { icon: 'image', bgColor: '#CCFFCC' },
+  bookmark:{ icon: 'bookmark', bgColor: '#CCE6FF' },
+  text:    { icon: 'create', bgColor: '#FFECCC' },
 } as const;
 
 export type MaterialType = keyof typeof MATERIAL_TYPE_CONFIG;

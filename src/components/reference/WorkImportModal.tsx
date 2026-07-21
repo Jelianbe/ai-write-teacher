@@ -13,6 +13,7 @@ import { createManuscript, createChapter } from '@/db/dao/basic-dao';
 import { addReference } from '@/db/dao/reference-dao';
 import { useChatStore } from '@/store/chat-store';
 import { colors, spacing, radius, typography } from '@/config/theme';
+import { Icon } from '@/components/shared/Icon';
 
 interface WorkImportModalProps {
   visible: boolean;
@@ -28,8 +29,8 @@ const UPLOAD_TEXT = {
   title: '导入作品',
   subtitle: '从文件导入小说，自动按章节拆分',
   options: {
-    pickFile: { title: '选择文件', desc: '支持 .txt .md 格式，自动识别章节', icon: '📖' },
-    pasteText: { title: '粘贴文本', desc: '直接粘贴小说内容', icon: '📋' },
+    pickFile: { title: '选择文件', desc: '支持 .txt .md 格式，自动识别章节', icon: 'book' },
+    pasteText: { title: '粘贴文本', desc: '直接粘贴小说内容', icon: 'clipboard' },
   },
   cancel: '取消',
   fileReadError: '文件读取失败',
@@ -224,7 +225,7 @@ export function WorkImportModal({ visible, onClose, onUploadComplete }: WorkImpo
                   onPress={handlePickFile}
                   activeOpacity={UPLOAD_TEXT.activeOpacity}
                 >
-                  <Text style={styles.optionIcon}>{UPLOAD_TEXT.options.pickFile.icon}</Text>
+                  <Icon name={UPLOAD_TEXT.options.pickFile.icon} size={typography.title.fontSize} color={colors.textPrimary} />
                   <View style={styles.optionContent}>
                     <Text style={styles.optionTitle}>{UPLOAD_TEXT.options.pickFile.title}</Text>
                     <Text style={styles.optionDesc}>{UPLOAD_TEXT.options.pickFile.desc}</Text>
@@ -237,7 +238,7 @@ export function WorkImportModal({ visible, onClose, onUploadComplete }: WorkImpo
                   onPress={handlePasteText}
                   activeOpacity={UPLOAD_TEXT.activeOpacity}
                 >
-                  <Text style={styles.optionIcon}>{UPLOAD_TEXT.options.pasteText.icon}</Text>
+                  <Icon name={UPLOAD_TEXT.options.pasteText.icon} size={typography.title.fontSize} color={colors.textPrimary} />
                   <View style={styles.optionContent}>
                     <Text style={styles.optionTitle}>{UPLOAD_TEXT.options.pasteText.title}</Text>
                     <Text style={styles.optionDesc}>{UPLOAD_TEXT.options.pasteText.desc}</Text>

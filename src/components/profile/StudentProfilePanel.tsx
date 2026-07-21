@@ -2,6 +2,7 @@ import { View, Text, StyleSheet, ScrollView, TouchableOpacity, Modal } from 'rea
 import { colors, spacing, radius, typography } from '@/config/theme';
 import type { StudentProfileView, SyndromeProfileItem } from '@/types/display';
 import { TeachingStateBadge } from '@/components/chat/TeachingStateBadge';
+import { Icon } from '@/components/shared/Icon';
 import { getTrendIcon } from '@/utils/evaluation-helpers';
 
 /** 等级标签映射（导出供外部引用） */
@@ -76,14 +77,16 @@ export function StudentProfilePanel({
         <View style={styles.header}>
           <Text style={styles.headerTitle}>学员画像</Text>
           <TouchableOpacity accessibilityRole="button" onPress={onClose} style={styles.closeButton}>
-            <Text style={styles.closeIcon}>✕</Text>
+            <Icon name="close" size={typography.xl.fontSize} color={colors.textTertiary} />
           </TouchableOpacity>
         </View>
 
         <ScrollView style={styles.content} showsVerticalScrollIndicator={false}>
           {!profile ? (
             <View style={styles.emptyState}>
-              <Text style={styles.emptyIcon}>📊</Text>
+              <View style={styles.emptyIcon}>
+                <Icon name="bar-chart" size={PANEL.emptyIconSize} color={colors.textTertiary} />
+              </View>
               <Text style={styles.emptyText}>暂无画像数据</Text>
               <Text style={styles.emptyHint}>请先完成诊断以生成学员画像</Text>
             </View>
@@ -91,7 +94,7 @@ export function StudentProfilePanel({
             <>
               <View style={styles.levelSection}>
                 <View style={styles.levelHeader}>
-                  <Text style={styles.levelIcon}>✍️</Text>
+                  <Icon name="pencil" size={typography.xl.fontSize} color={colors.textPrimary} />
                   <Text style={styles.levelLabel}>{getLevelLabel(profile.writerLevel)}</Text>
                 </View>
                 {profile.levelProgress !== undefined && (
@@ -129,7 +132,7 @@ export function StudentProfilePanel({
                   <View style={styles.trendsRow}>
                     {profile.recentTrends.slice(0, 3).map((trend, index) => (
                       <View key={index} style={styles.trendItem}>
-                        <Text style={styles.trendIcon}>{getTrendIcon(trend)}</Text>
+                        <Icon name={getTrendIcon(trend)} size={typography.xxl.fontSize} color={colors.textPrimary} />
                       </View>
                     ))}
                   </View>

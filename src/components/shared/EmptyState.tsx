@@ -1,8 +1,9 @@
 import { View, Text, TouchableOpacity, StyleSheet } from 'react-native';
 import { colors, spacing, radius, typography } from '@/config/theme';
+import { Icon } from './Icon';
 
 interface EmptyStateProps {
-  icon?: string;
+  icon?: string | React.ReactNode;
   title: string;
   description?: string;
   ctaText?: string;
@@ -13,7 +14,7 @@ interface EmptyStateProps {
 }
 
 export function EmptyState({
-  icon = '📭',
+  icon = <Icon name="file-tray" size={48} color={colors.textTertiary} />,
   title,
   description,
   ctaText,
@@ -24,7 +25,11 @@ export function EmptyState({
 }: EmptyStateProps) {
   return (
     <View style={[styles.container, variant === 'gradient' && styles.gradientContainer]}>
-      <Text style={styles.icon}>{icon}</Text>
+      {icon !== undefined && (
+        typeof icon === 'string'
+          ? <Text style={styles.icon}>{icon}</Text>
+          : <View style={styles.iconWrapper}>{icon}</View>
+      )}
       <Text style={styles.title}>{title}</Text>
       {description && <Text style={styles.description}>{description}</Text>}
       <View style={styles.actions}>
@@ -61,6 +66,11 @@ const styles = StyleSheet.create({
     fontSize: spacing.huge,
     marginBottom: spacing.lg,
     opacity: 0.8,
+  },
+  iconWrapper: {
+    marginBottom: spacing.lg,
+    alignItems: 'center',
+    justifyContent: 'center',
   },
   title: {
     fontSize: typography.xl.fontSize,

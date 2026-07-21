@@ -23,6 +23,7 @@ import { perf } from '@/services/performance';
 import { logWarn } from '@/services/error-logger';
 import { colors, spacing, radius, typography } from '@/config/theme';
 import { formatWordCount } from '@/config/shared-constants';
+import { Icon } from '@/components/shared/Icon';
 
 /** 书架页文案 */
 const SHELF_TEXT = {
@@ -171,7 +172,7 @@ export default function BookshelfPage() {
           activeOpacity={0.7}
           onPress={() => Alert.alert(SHELF_TEXT.searchHint, SHELF_TEXT.searchHint)}
         >
-          <Text style={styles.navbarSearchIcon}>🔍</Text>
+          <Icon name="search" size={18} color={colors.textPrimary} />
         </TouchableOpacity>
         <Text style={styles.navbarTitle}>{SHELF_TEXT.navbarTitle}</Text>
         <TouchableOpacity accessibilityRole="button"
@@ -193,7 +194,7 @@ export default function BookshelfPage() {
         </View>
       ) : manuscripts.length === 0 ? (
         <EmptyState
-          icon="📚"
+          icon={<Icon name="library" size={48} color={colors.textTertiary} />}
           title={SHELF_TEXT.emptyTitle}
           description={SHELF_TEXT.emptyDesc}
           ctaText={SHELF_TEXT.emptyCta}
@@ -215,7 +216,7 @@ export default function BookshelfPage() {
             >
               <View style={styles.cardHeader}>
                 <View style={[styles.cardIcon, BOOK_ICON_STYLES[i % BOOK_ICON_STYLES.length]]}>
-                  <Text style={styles.cardIconText}>📖</Text>
+                  <Icon name="book" size={16} color={colors.textOnBrand} />
                 </View>
                 <View style={styles.cardInfo}>
                   <Text style={styles.manuscriptTitle} numberOfLines={1}>{m.title}</Text>

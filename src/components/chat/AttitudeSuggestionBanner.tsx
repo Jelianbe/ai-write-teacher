@@ -2,6 +2,7 @@ import { View, Text, TouchableOpacity, StyleSheet } from 'react-native';
 import type { AttitudeSuggestion } from '@/store/modal-store';
 import { getAttitudeLabel } from '@/services/attitude-advisor.service';
 import { colors, spacing, radius, typography } from '@/config/theme';
+import { Icon } from '@/components/shared/Icon';
 
 interface AttitudeSuggestionBannerProps {
   suggestion: AttitudeSuggestion;
@@ -14,8 +15,8 @@ const BANNER_TEXT = {
   downgradeTitle: '建议调整为轻松模式',
   switchTo: (label: string) => `切换到${label}`,
   dismiss: '暂不',
-  upgradeIcon: '⬆️',
-  downgradeIcon: '⬇️',
+  upgradeIcon: 'arrow-up',
+  downgradeIcon: 'arrow-down',
   activeOpacity: { accept: 0.8, dismiss: 0.7 },
 } as const;
 
@@ -30,7 +31,7 @@ export function AttitudeSuggestionBanner({
   return (
     <View style={[styles.banner, isUpgrade ? styles.upgradeBanner : styles.downgradeBanner]}>
       <View style={styles.iconCol}>
-        <Text style={styles.icon}>{isUpgrade ? BANNER_TEXT.upgradeIcon : BANNER_TEXT.downgradeIcon}</Text>
+        <Icon name={isUpgrade ? BANNER_TEXT.upgradeIcon : BANNER_TEXT.downgradeIcon} size={typography.xxl.fontSize + 2} color={colors.textPrimary} />
       </View>
       <View style={styles.content}>
         <Text style={styles.title}>

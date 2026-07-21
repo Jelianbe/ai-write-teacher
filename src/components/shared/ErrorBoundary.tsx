@@ -2,6 +2,7 @@ import { Component, ErrorInfo, ReactNode } from 'react';
 import { View, Text, TouchableOpacity, StyleSheet } from 'react-native';
 import { logRenderError } from '@/services/error-logger';
 import { colors, spacing, radius, typography } from '@/config/theme';
+import { Icon } from '@/components/shared/Icon';
 
 interface ErrorBoundaryProps {
   children: ReactNode;
@@ -46,7 +47,7 @@ export class ErrorBoundary extends Component<ErrorBoundaryProps, ErrorBoundarySt
       return (
         <View style={styles.container}>
           <View style={styles.content}>
-            <Text style={styles.errorIcon}>⚠️</Text>
+            <Icon name="warning" size={spacing.huge} color={colors.dangerText} />
             <Text style={styles.errorTitle}>页面出错了</Text>
             <Text style={styles.errorMessage}>
               {this.state.error?.message || '未知错误'}

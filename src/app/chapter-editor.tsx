@@ -28,6 +28,7 @@ import { DiagnosisFloatingPanel } from '@/components/diagnosis/DiagnosisFloating
 import type { DiagnosisItem } from '@/components/diagnosis/DiagnosisFloatingPanel';
 import { PageHeader } from '@/components/shared/PageHeader';
 import { colors, spacing, radius, typography } from '@/config/theme';
+import { Icon } from '@/components/shared/Icon';
 import { CHAPTER_LIMITS, DEBOUNCE } from '@/config/shared-constants';
 import type { Syndrome } from '@/types/db';
 
@@ -532,7 +533,7 @@ export default function ChapterEditorPage() {
             style={styles.selectionMenuBtn}
             onPress={handleDiagnoseSelection}
           >
-            <Text style={styles.selectionMenuIcon}>🔍</Text>
+            <Icon name="search" size={18} color={colors.textPrimary} />
             <Text style={styles.selectionMenuText}>诊断这段文字</Text>
           </TouchableOpacity>
         </View>
@@ -545,7 +546,9 @@ export default function ChapterEditorPage() {
           disabled={saving}
           activeOpacity={0.6}
         >
-          <Text style={[styles.toolbarBtnIcon, saving && styles.toolbarBtnDisabled]}>💾</Text>
+          <View style={saving ? styles.toolbarBtnDisabled : null}>
+            <Icon name="save" size={18} color={colors.textPrimary} />
+          </View>
           <Text style={[styles.toolbarBtnLabel, saving && styles.toolbarBtnDisabled]}>保存</Text>
         </TouchableOpacity>
 
@@ -555,7 +558,7 @@ export default function ChapterEditorPage() {
           disabled={!canUndo}
           activeOpacity={0.6}
         >
-          <Text style={[styles.toolbarBtnIcon, !canUndo && styles.toolbarBtnDisabledText]}>↩</Text>
+          <Icon name="arrow-undo" size={18} color={!canUndo ? colors.textDisabled : colors.textPrimary} />
           <Text style={[styles.toolbarBtnLabel, !canUndo && styles.toolbarBtnDisabledText]}>
             撤销
           </Text>
@@ -567,7 +570,7 @@ export default function ChapterEditorPage() {
           disabled={!canRedo}
           activeOpacity={0.6}
         >
-          <Text style={[styles.toolbarBtnIcon, !canRedo && styles.toolbarBtnDisabledText]}>↪</Text>
+          <Icon name="arrow-redo" size={18} color={!canRedo ? colors.textDisabled : colors.textPrimary} />
           <Text style={[styles.toolbarBtnLabel, !canRedo && styles.toolbarBtnDisabledText]}>
             重做
           </Text>
@@ -579,7 +582,9 @@ export default function ChapterEditorPage() {
           disabled={isOffline}
           activeOpacity={0.6}
         >
-          <Text style={[styles.toolbarBtnIcon, isOffline && styles.toolbarBtnDisabled]}>🔍</Text>
+          <View style={isOffline ? styles.toolbarBtnDisabled : null}>
+            <Icon name="search" size={18} color={colors.textPrimary} />
+          </View>
           <Text style={[styles.toolbarBtnLabel, isOffline && styles.toolbarBtnDisabled]}>诊断</Text>
         </TouchableOpacity>
 

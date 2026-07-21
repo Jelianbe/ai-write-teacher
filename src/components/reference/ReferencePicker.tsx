@@ -14,6 +14,7 @@ import { listAttachedFiles } from '@/db/dao/file-dao';
 import { buildMentionPath } from '@/services/mention-parser';
 import type { Manuscript, Chapter, RefType, AttachedFile } from '@/types/db';
 import { EmptyState } from '@/components/shared/EmptyState';
+import { Icon } from '@/components/shared/Icon';
 import { colors, spacing, radius, typography } from '@/config/theme';
 import { UI_LIMITS } from '@/config/shared-constants';
 
@@ -225,7 +226,7 @@ export function ReferencePicker({ visible, onClose, onSelect, onSelectMention, m
           </View>
 
           <View style={styles.searchContainer}>
-            <Text style={styles.searchIcon}>🔍</Text>
+            <Icon name="search" size={16} color={colors.textDisabled} />
             <TextInput
               accessibilityLabel="搜索引用"
               accessibilityHint={activeTab === 'works' ? '输入关键词搜索作品或章节' : '输入关键词搜索素材文件'}
@@ -239,7 +240,7 @@ export function ReferencePicker({ visible, onClose, onSelect, onSelectMention, m
             />
             {searchQuery && (
               <TouchableOpacity accessibilityRole="button" onPress={() => setSearchQuery('')}>
-                <Text style={styles.searchClear}>✕</Text>
+                <Icon name="close" size={16} color={colors.textDisabled} />
               </TouchableOpacity>
             )}
           </View>
@@ -247,7 +248,7 @@ export function ReferencePicker({ visible, onClose, onSelect, onSelectMention, m
           {activeTab === 'works' ? (
             manuscripts.length === 0 ? (
               <EmptyState
-                icon="📚"
+                icon={<Icon name="library" size={48} color={colors.textTertiary} />}
                 title="还没有作品"
                 description="去书架页创建你的第一部作品"
               />
@@ -350,7 +351,7 @@ export function ReferencePicker({ visible, onClose, onSelect, onSelectMention, m
               <ActivityIndicator style={styles.loader} color={colors.brand} />
             ) : Object.keys(filesMap).length === 0 ? (
               <EmptyState
-                icon="📎"
+                icon={<Icon name="attach" size={48} color={colors.textTertiary} />}
                 title="还没有素材文件"
                 description="去素材页添加你的第一个素材文件"
               />

@@ -12,6 +12,7 @@ import { pickDocument, readFileContent } from '@/services/file-parser';
 import { createAttachedFile } from '@/db/dao/file-dao';
 import { useBookStore } from '@/store/book-store';
 import { colors, spacing, radius, typography } from '@/config/theme';
+import { Icon } from '@/components/shared/Icon';
 import type { FileRole } from '@/types/db';
 
 interface MaterialUploadSheetProps {
@@ -30,8 +31,8 @@ const FILE_ROLES: { key: FileRole; label: string }[] = [
 const UPLOAD_TEXT = {
   title: (name: string) => `添加素材到《${name}》`,
   options: {
-    pickFile: { title: '选择文件', desc: '从手机选择 .txt .md 素材文件', icon: '📎' },
-    pasteText: { title: '粘贴文本', desc: '直接粘贴或输入素材内容', icon: '✏️' },
+    pickFile: { title: '选择文件', desc: '从手机选择 .txt .md 素材文件', icon: 'attach' },
+    pasteText: { title: '粘贴文本', desc: '直接粘贴或输入素材内容', icon: 'pencil' },
   },
   roleLabel: '素材类型：',
   fileNameLabel: '素材名称：',
@@ -189,7 +190,7 @@ export function MaterialUploadSheet({ visible, onClose, bookId, bookTitle }: Mat
                     onPress={handlePickFile}
                     activeOpacity={UPLOAD_TEXT.activeOpacity}
                   >
-                    <Text style={styles.optionIcon}>{UPLOAD_TEXT.options.pickFile.icon}</Text>
+                    <Icon name={UPLOAD_TEXT.options.pickFile.icon} size={typography.title.fontSize} color={colors.textPrimary} />
                     <View style={styles.optionContent}>
                       <Text style={styles.optionTitle}>{UPLOAD_TEXT.options.pickFile.title}</Text>
                       <Text style={styles.optionDesc}>{UPLOAD_TEXT.options.pickFile.desc}</Text>
@@ -203,7 +204,7 @@ export function MaterialUploadSheet({ visible, onClose, bookId, bookTitle }: Mat
                     onPress={handlePasteText}
                     activeOpacity={UPLOAD_TEXT.activeOpacity}
                   >
-                    <Text style={styles.optionIcon}>{UPLOAD_TEXT.options.pasteText.icon}</Text>
+                    <Icon name={UPLOAD_TEXT.options.pasteText.icon} size={typography.title.fontSize} color={colors.textPrimary} />
                     <View style={styles.optionContent}>
                       <Text style={styles.optionTitle}>{UPLOAD_TEXT.options.pasteText.title}</Text>
                       <Text style={styles.optionDesc}>{UPLOAD_TEXT.options.pasteText.desc}</Text>

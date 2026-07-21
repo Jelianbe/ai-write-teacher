@@ -3,6 +3,7 @@ import { View, Text, TouchableOpacity, StyleSheet } from 'react-native';
 import type { RefType } from '@/types/db';
 import { useReferenceQuery } from '@/hooks/useReferenceQuery';
 import { useReferenceMutation } from '@/hooks/useReferenceMutation';
+import { Icon } from '@/components/shared/Icon';
 import { colors, spacing, radius, typography } from '@/config/theme';
 
 interface ReferenceBarProps {
@@ -12,11 +13,11 @@ interface ReferenceBarProps {
 }
 
 const REF_BAR_TEXT = {
-  icon: '📚',
+  icon: 'library',
   placeholder: '点击添加作品或章节引用',
   primaryLabel: '主引用',
   addRef: '+ 添加引用',
-  removeIcon: '✕',
+  removeIcon: 'close',
   arrowUp: '▲',
   arrowDown: '▼',
   refTypeLabels: { chapter: '章节', work: '作品', file: '素材' } as Record<string, string>,
@@ -95,7 +96,7 @@ export function ReferenceBar({ sessionId, onPressPicker, onReferencesChanged }: 
         onPress={() => setExpanded(!expanded)}
         activeOpacity={REF_BAR_TEXT.activeOpacity}
       >
-        <Text style={styles.icon}>{REF_BAR_TEXT.icon}</Text>
+        <Icon name={REF_BAR_TEXT.icon} size={typography.xl.fontSize} color={colors.textPrimary} />
         {primaryRef ? (
           <View style={styles.mainInfo}>
             <Text style={styles.mainLabel} numberOfLines={1}>
@@ -153,7 +154,7 @@ export function ReferenceBar({ sessionId, onPressPicker, onReferencesChanged }: 
                   onPress={() => handleToggleSelect(ref)}
                   activeOpacity={REF_BAR_TEXT.activeOpacity}
                 >
-                  {isSelected && <Text style={styles.checkboxIcon}>✓</Text>}
+                  {isSelected && <Icon name="checkmark" size={typography.base.fontSize} color={colors.bgApp} />}
                 </TouchableOpacity>
                 <TouchableOpacity accessibilityRole="button"
                   accessibilityLabel={`设为主引用：${ref.title}`}
@@ -180,7 +181,7 @@ export function ReferenceBar({ sessionId, onPressPicker, onReferencesChanged }: 
                     style={styles.removeBtn}
                     activeOpacity={REF_BAR_TEXT.activeOpacity}
                   >
-                    <Text style={styles.removeText}>{REF_BAR_TEXT.removeIcon}</Text>
+                    <Icon name={REF_BAR_TEXT.removeIcon} size={typography.base.fontSize} color={colors.textDisabled} />
                   </TouchableOpacity>
                 )}
               </View>

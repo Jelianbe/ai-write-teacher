@@ -51,7 +51,7 @@ export const DIAGNOSIS_CARD_TEXT = {
   buttons: {
     viewOriginal: '跳转到章节',
     applyRewrite: '应用此改写',
-    applied: '✓ 已应用',
+    applied: '已应用',
     startPractice: '开始练习',
   },
   statusLabels: {
@@ -146,7 +146,7 @@ export function DiagnosisCard({
         <View style={styles.strengthsRow}>
           {strengths.map((s, i) => (
             <View key={i} style={styles.strengthChip}>
-              <Text style={styles.strengthIcon}>✨</Text>
+              <Icon name="sparkles" size={12} color={colors.success} />
               <Text style={styles.strengthText} numberOfLines={1}>{s}</Text>
             </View>
           ))}
@@ -229,12 +229,18 @@ export function DiagnosisCard({
                   activeOpacity={0.8}
                   disabled={appliedStatus === 'applied'}
                 >
-                  <Text style={[
-                    styles.primaryButtonText,
-                    appliedStatus === 'applied' && styles.primaryButtonTextApplied,
-                  ]}>
-                    {appliedStatus === 'applied' ? DIAGNOSIS_CARD_TEXT.buttons.applied : DIAGNOSIS_CARD_TEXT.buttons.applyRewrite}
-                  </Text>
+                  {appliedStatus === 'applied' ? (
+                    <View style={styles.appliedRow}>
+                      <Icon name="checkmark" size={typography.base.fontSize} color={colors.success} />
+                      <Text style={[styles.primaryButtonText, styles.primaryButtonTextApplied]}>
+                        {DIAGNOSIS_CARD_TEXT.buttons.applied}
+                      </Text>
+                    </View>
+                  ) : (
+                    <Text style={styles.primaryButtonText}>
+                      {DIAGNOSIS_CARD_TEXT.buttons.applyRewrite}
+                    </Text>
+                  )}
                 </TouchableOpacity>
               )}
               {showStartPractice && onStartPractice && (
@@ -352,6 +358,11 @@ const styles = StyleSheet.create({
     paddingVertical: spacing.xs,
     backgroundColor: colors.successSoft,
     borderRadius: radius.md,
+  },
+  appliedRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: spacing.xs,
   },
   strengthIcon: {
     fontSize: 12,

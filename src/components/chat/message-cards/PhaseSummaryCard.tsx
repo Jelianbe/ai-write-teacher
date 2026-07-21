@@ -3,6 +3,7 @@ import { colors, spacing, radius, typography, shadows } from '@/config/theme';
 import { UI_LIMITS } from '@/config/shared-constants';
 import type { EvaluationTrend, SyndromeEvaluationDetail } from '@/types/display';
 import { getTrendLabel } from '@/utils/evaluation-helpers';
+import { Icon } from '@/components/shared/Icon';
 
 /** 阶段总结结果配置（导出供外部引用） */
 export const PHASE_RESULT_CONFIG = {
@@ -62,7 +63,7 @@ export function PhaseSummaryCard({
   return (
     <View style={styles.card}>
       <View style={[styles.iconContainer, { backgroundColor: config.bgColor }]}>
-        <Text style={styles.icon}>{config.icon}</Text>
+        <Icon name={config.icon} size={CARD.iconFontSize} color={config.color} />
       </View>
 
       <Text style={styles.title}>{config.title}</Text>

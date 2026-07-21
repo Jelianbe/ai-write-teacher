@@ -10,6 +10,7 @@ import {
 import attitudeRhythm from '@/config/attitude-rhythm.json';
 import type { AttitudeLevel } from '@/types/db';
 import { colors, spacing, radius, typography } from '@/config/theme';
+import { Icon } from '@/components/shared/Icon';
 
 interface AttitudeIndicatorProps {
   currentAttitude: AttitudeLevel;
@@ -26,7 +27,7 @@ const ATTITUDE_ORDER: AttitudeLevel[] = ['doubao', 'yuesheng', 'sensei'];
 
 const ATTITUDE_TEXT = {
   sheetTitle: '选择态度档位',
-  checkmark: '✓',
+  checkmark: 'checkmark',
   activeOpacity: 0.7,
 } as const;
 
@@ -89,7 +90,7 @@ export function AttitudeIndicator({
                     <Text style={styles.optionLabel}>{config?.label}</Text>
                     <Text style={styles.optionDesc}>{config?.toneDescription}</Text>
                   </View>
-                  {isActive && <Text style={styles.checkmark}>{ATTITUDE_TEXT.checkmark}</Text>}
+                  {isActive && <Icon name={ATTITUDE_TEXT.checkmark} size={typography.xl.fontSize} color={colors.brand} />}
                 </TouchableOpacity>
               );
             })}

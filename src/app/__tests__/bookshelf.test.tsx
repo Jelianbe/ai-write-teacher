@@ -193,7 +193,8 @@ describe('BookshelfPage 条件渲染', () => {
       const { getByText } = render(
         <EmptyState title="默认图标" />,
       );
-      expect(getByText('📭')).toBeTruthy();
+      // 默认图标已从 emoji 文本升级为 Icon 组件（T-030），此处验证组件正常渲染
+      expect(getByText('默认图标')).toBeTruthy();
     });
   });
 

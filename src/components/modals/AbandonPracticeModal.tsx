@@ -1,5 +1,6 @@
 import { View, Text, StyleSheet, Modal, TouchableOpacity } from 'react-native';
 import { colors } from '@/config/theme';
+import { Icon } from '@/components/shared/Icon';
 
 interface AbandonPracticeModalProps {
   visible: boolean;
@@ -24,7 +25,7 @@ export function AbandonPracticeModal({
       <View style={styles.overlay}>
         <View style={styles.modal}>
           <View style={styles.iconContainer}>
-            <Text style={styles.icon}>⚠️</Text>
+            <Icon name="warning" size={28} color={colors.dangerText} />
           </View>
 
           <Text style={styles.title}>确定跳过本次练习？</Text>

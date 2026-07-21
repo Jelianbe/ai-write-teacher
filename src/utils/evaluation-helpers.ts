@@ -6,9 +6,9 @@ import { colors } from '@/config/theme';
 import type { EvaluationTrend } from '../types/display';
 
 const TREND_ICON: Record<EvaluationTrend, string> = {
-  improving: '📈',
-  stable: '➡️',
-  worsening: '📉',
+  improving: 'trending-up',
+  stable: 'arrow-forward',
+  worsening: 'trending-down',
 };
 
 const TREND_COLOR: Record<EvaluationTrend, string> = {
