@@ -231,7 +231,7 @@ export default function DevToolPanel() {
             </TouchableOpacity>
 
             <TouchableOpacity accessibilityRole="button" style={styles.modalBtn} onPress={triggerPhaseSummary}>
-              <Text style={styles.modalBtnIcon}>📊</Text>
+              <Icon name="bar-chart" size={20} color="#374151" />
               <Text style={styles.modalBtnText}>阶段总结</Text>
             </TouchableOpacity>
 
@@ -246,17 +246,17 @@ export default function DevToolPanel() {
             </TouchableOpacity>
 
             <TouchableOpacity accessibilityRole="button" style={styles.modalBtn} onPress={triggerStudentProfile}>
-              <Text style={styles.modalBtnIcon}>👤</Text>
+              <Icon name="person" size={20} color="#374151" />
               <Text style={styles.modalBtnText}>学员画像</Text>
             </TouchableOpacity>
 
             <TouchableOpacity accessibilityRole="button" style={styles.modalBtn} onPress={triggerPracticeTask}>
-              <Text style={styles.modalBtnIcon}>✍️</Text>
+              <Icon name="pencil" size={20} color="#374151" />
               <Text style={styles.modalBtnText}>练习任务</Text>
             </TouchableOpacity>
 
             <TouchableOpacity accessibilityRole="button" style={styles.modalBtn} onPress={triggerAbandonPractice}>
-              <Text style={styles.modalBtnIcon}>🚪</Text>
+              <Icon name="log-out" size={20} color="#374151" />
               <Text style={styles.modalBtnText}>放弃练习</Text>
             </TouchableOpacity>
           </View>
