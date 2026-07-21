@@ -1,3 +1,4 @@
+import { useMemo } from 'react';
 import {
   View,
   Text,
@@ -14,7 +15,7 @@ import {
 } from '@/services/syndrome-tracker.service';
 import type { SyndromeTracked } from '@/services/syndrome-tracker.service';
 import { formatRelativeTime } from '@/utils/time';
-import { colors, spacing, radius, typography } from '@/config/theme';
+import { spacing, radius, typography, useThemeColors, type ThemeColors } from '@/config/theme';
 import { Icon } from '@/components/shared/Icon';
 import type { Severity } from '@/types/db';
 
@@ -48,14 +49,18 @@ const MODAL_LAYOUT = {
   statDividerHeight: 32,
 } as const;
 
-/** 严重度映射到主题色 */
-const SEVERITY_THEME_COLORS: Record<Severity, string> = {
-  L1: colors.severity.L1,
-  L2: colors.severity.L2,
-  L3: colors.severity.L3,
-};
-
 export function SyndromeDetailModal({ visible, syndrome, onClose }: SyndromeDetailModalProps) {
+  const { colors } = useThemeColors();
+  const styles = useMemo(() => getStyles(colors), [colors]);
+  const severityThemeColors = useMemo<Record<Severity, string>>(
+    () => ({
+      L1: colors.severity.L1,
+      L2: colors.severity.L2,
+      L3: colors.severity.L3,
+    }),
+    [colors]
+  );
+
   if (!syndrome) return null;
 
   const points = syndrome.recentPoints || [];
@@ -148,7 +153,7 @@ export function SyndromeDetailModal({ visible, syndrome, onClose }: SyndromeDeta
                       <View
                         style={[
                           styles.dot,
-                          { backgroundColor: SEVERITY_THEME_COLORS[point.severity] },
+                          { backgroundColor: severityThemeColors[point.severity] },
                         ]}
                       />
                     </View>
@@ -175,7 +180,8 @@ export function SyndromeDetailModal({ visible, syndrome, onClose }: SyndromeDeta
   );
 }
 
-const styles = StyleSheet.create({
+function getStyles(colors: ThemeColors) {
+  return StyleSheet.create({
   overlay: {
     flex: 1,
     backgroundColor: colors.overlayMedium,
@@ -312,4 +318,5 @@ const styles = StyleSheet.create({
     fontSize: typography.base.fontSize,
     color: colors.textDisabled,
   },
-});
+  });
+}

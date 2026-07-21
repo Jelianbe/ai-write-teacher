@@ -15,7 +15,7 @@ import type { Manuscript, Chapter, RefType, AttachedFile } from '@/types/db';
 import { EmptyState } from '@/components/shared/EmptyState';
 import { Icon } from '@/components/shared/Icon';
 import { SkeletonList } from '@/components/shared/Skeleton';
-import { colors, spacing, radius, typography, shadows } from '@/config/theme';
+import { spacing, radius, typography, shadows, useThemeColors, type ThemeColors } from '@/config/theme';
 import { UI_LIMITS } from '@/config/shared-constants';
 
 interface ReferencePickerProps {
@@ -42,6 +42,8 @@ export function ReferencePicker({ visible, onClose, onSelect, onSelectMention, m
   const [filesMap, setFilesMap] = useState<Record<string, AttachedFile[]>>({});
   const [loadingFiles, setLoadingFiles] = useState(false);
   const debounceTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
+  const { colors } = useThemeColors();
+  const styles = useMemo(() => getStyles(colors), [colors]);
 
   // 搜索防抖：避免每次按键触发全文扫描
   useEffect(() => {
@@ -415,221 +417,223 @@ export function ReferencePicker({ visible, onClose, onSelect, onSelectMention, m
   );
 }
 
-const styles = StyleSheet.create({
-  overlay: {
-    flex: 1,
-    backgroundColor: colors.overlayStrong,
-    justifyContent: 'flex-end',
-  },
-  bottomSheet: {
-    backgroundColor: colors.bgCard,
-    borderTopLeftRadius: radius.xxl,
-    borderTopRightRadius: radius.xxl,
-    paddingTop: spacing.md,
-    paddingBottom: spacing.xxl - spacing.md,
-    maxHeight: '75%',
-  },
-  handle: {
-    width: spacing.xxxl,
-    height: spacing.sm,
-    borderRadius: spacing.xs,
-    backgroundColor: colors.bgMuted,
-    alignSelf: 'center',
-    marginBottom: spacing.base,
-  },
-  title: {
-    fontSize: typography.xl.fontSize,
-    fontWeight: '600',
-    color: colors.textPrimary,
-    textAlign: 'center',
-    marginBottom: spacing.sm,
-  },
-  subtitle: {
-    fontSize: typography.base.fontSize,
-    color: colors.textTertiary,
-    textAlign: 'center',
-    marginBottom: spacing.md,
-  },
-  searchContainer: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    marginHorizontal: spacing.lg,
-    marginBottom: spacing.base,
-    paddingHorizontal: spacing.base,
-    paddingVertical: spacing.md,
-    backgroundColor: colors.bgSubtle,
-    borderRadius: radius.xl,
-    gap: spacing.md,
-  },
-  searchIcon: {
-    fontSize: 16,
-  },
-  searchInput: {
-    flex: 1,
-    fontSize: typography.base.fontSize,
-    color: colors.textPrimary,
-  },
-  searchClear: {
-    fontSize: 16,
-    color: colors.textDisabled,
-    paddingHorizontal: spacing.sm,
-  },
-  listContainer: {
-    maxHeight: 400,
-  },
-  manuscriptRow: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    justifyContent: 'space-between',
-    paddingHorizontal: spacing.lg,
-    paddingVertical: spacing.md + spacing.sm2,
-    borderBottomWidth: 1,
-    borderBottomColor: colors.bgSubtle,
-  },
-  manuscriptInfo: {
-    flex: 1,
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: spacing.md2,
-  },
-  manuscriptTitle: {
-    fontSize: 15,
-    fontWeight: '500',
-    color: colors.textPrimary,
-  },
-  mentionPath: {
-    fontSize: typography.sm.fontSize,
-    color: colors.brand,
-    backgroundColor: colors.brandSoft,
-    paddingHorizontal: spacing.sm2,
-    paddingVertical: 1,
-    borderRadius: radius.sm,
-    overflow: 'hidden',
-  },
-  mentionPathSmall: {
-    fontSize: typography.xs.fontSize,
-    color: colors.brand,
-    marginLeft: spacing.sm,
-  },
-  manuscriptGenre: {
-    fontSize: typography.md.fontSize,
-    color: colors.brand,
-    backgroundColor: colors.brandSoft,
-    paddingHorizontal: spacing.sm2,
-    paddingVertical: spacing.xs,
-    borderRadius: radius.sm,
-    overflow: 'hidden',
-  },
-  chevron: {
-    fontSize: 10,
-    color: colors.textDisabled,
-    marginLeft: spacing.md,
-  },
-  selectAllBtn: {
-    paddingHorizontal: spacing.lg,
-    paddingVertical: spacing.md2,
-    backgroundColor: colors.bgSubtle,
-  },
-  selectAllText: {
-    fontSize: typography.md.fontSize,
-    color: colors.brand,
-    fontWeight: '500',
-  },
-  chapterList: {
-    backgroundColor: colors.bgSubtle,
-  },
-  noChapters: {
-    padding: spacing.lg,
-    fontSize: typography.md.fontSize,
-    color: colors.textDisabled,
-    textAlign: 'center',
-  },
-  chapterRow: {
-    flexDirection: 'row',
-    justifyContent: 'space-between',
-    alignItems: 'center',
-    paddingHorizontal: spacing.xxl - spacing.md,
-    paddingVertical: spacing.base,
-    borderBottomWidth: 1,
-    borderBottomColor: colors.divider,
-  },
-  chapterInfo: {
-    flex: 1,
-    flexDirection: 'row',
-    alignItems: 'center',
-  },
-  chapterTitle: {
-    fontSize: typography.base.fontSize,
-    color: colors.textSecondary,
-  },
-  chapterWords: {
-    fontSize: typography.md.fontSize,
-    color: colors.textDisabled,
-  },
-  loadMoreBtn: {
-    paddingVertical: spacing.base,
-    alignItems: 'center',
-    backgroundColor: colors.bgSubtle,
-  },
-  loadMoreText: {
-    fontSize: typography.md.fontSize,
-    color: colors.brand,
-    fontWeight: '500',
-  },
-  emptyState: {
-    padding: spacing.xxxl - spacing.md,
-    alignItems: 'center',
-  },
-  emptyText: {
-    fontSize: 15,
-    color: colors.textTertiary,
-    marginBottom: spacing.sm,
-  },
-  emptyHint: {
-    fontSize: typography.md.fontSize,
-    color: colors.textDisabled,
-  },
-  tabBar: {
-    flexDirection: 'row',
-    justifyContent: 'center',
-    marginHorizontal: spacing.lg,
-    marginBottom: spacing.base,
-    backgroundColor: colors.bgSubtle,
-    borderRadius: radius.xl,
-    padding: spacing.sm2,
-    gap: spacing.sm2,
-  },
-  tabBtn: {
-    flex: 1,
-    paddingVertical: spacing.md,
-    borderRadius: radius.lg,
-    alignItems: 'center',
-  },
-  tabBtnActive: {
-    backgroundColor: colors.bgCard,
-    ...shadows.card,
-    elevation: 2,
-  },
-  tabText: {
-    fontSize: typography.base.fontSize,
-    color: colors.textTertiary,
-    fontWeight: '500',
-  },
-  tabTextActive: {
-    color: colors.textPrimary,
-    fontWeight: '600',
-  },
-  cancelBtn: {
-    marginHorizontal: spacing.lg,
-    marginTop: spacing.base,
-    paddingVertical: spacing.md + spacing.sm2,
-    backgroundColor: colors.bgSubtle,
-    borderRadius: radius.xl,
-    alignItems: 'center',
-  },
-  cancelText: {
-    fontSize: 15,
-    color: colors.textSecondary,
-    fontWeight: '500',
-  },
-});
+function getStyles(colors: ThemeColors) {
+  return StyleSheet.create({
+    overlay: {
+      flex: 1,
+      backgroundColor: colors.overlayStrong,
+      justifyContent: 'flex-end',
+    },
+    bottomSheet: {
+      backgroundColor: colors.bgCard,
+      borderTopLeftRadius: radius.xxl,
+      borderTopRightRadius: radius.xxl,
+      paddingTop: spacing.md,
+      paddingBottom: spacing.xxl - spacing.md,
+      maxHeight: '75%',
+    },
+    handle: {
+      width: spacing.xxxl,
+      height: spacing.sm,
+      borderRadius: spacing.xs,
+      backgroundColor: colors.bgMuted,
+      alignSelf: 'center',
+      marginBottom: spacing.base,
+    },
+    title: {
+      fontSize: typography.xl.fontSize,
+      fontWeight: '600',
+      color: colors.textPrimary,
+      textAlign: 'center',
+      marginBottom: spacing.sm,
+    },
+    subtitle: {
+      fontSize: typography.base.fontSize,
+      color: colors.textTertiary,
+      textAlign: 'center',
+      marginBottom: spacing.md,
+    },
+    searchContainer: {
+      flexDirection: 'row',
+      alignItems: 'center',
+      marginHorizontal: spacing.lg,
+      marginBottom: spacing.base,
+      paddingHorizontal: spacing.base,
+      paddingVertical: spacing.md,
+      backgroundColor: colors.bgSubtle,
+      borderRadius: radius.xl,
+      gap: spacing.md,
+    },
+    searchIcon: {
+      fontSize: 16,
+    },
+    searchInput: {
+      flex: 1,
+      fontSize: typography.base.fontSize,
+      color: colors.textPrimary,
+    },
+    searchClear: {
+      fontSize: 16,
+      color: colors.textDisabled,
+      paddingHorizontal: spacing.sm,
+    },
+    listContainer: {
+      maxHeight: 400,
+    },
+    manuscriptRow: {
+      flexDirection: 'row',
+      alignItems: 'center',
+      justifyContent: 'space-between',
+      paddingHorizontal: spacing.lg,
+      paddingVertical: spacing.md + spacing.sm2,
+      borderBottomWidth: 1,
+      borderBottomColor: colors.bgSubtle,
+    },
+    manuscriptInfo: {
+      flex: 1,
+      flexDirection: 'row',
+      alignItems: 'center',
+      gap: spacing.md2,
+    },
+    manuscriptTitle: {
+      fontSize: 15,
+      fontWeight: '500',
+      color: colors.textPrimary,
+    },
+    mentionPath: {
+      fontSize: typography.sm.fontSize,
+      color: colors.brand,
+      backgroundColor: colors.brandSoft,
+      paddingHorizontal: spacing.sm2,
+      paddingVertical: 1,
+      borderRadius: radius.sm,
+      overflow: 'hidden',
+    },
+    mentionPathSmall: {
+      fontSize: typography.xs.fontSize,
+      color: colors.brand,
+      marginLeft: spacing.sm,
+    },
+    manuscriptGenre: {
+      fontSize: typography.md.fontSize,
+      color: colors.brand,
+      backgroundColor: colors.brandSoft,
+      paddingHorizontal: spacing.sm2,
+      paddingVertical: spacing.xs,
+      borderRadius: radius.sm,
+      overflow: 'hidden',
+    },
+    chevron: {
+      fontSize: 10,
+      color: colors.textDisabled,
+      marginLeft: spacing.md,
+    },
+    selectAllBtn: {
+      paddingHorizontal: spacing.lg,
+      paddingVertical: spacing.md2,
+      backgroundColor: colors.bgSubtle,
+    },
+    selectAllText: {
+      fontSize: typography.md.fontSize,
+      color: colors.brand,
+      fontWeight: '500',
+    },
+    chapterList: {
+      backgroundColor: colors.bgSubtle,
+    },
+    noChapters: {
+      padding: spacing.lg,
+      fontSize: typography.md.fontSize,
+      color: colors.textDisabled,
+      textAlign: 'center',
+    },
+    chapterRow: {
+      flexDirection: 'row',
+      justifyContent: 'space-between',
+      alignItems: 'center',
+      paddingHorizontal: spacing.xxl - spacing.md,
+      paddingVertical: spacing.base,
+      borderBottomWidth: 1,
+      borderBottomColor: colors.divider,
+    },
+    chapterInfo: {
+      flex: 1,
+      flexDirection: 'row',
+      alignItems: 'center',
+    },
+    chapterTitle: {
+      fontSize: typography.base.fontSize,
+      color: colors.textSecondary,
+    },
+    chapterWords: {
+      fontSize: typography.md.fontSize,
+      color: colors.textDisabled,
+    },
+    loadMoreBtn: {
+      paddingVertical: spacing.base,
+      alignItems: 'center',
+      backgroundColor: colors.bgSubtle,
+    },
+    loadMoreText: {
+      fontSize: typography.md.fontSize,
+      color: colors.brand,
+      fontWeight: '500',
+    },
+    emptyState: {
+      padding: spacing.xxxl - spacing.md,
+      alignItems: 'center',
+    },
+    emptyText: {
+      fontSize: 15,
+      color: colors.textTertiary,
+      marginBottom: spacing.sm,
+    },
+    emptyHint: {
+      fontSize: typography.md.fontSize,
+      color: colors.textDisabled,
+    },
+    tabBar: {
+      flexDirection: 'row',
+      justifyContent: 'center',
+      marginHorizontal: spacing.lg,
+      marginBottom: spacing.base,
+      backgroundColor: colors.bgSubtle,
+      borderRadius: radius.xl,
+      padding: spacing.sm2,
+      gap: spacing.sm2,
+    },
+    tabBtn: {
+      flex: 1,
+      paddingVertical: spacing.md,
+      borderRadius: radius.lg,
+      alignItems: 'center',
+    },
+    tabBtnActive: {
+      backgroundColor: colors.bgCard,
+      ...shadows.card,
+      elevation: 2,
+    },
+    tabText: {
+      fontSize: typography.base.fontSize,
+      color: colors.textTertiary,
+      fontWeight: '500',
+    },
+    tabTextActive: {
+      color: colors.textPrimary,
+      fontWeight: '600',
+    },
+    cancelBtn: {
+      marginHorizontal: spacing.lg,
+      marginTop: spacing.base,
+      paddingVertical: spacing.md + spacing.sm2,
+      backgroundColor: colors.bgSubtle,
+      borderRadius: radius.xl,
+      alignItems: 'center',
+    },
+    cancelText: {
+      fontSize: 15,
+      color: colors.textSecondary,
+      fontWeight: '500',
+    },
+  });
+}

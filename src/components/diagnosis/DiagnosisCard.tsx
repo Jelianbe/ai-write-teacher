@@ -1,4 +1,4 @@
-import { useState, useRef, useEffect } from 'react';
+import { useState, useRef, useEffect, useMemo } from 'react';
 import {
   View,
   Text,
@@ -10,7 +10,7 @@ import {
 import { SyndromeTag } from './SyndromeTag';
 import { DiagnosisConfirmationBar } from './DiagnosisConfirmationBar';
 import { Icon } from '@/components/shared/Icon';
-import { colors, spacing, radius, typography, animations } from '@/config/theme';
+import { spacing, radius, typography, animations, useThemeColors, type ThemeColors } from '@/config/theme';
 import type { Syndrome, Severity } from '@/types/db';
 import type { TeachingState } from '@/types/profile';
 
@@ -79,6 +79,8 @@ export function DiagnosisCard({
   appliedStatus = 'pending' as const,
   strengths,
 }: DiagnosisCardProps) {
+  const { colors } = useThemeColors();
+  const styles = useMemo(() => getStyles(colors), [colors]);
   const [expanded, setExpanded] = useState(defaultExpanded);
   const expandAnim = useRef(new Animated.Value(defaultExpanded ? 1 : 0)).current;
 
@@ -285,7 +287,8 @@ const CARD = {
   statusDotSize: 8,
 } as const;
 
-const styles = StyleSheet.create({
+function getStyles(colors: ThemeColors) {
+  return StyleSheet.create({
   card: {
     backgroundColor: colors.bgSubtle,
     borderRadius: radius.lg,
@@ -533,4 +536,5 @@ const styles = StyleSheet.create({
     fontSize: typography.sm.fontSize,
     color: colors.textTertiary,
   },
-});
+  });
+}

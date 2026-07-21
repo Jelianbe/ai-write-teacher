@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useMemo, useState } from 'react';
 import {
   View,
   Text,
@@ -12,7 +12,7 @@ import { pickDocument, readFileContent, parseDocument, type ParsedFile } from '@
 import { createManuscript, createChapter } from '@/db/dao/basic-dao';
 import { addReference } from '@/db/dao/reference-dao';
 import { useChatStore } from '@/store/chat-store';
-import { colors, spacing, radius, typography } from '@/config/theme';
+import { spacing, radius, typography, useThemeColors, type ThemeColors } from '@/config/theme';
 import { Icon } from '@/components/shared/Icon';
 
 interface WorkImportModalProps {
@@ -60,6 +60,8 @@ export function WorkImportModal({ visible, onClose, onUploadComplete }: WorkImpo
   const [pasteContent, setPasteContent] = useState('');
 
   const { currentSessionId, createAndSwitchSession } = useChatStore();
+  const { colors } = useThemeColors();
+  const styles = useMemo(() => getStyles(colors), [colors]);
 
   const handlePickFile = async () => {
     try {
@@ -310,165 +312,167 @@ export function WorkImportModal({ visible, onClose, onUploadComplete }: WorkImpo
   );
 }
 
-const styles = StyleSheet.create({
-  overlay: {
-    flex: 1,
-    backgroundColor: colors.overlayStrong,
-    justifyContent: 'flex-end',
-  },
-  bottomSheet: {
-    backgroundColor: colors.bgApp,
-    borderTopLeftRadius: radius.xxl,
-    borderTopRightRadius: radius.xxl,
-    paddingTop: spacing.md,
-    paddingBottom: spacing.xl,
-  },
-  handle: {
-    width: spacing.xxxl,
-    height: 4,
-    borderRadius: radius.xs,
-    backgroundColor: colors.borderSolid,
-    alignSelf: 'center',
-    marginBottom: spacing.base,
-  },
-  title: {
-    fontSize: typography.xl.fontSize,
-    fontWeight: '600',
-    color: colors.textPrimary,
-    textAlign: 'center',
-    marginBottom: spacing.sm,
-  },
-  subtitle: {
-    fontSize: typography.base.fontSize,
-    color: colors.textTertiary,
-    textAlign: 'center',
-    marginBottom: spacing.lg2,
-  },
-  optionsContainer: {
-    paddingHorizontal: spacing.lg,
-    gap: spacing.base,
-  },
-  optionButton: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    padding: spacing.lg,
-    backgroundColor: colors.bgSoftest,
-    borderRadius: radius.lg,
-    gap: spacing.base,
-  },
-  optionIcon: {
-    fontSize: typography.title.fontSize,
-  },
-  optionContent: {
-    flex: 1,
-  },
-  optionTitle: {
-    fontSize: typography.lg.fontSize,
-    fontWeight: '500',
-    color: colors.textPrimary,
-    marginBottom: spacing.xs,
-  },
-  optionDesc: {
-    fontSize: typography.headingXs.fontSize,
-    color: colors.textTertiary,
-  },
-  optionArrow: {
-    fontSize: typography.xxl.fontSize + 4,
-    color: colors.textDisabled,
-  },
-  progressContainer: {
-    paddingHorizontal: spacing.xl,
-    paddingVertical: spacing.lg2,
-    alignItems: 'center',
-  },
-  progressBar: {
-    width: '100%',
-    height: spacing.md,
-    backgroundColor: colors.borderSolid,
-    borderRadius: radius.sm,
-    marginBottom: spacing.base,
-    overflow: 'hidden',
-  },
-  progressFill: {
-    height: '100%',
-    backgroundColor: colors.brand,
-    borderRadius: radius.sm,
-  },
-  progressPercent: {
-    fontSize: typography.title.fontSize - 4,
-    fontWeight: '700',
-    color: colors.textPrimary,
-    marginBottom: spacing.md,
-  },
-  progressText: {
-    fontSize: typography.base.fontSize,
-    color: colors.textTertiary,
-  },
-  errorBox: {
-    marginHorizontal: spacing.lg,
-    marginTop: spacing.base,
-    padding: spacing.base,
-    backgroundColor: colors.dangerBg,
-    borderRadius: radius.base,
-  },
-  errorText: {
-    fontSize: typography.headingXs.fontSize,
-    color: colors.dangerText,
-    textAlign: 'center',
-  },
-  cancelBtn: {
-    marginHorizontal: spacing.lg,
-    marginTop: spacing.lg2,
-    paddingVertical: 14,
-    backgroundColor: colors.bgTint,
-    borderRadius: radius.xl,
-    alignItems: 'center',
-  },
-  cancelText: {
-    fontSize: typography.lg.fontSize,
-    color: colors.textSecondary,
-    fontWeight: '500',
-  },
-  // ── 粘贴 Modal ──
-  pasteModal: {
-    backgroundColor: colors.bgApp,
-    borderRadius: radius.xxl,
-    margin: spacing.xl,
-    padding: spacing.lg,
-    maxHeight: '80%',
-  },
-  pasteTitle: {
-    fontSize: typography.xl.fontSize,
-    fontWeight: '600',
-    color: colors.textPrimary,
-    textAlign: 'center',
-    marginBottom: spacing.lg,
-  },
-  pasteInput: {
-    fontSize: typography.base.fontSize,
-    color: colors.textPrimary,
-    backgroundColor: colors.bgSoftest,
-    borderRadius: radius.lg,
-    padding: spacing.base,
-    minHeight: 200,
-    borderWidth: 1,
-    borderColor: colors.divider,
-  },
-  pasteActions: {
-    flexDirection: 'row',
-    gap: spacing.base,
-    marginTop: spacing.lg,
-  },
-  pasteConfirmBtn: {
-    flex: 1,
-    paddingVertical: 14,
-    backgroundColor: colors.brand,
-    borderRadius: radius.xl,
-    alignItems: 'center',
-  },
-  pasteConfirmText: {
-    fontSize: typography.lg.fontSize,
-    color: colors.textOnBrand,
-    fontWeight: '600',
-  },
-});
+function getStyles(colors: ThemeColors) {
+  return StyleSheet.create({
+    overlay: {
+      flex: 1,
+      backgroundColor: colors.overlayStrong,
+      justifyContent: 'flex-end',
+    },
+    bottomSheet: {
+      backgroundColor: colors.bgApp,
+      borderTopLeftRadius: radius.xxl,
+      borderTopRightRadius: radius.xxl,
+      paddingTop: spacing.md,
+      paddingBottom: spacing.xl,
+    },
+    handle: {
+      width: spacing.xxxl,
+      height: 4,
+      borderRadius: radius.xs,
+      backgroundColor: colors.borderSolid,
+      alignSelf: 'center',
+      marginBottom: spacing.base,
+    },
+    title: {
+      fontSize: typography.xl.fontSize,
+      fontWeight: '600',
+      color: colors.textPrimary,
+      textAlign: 'center',
+      marginBottom: spacing.sm,
+    },
+    subtitle: {
+      fontSize: typography.base.fontSize,
+      color: colors.textTertiary,
+      textAlign: 'center',
+      marginBottom: spacing.lg2,
+    },
+    optionsContainer: {
+      paddingHorizontal: spacing.lg,
+      gap: spacing.base,
+    },
+    optionButton: {
+      flexDirection: 'row',
+      alignItems: 'center',
+      padding: spacing.lg,
+      backgroundColor: colors.bgSoftest,
+      borderRadius: radius.lg,
+      gap: spacing.base,
+    },
+    optionIcon: {
+      fontSize: typography.title.fontSize,
+    },
+    optionContent: {
+      flex: 1,
+    },
+    optionTitle: {
+      fontSize: typography.lg.fontSize,
+      fontWeight: '500',
+      color: colors.textPrimary,
+      marginBottom: spacing.xs,
+    },
+    optionDesc: {
+      fontSize: typography.headingXs.fontSize,
+      color: colors.textTertiary,
+    },
+    optionArrow: {
+      fontSize: typography.xxl.fontSize + 4,
+      color: colors.textDisabled,
+    },
+    progressContainer: {
+      paddingHorizontal: spacing.xl,
+      paddingVertical: spacing.lg2,
+      alignItems: 'center',
+    },
+    progressBar: {
+      width: '100%',
+      height: spacing.md,
+      backgroundColor: colors.borderSolid,
+      borderRadius: radius.sm,
+      marginBottom: spacing.base,
+      overflow: 'hidden',
+    },
+    progressFill: {
+      height: '100%',
+      backgroundColor: colors.brand,
+      borderRadius: radius.sm,
+    },
+    progressPercent: {
+      fontSize: typography.title.fontSize - 4,
+      fontWeight: '700',
+      color: colors.textPrimary,
+      marginBottom: spacing.md,
+    },
+    progressText: {
+      fontSize: typography.base.fontSize,
+      color: colors.textTertiary,
+    },
+    errorBox: {
+      marginHorizontal: spacing.lg,
+      marginTop: spacing.base,
+      padding: spacing.base,
+      backgroundColor: colors.dangerBg,
+      borderRadius: radius.base,
+    },
+    errorText: {
+      fontSize: typography.headingXs.fontSize,
+      color: colors.dangerText,
+      textAlign: 'center',
+    },
+    cancelBtn: {
+      marginHorizontal: spacing.lg,
+      marginTop: spacing.lg2,
+      paddingVertical: 14,
+      backgroundColor: colors.bgTint,
+      borderRadius: radius.xl,
+      alignItems: 'center',
+    },
+    cancelText: {
+      fontSize: typography.lg.fontSize,
+      color: colors.textSecondary,
+      fontWeight: '500',
+    },
+    // ── 粘贴 Modal ──
+    pasteModal: {
+      backgroundColor: colors.bgApp,
+      borderRadius: radius.xxl,
+      margin: spacing.xl,
+      padding: spacing.lg,
+      maxHeight: '80%',
+    },
+    pasteTitle: {
+      fontSize: typography.xl.fontSize,
+      fontWeight: '600',
+      color: colors.textPrimary,
+      textAlign: 'center',
+      marginBottom: spacing.lg,
+    },
+    pasteInput: {
+      fontSize: typography.base.fontSize,
+      color: colors.textPrimary,
+      backgroundColor: colors.bgSoftest,
+      borderRadius: radius.lg,
+      padding: spacing.base,
+      minHeight: 200,
+      borderWidth: 1,
+      borderColor: colors.divider,
+    },
+    pasteActions: {
+      flexDirection: 'row',
+      gap: spacing.base,
+      marginTop: spacing.lg,
+    },
+    pasteConfirmBtn: {
+      flex: 1,
+      paddingVertical: 14,
+      backgroundColor: colors.brand,
+      borderRadius: radius.xl,
+      alignItems: 'center',
+    },
+    pasteConfirmText: {
+      fontSize: typography.lg.fontSize,
+      color: colors.textOnBrand,
+      fontWeight: '600',
+    },
+  });
+}

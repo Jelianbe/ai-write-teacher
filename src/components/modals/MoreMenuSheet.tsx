@@ -1,6 +1,7 @@
+import { useMemo } from 'react';
 import { View, Text, TouchableOpacity, Modal, StyleSheet } from 'react-native';
 import { useRouter } from 'expo-router';
-import { colors, spacing, radius, typography } from '@/config/theme';
+import { spacing, radius, typography, useThemeColors, type ThemeColors } from '@/config/theme';
 import { Icon } from '@/components/shared/Icon';
 import { showToast } from '@/store/toast-store';
 
@@ -26,6 +27,8 @@ export function MoreMenuSheet({
   manuscriptTitle,
   onDelete,
 }: MoreMenuSheetProps) {
+  const { colors } = useThemeColors();
+  const styles = useMemo(() => getStyles(colors), [colors]);
   const router = useRouter();
 
   const handleSettings = () => {
@@ -115,7 +118,8 @@ export function MoreMenuSheet({
   );
 }
 
-const styles = StyleSheet.create({
+function getStyles(colors: ThemeColors) {
+  return StyleSheet.create({
   overlay: {
     flex: 1,
     backgroundColor: colors.overlayMedium,
@@ -199,4 +203,5 @@ const styles = StyleSheet.create({
     fontWeight: '500',
     color: colors.textSecondary,
   },
-});
+  });
+}

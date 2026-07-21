@@ -1,8 +1,8 @@
 import { View, Text, Modal, TouchableOpacity, ScrollView, StyleSheet, Alert } from 'react-native';
-import { useState, useEffect } from 'react';
+import { useState, useEffect, useMemo } from 'react';
 import { getAttachedFile, deleteAttachedFile, updateAttachedFile } from '@/db/dao/file-dao';
 import { useBookStore } from '@/store/book-store';
-import { colors, spacing, radius, typography } from '@/config/theme';
+import { spacing, radius, typography, useThemeColors, type ThemeColors } from '@/config/theme';
 import { Skeleton } from '@/components/shared/Skeleton';
 import type { AttachedFile, FileRole } from '@/types/db';
 
@@ -20,6 +20,8 @@ const ROLE_LABEL: Record<FileRole, string> = {
 };
 
 export function FileViewerModal({ visible, fileId, bookId, onClose }: FileViewerModalProps) {
+  const { colors } = useThemeColors();
+  const styles = useMemo(() => getStyles(colors), [colors]);
   const [file, setFile] = useState<AttachedFile | null>(null);
   const [loading, setLoading] = useState(false);
   const { removeFile } = useBookStore();
@@ -165,7 +167,8 @@ export function FileViewerModal({ visible, fileId, bookId, onClose }: FileViewer
   );
 }
 
-const styles = StyleSheet.create({
+function getStyles(colors: ThemeColors) {
+  return StyleSheet.create({
   container: {
     flex: 1,
     backgroundColor: colors.bgApp,
@@ -271,4 +274,5 @@ const styles = StyleSheet.create({
     color: colors.dangerText,
     fontWeight: '500',
   },
-});
+  });
+}

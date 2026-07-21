@@ -1,4 +1,4 @@
-import { useState, useEffect, useCallback } from 'react';
+import { useState, useEffect, useCallback, useMemo } from 'react';
 import {
   View,
   Text,
@@ -13,7 +13,7 @@ import { EmptyState } from '@/components/shared/EmptyState';
 import { Icon } from '@/components/shared/Icon';
 import { MaterialUploadSheet } from '@/components/modals/MaterialUploadSheet';
 import { FileViewerModal } from '@/components/manuscript/FileViewerModal';
-import { colors, spacing, radius, typography } from '@/config/theme';
+import { spacing, radius, typography, useThemeColors, type ThemeColors } from '@/config/theme';
 import type { AttachedFile, FileRole } from '@/types/db';
 
 interface FileSectionProps {
@@ -34,6 +34,8 @@ const ROLE_ICON: Record<FileRole, string> = {
 };
 
 export function FileSection({ manuscriptId, manuscriptTitle }: FileSectionProps) {
+  const { colors } = useThemeColors();
+  const styles = useMemo(() => getStyles(colors), [colors]);
   const { filesCache, loadFiles, removeFile } = useBookStore();
   const [showUploadSheet, setShowUploadSheet] = useState(false);
   const [viewingFileId, setViewingFileId] = useState<string | null>(null);
@@ -162,7 +164,8 @@ export function FileSection({ manuscriptId, manuscriptTitle }: FileSectionProps)
   );
 }
 
-const styles = StyleSheet.create({
+function getStyles(colors: ThemeColors) {
+  return StyleSheet.create({
   container: {
     minHeight: 300,
   },
@@ -246,4 +249,5 @@ const styles = StyleSheet.create({
     fontSize: 24,
     color: colors.textDisabled,
   },
-});
+  });
+}

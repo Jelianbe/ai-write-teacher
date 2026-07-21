@@ -1,10 +1,10 @@
-import { useState } from 'react';
+import { useMemo, useState } from 'react';
 import { View, Text, TouchableOpacity, StyleSheet } from 'react-native';
 import type { RefType } from '@/types/db';
 import { useReferenceQuery } from '@/hooks/useReferenceQuery';
 import { useReferenceMutation } from '@/hooks/useReferenceMutation';
 import { Icon } from '@/components/shared/Icon';
-import { colors, spacing, radius, typography } from '@/config/theme';
+import { spacing, radius, typography, useThemeColors, type ThemeColors } from '@/config/theme';
 
 interface ReferenceBarProps {
   sessionId: string;
@@ -36,6 +36,8 @@ export function ReferenceBar({ sessionId, onPressPicker, onReferencesChanged }: 
   const { setPrimary, remove } = useReferenceMutation(sessionId, {
     onSuccess: () => onReferencesChanged(),
   });
+  const { colors } = useThemeColors();
+  const styles = useMemo(() => getStyles(colors), [colors]);
 
   const otherRefs = references.filter(r => r.is_primary !== 1);
   const isSelectMode = selectedRefs.size > 0;
@@ -217,186 +219,188 @@ export function ReferenceBar({ sessionId, onPressPicker, onReferencesChanged }: 
   );
 }
 
-const styles = StyleSheet.create({
-  container: {
-    backgroundColor: colors.bgApp,
-    borderBottomWidth: 1,
-    borderBottomColor: colors.bgTint,
-  },
-  mainRow: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    paddingHorizontal: 14,
-    paddingVertical: spacing.md2,
-    gap: spacing.md2,
-  },
-  icon: {
-    fontSize: typography.xl.fontSize,
-  },
-  mainInfo: {
-    flex: 1,
-  },
-  mainLabel: {
-    fontSize: typography.sm.fontSize,
-    color: colors.brand,
-    fontWeight: '500',
-    marginBottom: 1,
-  },
-  mainTitle: {
-    fontSize: typography.base.fontSize,
-    fontWeight: '500',
-    color: colors.textPrimary,
-  },
-  placeholder: {
-    flex: 1,
-    fontSize: typography.base.fontSize,
-    color: colors.textDisabled,
-  },
-  badge: {
-    backgroundColor: colors.brandSoft,
-    paddingHorizontal: spacing.md,
-    paddingVertical: spacing.xs,
-    borderRadius: radius.xl,
-  },
-  badgeText: {
-    fontSize: typography.md.fontSize,
-    color: colors.brand,
-    fontWeight: '500',
-  },
-  arrow: {
-    fontSize: typography.md.fontSize,
-    color: colors.textDisabled,
-  },
-  expandedSection: {
-    borderTopWidth: 1,
-    borderTopColor: colors.bgTint,
-    paddingHorizontal: 14,
-    paddingVertical: spacing.md,
-    backgroundColor: colors.bgSubtle,
-    gap: spacing.md,
-  },
-  refRow: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: spacing.md,
-  },
-  refInfo: {
-    flex: 1,
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: spacing.md,
-    paddingVertical: spacing.sm2,
-  },
-  refTypeTag: {
-    fontSize: typography.sm.fontSize,
-    color: colors.textTertiary,
-    backgroundColor: colors.borderSolid,
-    paddingHorizontal: spacing.sm2,
-    paddingVertical: 1,
-    borderRadius: radius.sm,
-    overflow: 'hidden',
-  },
-  refTitle: {
-    flex: 1,
-    fontSize: typography.headingXs.fontSize,
-    color: colors.textSecondary,
-  },
-  primaryBadge: {
-    fontSize: typography.xs.fontSize,
-    color: colors.brand,
-    backgroundColor: colors.brandSoft,
-    paddingHorizontal: spacing.sm2,
-    paddingVertical: 1,
-    borderRadius: radius.sm,
-    overflow: 'hidden',
-    fontWeight: '500',
-  },
-  removeBtn: {
-    width: spacing.xl,
-    height: spacing.xl,
-    justifyContent: 'center',
-    alignItems: 'center',
-  },
-  removeText: {
-    fontSize: typography.base.fontSize,
-    color: colors.textDisabled,
-  },
-  addRefBtn: {
-    paddingVertical: spacing.md2,
-    alignItems: 'center',
-    backgroundColor: colors.bgApp,
-    borderRadius: radius.base,
-    borderWidth: 1,
-    borderColor: colors.borderSolid,
-    borderStyle: 'dashed',
-  },
-  addRefText: {
-    fontSize: typography.headingXs.fontSize,
-    color: colors.brand,
-    fontWeight: '500',
-  },
-  actionBar: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    justifyContent: 'space-between',
-    paddingVertical: spacing.sm2,
-    paddingHorizontal: spacing.sm,
-    backgroundColor: colors.bgCard,
-    borderRadius: radius.base,
-    borderWidth: 1,
-    borderColor: colors.brandSoft,
-  },
-  actionBtn: {
-    paddingHorizontal: spacing.md,
-    paddingVertical: spacing.sm,
-  },
-  actionBtnText: {
-    fontSize: typography.base.fontSize,
-    color: colors.textSecondary,
-    fontWeight: '500',
-  },
-  deleteBtn: {
-    backgroundColor: colors.dangerBg,
-    borderRadius: radius.sm,
-  },
-  deleteBtnText: {
-    color: colors.danger,
-  },
-  selectedCountText: {
-    fontSize: typography.base.fontSize,
-    color: colors.textPrimary,
-    fontWeight: '600',
-  },
-  checkbox: {
-    width: spacing.lg,
-    height: spacing.lg,
-    borderRadius: radius.sm,
-    borderWidth: 2,
-    borderColor: colors.borderSolid,
-    justifyContent: 'center',
-    alignItems: 'center',
-  },
-  checkboxChecked: {
-    backgroundColor: colors.brand,
-    borderColor: colors.brand,
-  },
-  checkboxIcon: {
-    fontSize: typography.base.fontSize,
-    color: colors.bgApp,
-    fontWeight: '600',
-  },
-  refRowSelected: {
-    backgroundColor: colors.brandSoft,
-    borderRadius: radius.sm,
-  },
-  selectAllBtn: {
-    paddingVertical: spacing.sm2,
-    alignItems: 'center',
-    backgroundColor: colors.bgSubtle,
-  },
-  selectAllText: {
-    fontSize: typography.base.fontSize,
-    color: colors.brand,
-    fontWeight: '500',
-  },
-});
+function getStyles(colors: ThemeColors) {
+  return StyleSheet.create({
+    container: {
+      backgroundColor: colors.bgApp,
+      borderBottomWidth: 1,
+      borderBottomColor: colors.bgTint,
+    },
+    mainRow: {
+      flexDirection: 'row',
+      alignItems: 'center',
+      paddingHorizontal: 14,
+      paddingVertical: spacing.md2,
+      gap: spacing.md2,
+    },
+    icon: {
+      fontSize: typography.xl.fontSize,
+    },
+    mainInfo: {
+      flex: 1,
+    },
+    mainLabel: {
+      fontSize: typography.sm.fontSize,
+      color: colors.brand,
+      fontWeight: '500',
+      marginBottom: 1,
+    },
+    mainTitle: {
+      fontSize: typography.base.fontSize,
+      fontWeight: '500',
+      color: colors.textPrimary,
+    },
+    placeholder: {
+      flex: 1,
+      fontSize: typography.base.fontSize,
+      color: colors.textDisabled,
+    },
+    badge: {
+      backgroundColor: colors.brandSoft,
+      paddingHorizontal: spacing.md,
+      paddingVertical: spacing.xs,
+      borderRadius: radius.xl,
+    },
+    badgeText: {
+      fontSize: typography.md.fontSize,
+      color: colors.brand,
+      fontWeight: '500',
+    },
+    arrow: {
+      fontSize: typography.md.fontSize,
+      color: colors.textDisabled,
+    },
+    expandedSection: {
+      borderTopWidth: 1,
+      borderTopColor: colors.bgTint,
+      paddingHorizontal: 14,
+      paddingVertical: spacing.md,
+      backgroundColor: colors.bgSubtle,
+      gap: spacing.md,
+    },
+    refRow: {
+      flexDirection: 'row',
+      alignItems: 'center',
+      gap: spacing.md,
+    },
+    refInfo: {
+      flex: 1,
+      flexDirection: 'row',
+      alignItems: 'center',
+      gap: spacing.md,
+      paddingVertical: spacing.sm2,
+    },
+    refTypeTag: {
+      fontSize: typography.sm.fontSize,
+      color: colors.textTertiary,
+      backgroundColor: colors.borderSolid,
+      paddingHorizontal: spacing.sm2,
+      paddingVertical: 1,
+      borderRadius: radius.sm,
+      overflow: 'hidden',
+    },
+    refTitle: {
+      flex: 1,
+      fontSize: typography.headingXs.fontSize,
+      color: colors.textSecondary,
+    },
+    primaryBadge: {
+      fontSize: typography.xs.fontSize,
+      color: colors.brand,
+      backgroundColor: colors.brandSoft,
+      paddingHorizontal: spacing.sm2,
+      paddingVertical: 1,
+      borderRadius: radius.sm,
+      overflow: 'hidden',
+      fontWeight: '500',
+    },
+    removeBtn: {
+      width: spacing.xl,
+      height: spacing.xl,
+      justifyContent: 'center',
+      alignItems: 'center',
+    },
+    removeText: {
+      fontSize: typography.base.fontSize,
+      color: colors.textDisabled,
+    },
+    addRefBtn: {
+      paddingVertical: spacing.md2,
+      alignItems: 'center',
+      backgroundColor: colors.bgApp,
+      borderRadius: radius.base,
+      borderWidth: 1,
+      borderColor: colors.borderSolid,
+      borderStyle: 'dashed',
+    },
+    addRefText: {
+      fontSize: typography.headingXs.fontSize,
+      color: colors.brand,
+      fontWeight: '500',
+    },
+    actionBar: {
+      flexDirection: 'row',
+      alignItems: 'center',
+      justifyContent: 'space-between',
+      paddingVertical: spacing.sm2,
+      paddingHorizontal: spacing.sm,
+      backgroundColor: colors.bgCard,
+      borderRadius: radius.base,
+      borderWidth: 1,
+      borderColor: colors.brandSoft,
+    },
+    actionBtn: {
+      paddingHorizontal: spacing.md,
+      paddingVertical: spacing.sm,
+    },
+    actionBtnText: {
+      fontSize: typography.base.fontSize,
+      color: colors.textSecondary,
+      fontWeight: '500',
+    },
+    deleteBtn: {
+      backgroundColor: colors.dangerBg,
+      borderRadius: radius.sm,
+    },
+    deleteBtnText: {
+      color: colors.danger,
+    },
+    selectedCountText: {
+      fontSize: typography.base.fontSize,
+      color: colors.textPrimary,
+      fontWeight: '600',
+    },
+    checkbox: {
+      width: spacing.lg,
+      height: spacing.lg,
+      borderRadius: radius.sm,
+      borderWidth: 2,
+      borderColor: colors.borderSolid,
+      justifyContent: 'center',
+      alignItems: 'center',
+    },
+    checkboxChecked: {
+      backgroundColor: colors.brand,
+      borderColor: colors.brand,
+    },
+    checkboxIcon: {
+      fontSize: typography.base.fontSize,
+      color: colors.bgApp,
+      fontWeight: '600',
+    },
+    refRowSelected: {
+      backgroundColor: colors.brandSoft,
+      borderRadius: radius.sm,
+    },
+    selectAllBtn: {
+      paddingVertical: spacing.sm2,
+      alignItems: 'center',
+      backgroundColor: colors.bgSubtle,
+    },
+    selectAllText: {
+      fontSize: typography.base.fontSize,
+      color: colors.brand,
+      fontWeight: '500',
+    },
+  });
+}

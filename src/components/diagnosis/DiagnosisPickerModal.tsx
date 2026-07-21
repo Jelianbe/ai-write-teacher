@@ -1,4 +1,4 @@
-import { useState, useEffect, useCallback } from 'react';
+import { useState, useEffect, useCallback, useMemo } from 'react';
 import {
   View,
   Text,
@@ -9,7 +9,7 @@ import {
   Alert,
 } from 'react-native';
 import { useRouter } from 'expo-router';
-import { colors, spacing, radius, typography } from '@/config/theme';
+import { spacing, radius, typography, useThemeColors, type ThemeColors } from '@/config/theme';
 import { listManuscripts, listChapters } from '@/db/dao/basic-dao';
 import type { Manuscript, Chapter } from '@/types/db';
 import { UI_LIMITS } from '@/config/shared-constants';
@@ -29,7 +29,6 @@ const PICKER_LAYOUT = {
   handleWidth: 40,
   handleHeight: 4,
   modalMaxHeight: '75%' as const,
-  modalOverlayColor: colors.overlayStrong,
   listMaxHeight: 400,
   wordThreshold: 100,
 };
@@ -40,6 +39,8 @@ interface DiagnosisPickerModalProps {
 }
 
 export default function DiagnosisPickerModal({ visible, onClose }: DiagnosisPickerModalProps) {
+  const { colors } = useThemeColors();
+  const styles = useMemo(() => getStyles(colors), [colors]);
   const router = useRouter();
   const [manuscripts, setManuscripts] = useState<Manuscript[]>([]);
   const [expandedId, setExpandedId] = useState<string | null>(null);
@@ -195,10 +196,11 @@ export default function DiagnosisPickerModal({ visible, onClose }: DiagnosisPick
   );
 }
 
-const styles = StyleSheet.create({
+function getStyles(colors: ThemeColors) {
+  return StyleSheet.create({
   modalOverlay: {
     flex: 1,
-    backgroundColor: PICKER_LAYOUT.modalOverlayColor,
+    backgroundColor: colors.overlayStrong,
     justifyContent: 'flex-end',
   },
   modalContent: {
@@ -321,4 +323,5 @@ const styles = StyleSheet.create({
     color: colors.textSecondary,
     fontWeight: '500',
   },
-});
+  });
+}

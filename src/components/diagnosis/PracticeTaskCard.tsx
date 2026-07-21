@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useState, useMemo } from 'react';
 import {
   View,
   Text,
@@ -6,7 +6,7 @@ import {
   TouchableOpacity,
   StyleSheet,
 } from 'react-native';
-import { colors, spacing, radius, typography } from '@/config/theme';
+import { spacing, radius, typography, useThemeColors, type ThemeColors } from '@/config/theme';
 import { SyndromeTag } from './SyndromeTag';
 import { PracticeResultIndicator } from './PracticeResultIndicator';
 import { Icon } from '@/components/shared/Icon';
@@ -37,6 +37,8 @@ export function PracticeTaskCard({
   onDismissResult,
   onRetry,
 }: PracticeTaskCardProps) {
+  const { colors } = useThemeColors();
+  const styles = useMemo(() => getStyles(colors), [colors]);
   const [answer, setAnswer] = useState('');
 
   const handleSubmit = () => {
@@ -130,7 +132,8 @@ const CARD = {
   actionButtonPaddingVertical: 9,
 } as const;
 
-const styles = StyleSheet.create({
+function getStyles(colors: ThemeColors) {
+  return StyleSheet.create({
   card: {
     backgroundColor: colors.bgApp,
     borderRadius: radius.lg,
@@ -234,4 +237,5 @@ const styles = StyleSheet.create({
     color: colors.textOnBrand,
     fontWeight: '600',
   },
-});
+  });
+}

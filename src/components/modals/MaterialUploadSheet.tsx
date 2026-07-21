@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useState, useMemo } from 'react';
 import {
   View,
   Text,
@@ -11,7 +11,7 @@ import {
 import { pickDocument, readFileContent } from '@/services/file-parser';
 import { createAttachedFile } from '@/db/dao/file-dao';
 import { useBookStore } from '@/store/book-store';
-import { colors, spacing, radius, typography } from '@/config/theme';
+import { spacing, radius, typography, useThemeColors, type ThemeColors } from '@/config/theme';
 import { Icon } from '@/components/shared/Icon';
 import type { FileRole } from '@/types/db';
 
@@ -50,6 +50,8 @@ const UPLOAD_TEXT = {
 } as const;
 
 export function MaterialUploadSheet({ visible, onClose, bookId, bookTitle }: MaterialUploadSheetProps) {
+  const { colors } = useThemeColors();
+  const styles = useMemo(() => getStyles(colors), [colors]);
   const [uploading, setUploading] = useState(false);
   const [progressText, setProgressText] = useState('');
   const [error, setError] = useState<string | null>(null);
@@ -322,7 +324,8 @@ export function MaterialUploadSheet({ visible, onClose, bookId, bookTitle }: Mat
   );
 }
 
-const styles = StyleSheet.create({
+function getStyles(colors: ThemeColors) {
+  return StyleSheet.create({
   overlay: {
     flex: 1,
     backgroundColor: colors.overlayStrong,
@@ -505,4 +508,5 @@ const styles = StyleSheet.create({
     gap: spacing.base,
     marginTop: spacing.lg,
   },
-});
+  });
+}

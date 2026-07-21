@@ -1,4 +1,4 @@
-import { useState, useEffect, useCallback } from 'react';
+import { useState, useEffect, useCallback, useMemo } from 'react';
 import { View, Text, TouchableOpacity, StyleSheet } from 'react-native';
 import { listSessionsReferencing } from '@/db/dao/reference-dao';
 import { logWarn } from '@/services/error-logger';
@@ -7,7 +7,7 @@ import { EmptyState } from '@/components/shared/EmptyState';
 import { Icon } from '@/components/shared/Icon';
 import { SkeletonList } from '@/components/shared/Skeleton';
 import { formatSessionTime } from '@/components/chat/ChatSessionCard';
-import { colors, radius, spacing, typography } from '@/config/theme';
+import { radius, spacing, typography, useThemeColors, type ThemeColors } from '@/config/theme';
 
 const AVATAR_COLORS = ['#D2CCFF', '#CCE6FF', '#E5EAFF', '#FFECCC', '#E0E1E6'];
 
@@ -22,6 +22,8 @@ export function ConversationSection({
   onNavigateToConversation,
   onStartDiagnosis,
 }: ConversationSectionProps) {
+  const { colors } = useThemeColors();
+  const styles = useMemo(() => getStyles(colors), [colors]);
   const [conversations, setConversations] = useState<ReferencingSession[]>([]);
   const [loadingConversations, setLoadingConversations] = useState(false);
 
@@ -87,7 +89,8 @@ export function ConversationSection({
   );
 }
 
-const styles = StyleSheet.create({
+function getStyles(colors: ThemeColors) {
+  return StyleSheet.create({
   conversationCard: {
     flexDirection: 'row',
     alignItems: 'center',
@@ -135,4 +138,5 @@ const styles = StyleSheet.create({
     fontSize: 20,
     color: colors.textDisabled,
   },
-});
+  });
+}

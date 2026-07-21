@@ -1,5 +1,6 @@
+import { useMemo } from 'react';
 import { View, Text, StyleSheet, Modal, TouchableOpacity } from 'react-native';
-import { colors } from '@/config/theme';
+import { useThemeColors, type ThemeColors } from '@/config/theme';
 import { Icon } from '@/components/shared/Icon';
 
 interface AbandonPracticeModalProps {
@@ -13,6 +14,8 @@ export function AbandonPracticeModal({
   onContinue,
   onConfirmSkip,
 }: AbandonPracticeModalProps) {
+  const { colors } = useThemeColors();
+  const styles = useMemo(() => getStyles(colors), [colors]);
   return (
     <Modal
       visible={visible}
@@ -56,7 +59,8 @@ export function AbandonPracticeModal({
   );
 }
 
-const styles = StyleSheet.create({
+function getStyles(colors: ThemeColors) {
+  return StyleSheet.create({
   overlay: {
     flex: 1,
     backgroundColor: colors.overlayStrong,
@@ -128,4 +132,5 @@ const styles = StyleSheet.create({
     fontWeight: '600',
     color: colors.textTertiary,
   },
-});
+  });
+}

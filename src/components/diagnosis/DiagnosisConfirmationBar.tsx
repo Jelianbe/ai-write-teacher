@@ -1,6 +1,7 @@
+import { useMemo } from 'react';
 import { View, Text, TouchableOpacity, StyleSheet, ActivityIndicator } from 'react-native';
 import type { Severity } from '@/types/db';
-import { colors, spacing, radius, typography } from '@/config/theme';
+import { spacing, radius, typography, useThemeColors, type ThemeColors } from '@/config/theme';
 import { Icon } from '@/components/shared/Icon';
 
 interface DiagnosisConfirmationBarProps {
@@ -35,7 +36,6 @@ const CONFIRM_TEXT = {
   buttons: { confirm: '认同', partial: '部分认同', dispute: '不认同' },
   activeOpacity: 0.7,
   disabledOpacity: 0.6,
-  spinnerColor: colors.textOnBrand,
 } as const;
 
 /** 诊断确认栏布局常量 */
@@ -57,6 +57,8 @@ export function DiagnosisConfirmationBar({
   onDispute,
   disabled = false,
 }: DiagnosisConfirmationBarProps) {
+  const { colors } = useThemeColors();
+  const styles = useMemo(() => getStyles(colors), [colors]);
   // 已有明确状态时显示结果
   if (confirmationStatus === 'confirmed') {
     return (
@@ -106,7 +108,7 @@ export function DiagnosisConfirmationBar({
           activeOpacity={CONFIRM_TEXT.activeOpacity}
         >
           {disabled ? (
-            <ActivityIndicator size="small" color={CONFIRM_TEXT.spinnerColor} />
+            <ActivityIndicator size="small" color={colors.textOnBrand} />
           ) : (
             <Text style={styles.buttonText}>{CONFIRM_TEXT.buttons.confirm}</Text>
           )}
@@ -132,7 +134,8 @@ export function DiagnosisConfirmationBar({
   );
 }
 
-const styles = StyleSheet.create({
+function getStyles(colors: ThemeColors) {
+  return StyleSheet.create({
   container: {
     backgroundColor: colors.bgSoftest,
     borderRadius: radius.xl,
@@ -224,4 +227,5 @@ const styles = StyleSheet.create({
     textAlign: 'center',
     marginTop: spacing.sm,
   },
-});
+  });
+}

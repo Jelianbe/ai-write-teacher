@@ -1,4 +1,4 @@
-import { useState, useRef, useCallback } from 'react';
+import { useState, useRef, useCallback, useMemo } from 'react';
 import {
   View,
   Text,
@@ -7,7 +7,7 @@ import {
   StyleSheet,
   Dimensions,
 } from 'react-native';
-import { colors, spacing, radius, typography } from '@/config/theme';
+import { spacing, radius, typography, useThemeColors, type ThemeColors } from '@/config/theme';
 import { Icon } from '@/components/shared/Icon';
 
 const { width: SCREEN_WIDTH } = Dimensions.get('window');
@@ -42,6 +42,8 @@ const PAGES = [
 ];
 
 export function OnboardingFlow({ onComplete }: OnboardingFlowProps) {
+  const { colors } = useThemeColors();
+  const styles = useMemo(() => getStyles(colors), [colors]);
   const [currentPage, setCurrentPage] = useState(0);
   const scrollViewRef = useRef<ScrollView>(null);
 
@@ -140,7 +142,8 @@ export function OnboardingFlow({ onComplete }: OnboardingFlowProps) {
   );
 }
 
-const styles = StyleSheet.create({
+function getStyles(colors: ThemeColors) {
+  return StyleSheet.create({
   container: {
     flex: 1,
     backgroundColor: colors.bgApp,
@@ -262,4 +265,5 @@ const styles = StyleSheet.create({
     color: colors.textOnBrand,
     textAlign: 'center',
   },
-});
+  });
+}

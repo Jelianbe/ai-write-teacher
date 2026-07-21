@@ -1,7 +1,8 @@
+import { useMemo } from 'react';
 import { View, Text, TouchableOpacity, Modal, StyleSheet } from 'react-native';
 import { useRouter } from 'expo-router';
 import { getOrCreateSessionForManuscript } from '@/db/dao/basic-dao';
-import { colors, spacing, radius, typography } from '@/config/theme';
+import { spacing, radius, typography, useThemeColors, type ThemeColors } from '@/config/theme';
 import { Icon } from '@/components/shared/Icon';
 
 interface ImportSuccessSheetProps {
@@ -22,6 +23,8 @@ export function ImportSuccessSheet({
   chapterId,
 }: ImportSuccessSheetProps) {
   const router = useRouter();
+  const { colors } = useThemeColors();
+  const styles = useMemo(() => getStyles(colors), [colors]);
 
   const handleDiagnosis = async () => {
     onClose();
@@ -116,86 +119,88 @@ export function ImportSuccessSheet({
   );
 }
 
-const styles = StyleSheet.create({
-  overlay: {
-    flex: 1,
-    backgroundColor: colors.overlayMedium,
-    justifyContent: 'flex-end',
-  },
-  sheet: {
-    backgroundColor: colors.bgApp,
-    borderTopLeftRadius: radius.xl2,
-    borderTopRightRadius: radius.xl2,
-    paddingTop: spacing.md,
-    paddingBottom: spacing.xxl * 1.5,
-    paddingHorizontal: spacing.lg2,
-    alignItems: 'center',
-  },
-  handleBar: {
-    width: spacing.xxxl,
-    height: 4,
-    borderRadius: radius.full,
-    backgroundColor: colors.bgMuted,
-    marginBottom: spacing.lg2,
-  },
-  successIcon: {
-    width: spacing.huge,
-    height: spacing.huge,
-    borderRadius: radius.full,
-    backgroundColor: colors.successActive,
-    alignItems: 'center',
-    justifyContent: 'center',
-    marginBottom: spacing.lg,
-  },
-  successCheckmark: {
-    fontSize: 24,
-    color: colors.textOnBrand,
-    fontWeight: '700',
-  },
-  title: {
-    fontSize: typography.xxl.fontSize,
-    fontWeight: '700',
-    color: colors.textPrimary,
-    marginBottom: spacing.md,
-  },
-  subtitle: {
-    fontSize: typography.base.fontSize,
-    color: colors.textSecondary,
-    textAlign: 'center',
-    lineHeight: 22,
-    marginBottom: spacing.lg,
-  },
-  guideText: {
-    fontSize: typography.base.fontSize,
-    color: colors.textTertiary,
-    textAlign: 'center',
-    marginBottom: spacing.lg2,
-  },
-  diagnosisBtn: {
-    width: '100%',
-    backgroundColor: colors.brand,
-    borderRadius: radius.xl,
-    paddingVertical: spacing.lg2,
-    alignItems: 'center',
-    marginBottom: spacing.base,
-  },
-  diagnosisBtnText: {
-    fontSize: typography.base.fontSize,
-    fontWeight: '600',
-    color: colors.textOnBrand,
-  },
-  laterBtn: {
-    width: '100%',
-    backgroundColor: colors.bgSubtle,
-    borderRadius: radius.xl,
-    paddingVertical: spacing.lg2,
-    alignItems: 'center',
-    borderWidth: 1,
-    borderColor: colors.divider,
-  },
-  laterBtnText: {
-    fontSize: typography.base.fontSize,
-    fontWeight: '500',
-    color: colors.textSecondary,
-  },
-});
+function getStyles(colors: ThemeColors) {
+  return StyleSheet.create({
+    overlay: {
+      flex: 1,
+      backgroundColor: colors.overlayMedium,
+      justifyContent: 'flex-end',
+    },
+    sheet: {
+      backgroundColor: colors.bgApp,
+      borderTopLeftRadius: radius.xl2,
+      borderTopRightRadius: radius.xl2,
+      paddingTop: spacing.md,
+      paddingBottom: spacing.xxl * 1.5,
+      paddingHorizontal: spacing.lg2,
+      alignItems: 'center',
+    },
+    handleBar: {
+      width: spacing.xxxl,
+      height: 4,
+      borderRadius: radius.full,
+      backgroundColor: colors.bgMuted,
+      marginBottom: spacing.lg2,
+    },
+    successIcon: {
+      width: spacing.huge,
+      height: spacing.huge,
+      borderRadius: radius.full,
+      backgroundColor: colors.successActive,
+      alignItems: 'center',
+      justifyContent: 'center',
+      marginBottom: spacing.lg,
+    },
+    successCheckmark: {
+      fontSize: 24,
+      color: colors.textOnBrand,
+      fontWeight: '700',
+    },
+    title: {
+      fontSize: typography.xxl.fontSize,
+      fontWeight: '700',
+      color: colors.textPrimary,
+      marginBottom: spacing.md,
+    },
+    subtitle: {
+      fontSize: typography.base.fontSize,
+      color: colors.textSecondary,
+      textAlign: 'center',
+      lineHeight: 22,
+      marginBottom: spacing.lg,
+    },
+    guideText: {
+      fontSize: typography.base.fontSize,
+      color: colors.textTertiary,
+      textAlign: 'center',
+      marginBottom: spacing.lg2,
+    },
+    diagnosisBtn: {
+      width: '100%',
+      backgroundColor: colors.brand,
+      borderRadius: radius.xl,
+      paddingVertical: spacing.lg2,
+      alignItems: 'center',
+      marginBottom: spacing.base,
+    },
+    diagnosisBtnText: {
+      fontSize: typography.base.fontSize,
+      fontWeight: '600',
+      color: colors.textOnBrand,
+    },
+    laterBtn: {
+      width: '100%',
+      backgroundColor: colors.bgSubtle,
+      borderRadius: radius.xl,
+      paddingVertical: spacing.lg2,
+      alignItems: 'center',
+      borderWidth: 1,
+      borderColor: colors.divider,
+    },
+    laterBtnText: {
+      fontSize: typography.base.fontSize,
+      fontWeight: '500',
+      color: colors.textSecondary,
+    },
+  });
+}

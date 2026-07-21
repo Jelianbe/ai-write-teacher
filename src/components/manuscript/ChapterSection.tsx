@@ -15,7 +15,7 @@ import { useBookStore, type ChapterDiagnosisSnapshot } from '@/store/book-store'
 import type { Chapter, ChapterStatus } from '@/types/db';
 import { EmptyState } from '@/components/shared/EmptyState';
 import { Icon } from '@/components/shared/Icon';
-import { colors, radius, spacing, typography } from '@/config/theme';
+import { radius, spacing, typography, useThemeColors, type ThemeColors } from '@/config/theme';
 import { UI_LIMITS } from '@/config/shared-constants';
 
 interface ChapterSectionProps {
@@ -26,12 +26,6 @@ interface ChapterSectionProps {
   onStartAnalysis?: (chapterId: string) => void;
 }
 
-const CHAPTER_STATUS_DISPLAY: Record<ChapterStatus, { label: string; color: string }> = {
-  draft: { label: '草稿', color: colors.statusBadge.draft },
-  revising: { label: '修订中', color: colors.statusBadge.revising },
-  complete: { label: '已完成', color: colors.statusBadge.complete },
-};
-
 const FILTERS = ['全部', '已完成', '待诊断'] as const;
 
 export function ChapterSection({
@@ -41,6 +35,16 @@ export function ChapterSection({
   chapterDiagnoses,
   onStartAnalysis,
 }: ChapterSectionProps) {
+  const { colors } = useThemeColors();
+  const styles = useMemo(() => getStyles(colors), [colors]);
+  const chapterStatusDisplay = useMemo<Record<ChapterStatus, { label: string; color: string }>>(
+    () => ({
+      draft: { label: '草稿', color: colors.statusBadge.draft },
+      revising: { label: '修订中', color: colors.statusBadge.revising },
+      complete: { label: '已完成', color: colors.statusBadge.complete },
+    }),
+    [colors]
+  );
   const router = useRouter();
   const { addChapter } = useBookStore();
   const [activeFilter, setActiveFilter] = useState<string>('全部');
@@ -199,7 +203,7 @@ export function ChapterSection({
       ) : (
         <View>
         {visibleChapters.map((chapter, index) => {
-          const statusInfo = CHAPTER_STATUS_DISPLAY[chapter.status];
+          const statusInfo = chapterStatusDisplay[chapter.status];
           const isDiagnosed = chapter.last_diagnosed_at !== null;
           const diagSnapshot: ChapterDiagnosisSnapshot | undefined = chapterDiagnoses[chapter.id];
           const showDiagResult = diagSnapshot && diagSnapshot.syndromeCount > 0;
@@ -323,7 +327,8 @@ export function ChapterSection({
 
 
 
-const styles = StyleSheet.create({
+function getStyles(colors: ThemeColors) {
+  return StyleSheet.create({
   filterRow: {
     maxHeight: spacing.xxl + spacing.md,
     marginBottom: spacing.base,
@@ -590,4 +595,5 @@ const styles = StyleSheet.create({
     color: colors.textSecondary,
     fontWeight: '500',
   },
-});
+  });
+}

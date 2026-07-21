@@ -1,4 +1,4 @@
-import { useState, useEffect } from 'react';
+import { useState, useEffect, useMemo } from 'react';
 import {
   View,
   Text,
@@ -9,7 +9,7 @@ import {
   Alert,
 } from 'react-native';
 import { listChapters, adoptContentToChapter } from '@/db/dao/basic-dao';
-import { colors, spacing, radius, typography } from '@/config/theme';
+import { spacing, radius, typography, useThemeColors, type ThemeColors } from '@/config/theme';
 
 interface ChapterOption {
   id: string;
@@ -37,6 +37,8 @@ export function AdoptToChapterSheet({
   defaultChapterId,
   onAdopted,
 }: AdoptToChapterSheetProps) {
+  const { colors } = useThemeColors();
+  const styles = useMemo(() => getStyles(colors), [colors]);
   const [chapters, setChapters] = useState<ChapterOption[]>([]);
   const [selectedChapterId, setSelectedChapterId] = useState<string | null>(null);
   const [insertMode, setInsertMode] = useState<InsertMode>('replace');
@@ -197,7 +199,8 @@ export function AdoptToChapterSheet({
   );
 }
 
-const styles = StyleSheet.create({
+function getStyles(colors: ThemeColors) {
+  return StyleSheet.create({
   overlay: {
     flex: 1,
     backgroundColor: colors.overlayStrong,
@@ -335,4 +338,5 @@ const styles = StyleSheet.create({
     color: colors.textOnBrand,
     fontWeight: '600',
   },
-});
+  });
+}

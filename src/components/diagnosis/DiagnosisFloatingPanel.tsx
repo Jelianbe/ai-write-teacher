@@ -1,5 +1,6 @@
+import { useMemo } from 'react';
 import { View, Text, TouchableOpacity, StyleSheet, Modal } from 'react-native';
-import { colors, spacing, radius, typography } from '@/config/theme';
+import { spacing, radius, typography, useThemeColors, type ThemeColors } from '@/config/theme';
 
 export interface DiagnosisItem {
   id: string;
@@ -25,12 +26,6 @@ interface DiagnosisFloatingPanelProps {
   /** 切换到指定索引 */
   onIndexChange?: (index: number) => void;
 }
-
-const SEVERITY_CONFIG = {
-  L1: { label: '建议', color: colors.severity.L1, bg: colors.severityBg.L1 },
-  L2: { label: '注意', color: colors.severity.L2, bg: colors.severityBg.L2 },
-  L3: { label: '严重', color: colors.severity.L3, bg: colors.severityBg.L3 },
-};
 
 /** 诊断浮动面板文案常量 */
 const PANEL_TEXT = {
@@ -63,9 +58,20 @@ export function DiagnosisFloatingPanel({
   currentIndex,
   onIndexChange,
 }: DiagnosisFloatingPanelProps) {
+  const { colors } = useThemeColors();
+  const styles = useMemo(() => getStyles(colors), [colors]);
+  const severityConfig = useMemo<Record<DiagnosisItem['severity'], { label: string; color: string; bg: string }>>(
+    () => ({
+      L1: { label: '建议', color: colors.severity.L1, bg: colors.severityBg.L1 },
+      L2: { label: '注意', color: colors.severity.L2, bg: colors.severityBg.L2 },
+      L3: { label: '严重', color: colors.severity.L3, bg: colors.severityBg.L3 },
+    }),
+    [colors]
+  );
+
   if (!item) return null;
 
-  const sev = SEVERITY_CONFIG[item.severity];
+  const sev = severityConfig[item.severity];
   const hasMultiple = (items?.length ?? 0) > 1;
   const index = currentIndex ?? 0;
   const canPrev = hasMultiple && index > 0;
@@ -168,7 +174,8 @@ export function DiagnosisFloatingPanel({
   );
 }
 
-const styles = StyleSheet.create({
+function getStyles(colors: ThemeColors) {
+  return StyleSheet.create({
   overlay: {
     flex: 1,
     justifyContent: 'flex-end',
@@ -347,4 +354,5 @@ const styles = StyleSheet.create({
     color: colors.textOnBrand,
     fontWeight: '500',
   },
-});
+  });
+}

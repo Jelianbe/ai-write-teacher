@@ -1,20 +1,8 @@
+import { useMemo } from 'react';
 import { View, Text, StyleSheet } from 'react-native';
 import type { Severity } from '@/types/db';
 import type { TeachingState } from '@/types/profile';
-import { colors, spacing, radius, typography } from '@/config/theme';
-
-const SEVERITY_COLORS: Record<Severity, string> = {
-  L1: colors.severity.L1,
-  L2: colors.severity.L2,
-  L3: colors.severity.L3,
-};
-
-const TEACHING_STATE_COLORS: Record<TeachingState, string> = {
-  identified: colors.warning,
-  in_progress: colors.info,
-  consolidating: colors.success,
-  mastered: colors.textDisabled,
-};
+import { spacing, radius, typography, useThemeColors } from '@/config/theme';
 
 interface SyndromeTagProps {
   name: string;
@@ -25,10 +13,30 @@ interface SyndromeTagProps {
 }
 
 export function SyndromeTag({ name, severity, size = 'md', teachingState }: SyndromeTagProps) {
-  const color = SEVERITY_COLORS[severity];
+  const { colors } = useThemeColors();
+  const styles = useMemo(() => getStyles(), []);
+  const severityColors = useMemo<Record<Severity, string>>(
+    () => ({
+      L1: colors.severity.L1,
+      L2: colors.severity.L2,
+      L3: colors.severity.L3,
+    }),
+    [colors]
+  );
+  const teachingStateColors = useMemo<Record<TeachingState, string>>(
+    () => ({
+      identified: colors.warning,
+      in_progress: colors.info,
+      consolidating: colors.success,
+      mastered: colors.textDisabled,
+    }),
+    [colors]
+  );
+
+  const color = severityColors[severity];
   const isSmall = size === 'sm';
   // P0-3: 优先使用教学状态颜色，否则使用严重度颜色
-  const dotColor = teachingState ? TEACHING_STATE_COLORS[teachingState] : color;
+  const dotColor = teachingState ? teachingStateColors[teachingState] : color;
 
   return (
     <View
@@ -74,7 +82,8 @@ const SYNDROME_TAG_LAYOUT = {
   dotSizeSm: 5,
 } as const;
 
-const styles = StyleSheet.create({
+function getStyles() {
+  return StyleSheet.create({
   container: {
     flexDirection: 'row',
     alignItems: 'center',
@@ -115,4 +124,5 @@ const styles = StyleSheet.create({
   levelSm: {
     fontSize: typography.xs.fontSize,
   },
-});
+  });
+}

@@ -1,7 +1,8 @@
+import { useMemo } from 'react';
 import { View, Text, TouchableOpacity, StyleSheet } from 'react-native';
 import { Ionicons } from '@expo/vector-icons';
 import { useRouter } from 'expo-router';
-import { colors, radius, spacing, typography, iconSize } from '@/config/theme';
+import { radius, spacing, typography, iconSize, useThemeColors, type ThemeColors } from '@/config/theme';
 
 const SUB_TABS = ['章节', '对话', '文件'] as const;
 
@@ -21,6 +22,8 @@ export function ManuscriptHeader({
   onTabPress,
   onMorePress,
 }: ManuscriptHeaderProps) {
+  const { colors } = useThemeColors();
+  const styles = useMemo(() => getStyles(colors), [colors]);
   const router = useRouter();
 
   return (
@@ -57,7 +60,8 @@ export function ManuscriptHeader({
   );
 }
 
-const styles = StyleSheet.create({
+function getStyles(colors: ThemeColors) {
+  return StyleSheet.create({
   navbar: {
     flexDirection: 'row',
     alignItems: 'center',
@@ -128,5 +132,6 @@ const styles = StyleSheet.create({
     color: colors.brand,
     fontWeight: '600',
   },
-});
+  });
+}
 

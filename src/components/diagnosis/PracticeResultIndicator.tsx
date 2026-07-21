@@ -1,5 +1,6 @@
+import { useMemo } from 'react';
 import { View, Text, TouchableOpacity, StyleSheet } from 'react-native';
-import { colors, spacing, radius, typography } from '@/config/theme';
+import { spacing, radius, typography, useThemeColors, type ThemeColors } from '@/config/theme';
 import { Icon } from '@/components/shared/Icon';
 
 interface PracticeResultIndicatorProps {
@@ -16,27 +17,6 @@ interface PracticeResultIndicatorProps {
   onRetry?: () => void;
 }
 
-const RESULT_CONFIG = {
-  passed: {
-    icon: 'checkmark',
-    color: colors.success,
-    bg: colors.resultBg.passed,
-    text: '达标！你掌握了这个要点',
-  },
-  partial: {
-    icon: '△',
-    color: colors.warning,
-    bg: colors.resultBg.partial,
-    text: '部分达标，方向正确，细节需打磨',
-  },
-  failed: {
-    icon: 'close',
-    color: colors.danger,
-    bg: colors.resultBg.failed,
-    text: '未达标，建议重新理解要求',
-  },
-};
-
 const RESULT_TEXT = {
   retry: '再试一次',
   dismiss: '关闭',
@@ -49,9 +29,35 @@ export function PracticeResultIndicator({
   onDismiss,
   onRetry,
 }: PracticeResultIndicatorProps) {
+  const { colors } = useThemeColors();
+  const styles = useMemo(() => getStyles(colors), [colors]);
+  const resultConfig = useMemo<Record<'passed' | 'partial' | 'failed', { icon: string; color: string; bg: string; text: string }>>(
+    () => ({
+      passed: {
+        icon: 'checkmark',
+        color: colors.success,
+        bg: colors.resultBg.passed,
+        text: '达标！你掌握了这个要点',
+      },
+      partial: {
+        icon: '△',
+        color: colors.warning,
+        bg: colors.resultBg.partial,
+        text: '部分达标，方向正确，细节需打磨',
+      },
+      failed: {
+        icon: 'close',
+        color: colors.danger,
+        bg: colors.resultBg.failed,
+        text: '未达标，建议重新理解要求',
+      },
+    }),
+    [colors]
+  );
+
   if (!result) return null;
 
-  const config = RESULT_CONFIG[result];
+  const config = resultConfig[result];
 
   return (
     <View style={[styles.container, { backgroundColor: config.bg }]}>
@@ -101,7 +107,8 @@ const RESULT_LAYOUT = {
   padding: 14,
 } as const;
 
-const styles = StyleSheet.create({
+function getStyles(colors: ThemeColors) {
+  return StyleSheet.create({
   container: {
     borderRadius: radius.lg,
     padding: RESULT_LAYOUT.padding,
@@ -155,4 +162,5 @@ const styles = StyleSheet.create({
     color: colors.textTertiary,
     fontWeight: '500',
   },
-});
+  });
+}

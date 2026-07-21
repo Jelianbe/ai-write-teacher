@@ -1,7 +1,8 @@
+import { useMemo } from 'react';
 import { View, StyleSheet } from 'react-native';
 import type { SyndromeTrendPoint } from '@/services/syndrome-tracker.service';
 import type { Severity } from '@/types/db';
-import { colors, radius } from '@/config/theme';
+import { radius, useThemeColors, type ThemeColors } from '@/config/theme';
 
 interface MiniTrendChartProps {
   points: SyndromeTrendPoint[];
@@ -13,12 +14,6 @@ const SEVERITY_HEIGHT: Record<Severity, number> = {
   L1: 8,
   L2: 16,
   L3: 24,
-};
-
-const SEVERITY_COLOR: Record<Severity, string> = {
-  L1: colors.severity.L1,
-  L2: colors.severity.L2,
-  L3: colors.severity.L3,
 };
 
 /** 迷你趋势图布局常量 */
@@ -33,6 +28,17 @@ const TREND_LAYOUT = {
 } as const;
 
 export function MiniTrendChart({ points, width = TREND_LAYOUT.defaultWidth, height = TREND_LAYOUT.defaultHeight }: MiniTrendChartProps) {
+  const { colors } = useThemeColors();
+  const styles = useMemo(() => getStyles(colors), [colors]);
+  const severityColor = useMemo<Record<Severity, string>>(
+    () => ({
+      L1: colors.severity.L1,
+      L2: colors.severity.L2,
+      L3: colors.severity.L3,
+    }),
+    [colors]
+  );
+
   const displayPoints = points.length > 0 ? points : [];
   const barCount = Math.max(displayPoints.length, 1);
   const barWidth = width / barCount - TREND_LAYOUT.barGap;
@@ -49,7 +55,7 @@ export function MiniTrendChart({ points, width = TREND_LAYOUT.defaultWidth, heig
               styles.bar,
               {
                 height: SEVERITY_HEIGHT[point.severity],
-                backgroundColor: SEVERITY_COLOR[point.severity],
+                backgroundColor: severityColor[point.severity],
                 width: Math.max(barWidth, TREND_LAYOUT.barMinWidth),
                 marginHorizontal: TREND_LAYOUT.barMarginH,
               },
@@ -61,7 +67,8 @@ export function MiniTrendChart({ points, width = TREND_LAYOUT.defaultWidth, heig
   );
 }
 
-const styles = StyleSheet.create({
+function getStyles(colors: ThemeColors) {
+  return StyleSheet.create({
   container: {
     flexDirection: 'row',
     alignItems: 'flex-end',
@@ -78,4 +85,5 @@ const styles = StyleSheet.create({
     backgroundColor: colors.borderSolid,
     borderRadius: radius.xs,
   },
-});
+  });
+}

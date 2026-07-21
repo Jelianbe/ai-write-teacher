@@ -1,4 +1,4 @@
-import { useState, useEffect } from 'react';
+import { useState, useEffect, useMemo } from 'react';
 import {
   View,
   Text,
@@ -10,7 +10,7 @@ import {
 } from 'react-native';
 import { createAttachedFile } from '@/db/dao/file-dao';
 import { useBookStore } from '@/store/book-store';
-import { colors, spacing, radius, typography } from '@/config/theme';
+import { spacing, radius, typography, useThemeColors, type ThemeColors } from '@/config/theme';
 import type { FileRole } from '@/types/db';
 
 interface SaveToFileSheetProps {
@@ -38,6 +38,8 @@ export function SaveToFileSheet({
   suggestedRole,
   suggestedFileName,
 }: SaveToFileSheetProps) {
+  const { colors } = useThemeColors();
+  const styles = useMemo(() => getStyles(colors), [colors]);
   const [fileRole, setFileRole] = useState<FileRole>(suggestedRole || 'general');
   const [fileName, setFileName] = useState(suggestedFileName || '');
   const [saving, setSaving] = useState(false);
@@ -158,7 +160,8 @@ export function SaveToFileSheet({
   );
 }
 
-const styles = StyleSheet.create({
+function getStyles(colors: ThemeColors) {
+  return StyleSheet.create({
   overlay: {
     flex: 1,
     backgroundColor: colors.overlayStrong,
@@ -267,4 +270,5 @@ const styles = StyleSheet.create({
     color: colors.textOnBrand,
     fontWeight: '600',
   },
-});
+  });
+}
