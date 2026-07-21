@@ -54,6 +54,8 @@ function gate2_eslint() {
 // - 传 staged 的 src/ 下 .ts/.tsx 文件 → jest 自动找对应测试
 // - 文件数过多（>80，防 cmd.exe 8191 字符限制）→ 回退到全量 jest
 // - 无 src/ 文件 → 全量 jest
+// - 路径含 glob 特殊字符（如 (tabs)）→ 回退到全量 jest
+// - --findRelatedTests 找到 0 个测试（测试不 import 源文件，如纯逻辑测试）→ 回退到全量 jest
 function gate3_jest() {
   gateStart('闸3: Jest');
 
@@ -88,9 +90,25 @@ function gate3_jest() {
     log(`  路径含 glob 特殊字符（如 (tabs)），回退到全量 jest`);
     ok = run('npx', ['jest', '--silent']);
   } else {
-    // --findRelatedTests 接受文件路径列表（非正则），天然避开 Windows shell 括号转义问题
-    log(`  相关源文件 ${srcFiles.length} 个，用 --findRelatedTests`);
-    ok = run('npx', ['jest', '--findRelatedTests', ...srcFiles, '--silent']);
+    // 先用 --listTests 探测关联测试数量
+    // --findRelatedTests 在关联测试为 0 时 jest 退出码为 1（"No tests found"），会误判为门禁失败
+    // 典型场景：测试采用逐组件隔离策略，不 import 源文件（如 chat-page.test.tsx 不 import chat.tsx）
+    const probeRes = spawnSync('npx', ['jest', '--listTests', '--findRelatedTests', ...srcFiles], {
+      cwd: ROOT,
+      encoding: 'utf8',
+      shell: process.platform === 'win32',
+    });
+    const probeOutput = (probeRes.stdout || '').trim();
+    const relatedTestCount = probeOutput ? probeOutput.split('\n').filter(s => s.trim()).length : 0;
+
+    if (relatedTestCount === 0) {
+      // 关联测试为 0，回退到全量 jest（避免 "No tests found" 误判门禁失败）
+      log(`  --findRelatedTests 找到 0 个关联测试（测试可能不 import 源文件），回退到全量 jest`);
+      ok = run('npx', ['jest', '--silent']);
+    } else {
+      log(`  相关源文件 ${srcFiles.length} 个，关联测试 ${relatedTestCount} 个，用 --findRelatedTests`);
+      ok = run('npx', ['jest', '--findRelatedTests', ...srcFiles, '--silent']);
+    }
   }
 
   if (ok) gatePass('闸3: Jest');
