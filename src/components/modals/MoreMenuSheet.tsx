@@ -1,7 +1,8 @@
-import { View, Text, TouchableOpacity, Modal, Alert, StyleSheet } from 'react-native';
+import { View, Text, TouchableOpacity, Modal, StyleSheet } from 'react-native';
 import { useRouter } from 'expo-router';
 import { colors, spacing, radius, typography } from '@/config/theme';
 import { Icon } from '@/components/shared/Icon';
+import { showToast } from '@/store/toast-store';
 
 interface MoreMenuSheetProps {
   visible: boolean;
@@ -41,7 +42,7 @@ export function MoreMenuSheet({
   };
 
   const handleWip = (msg: string) => {
-    Alert.alert('提示', msg);
+    showToast(msg, 'info');
   };
 
   return (

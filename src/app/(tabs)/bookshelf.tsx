@@ -24,6 +24,7 @@ import { logWarn } from '@/services/error-logger';
 import { colors, spacing, radius, typography } from '@/config/theme';
 import { formatWordCount } from '@/config/shared-constants';
 import { Icon } from '@/components/shared/Icon';
+import { showToast } from '@/store/toast-store';
 
 /** 书架页文案 */
 const SHELF_TEXT = {
@@ -170,7 +171,7 @@ export default function BookshelfPage() {
         <TouchableOpacity accessibilityRole="button"
           style={styles.navbarBtn}
           activeOpacity={0.7}
-          onPress={() => Alert.alert(SHELF_TEXT.searchHint, SHELF_TEXT.searchHint)}
+          onPress={() => showToast(SHELF_TEXT.searchHint, 'info')}
         >
           <Icon name="search" size={18} color={colors.textPrimary} />
         </TouchableOpacity>

@@ -1,6 +1,7 @@
-import { View, Text, StyleSheet, ScrollView, TouchableOpacity, Alert } from 'react-native';
+import { View, Text, StyleSheet, ScrollView, TouchableOpacity } from 'react-native';
 import { colors, spacing, radius, typography } from '@/config/theme';
 import { Icon } from '@/components/shared/Icon';
+import { showToast } from '@/store/toast-store';
 
 interface ProgressReportProps {
   report: string;
@@ -38,9 +39,9 @@ export function ProgressReport({ report, sessionId: _sessionId, onBack }: Progre
     try {
       const { Clipboard } = await import('react-native');
       Clipboard.setString(report);
-      Alert.alert('已复制', REPORT_TEXT.copySuccess);
+      showToast(REPORT_TEXT.copySuccess, 'success');
     } catch {
-      Alert.alert('复制失败', REPORT_TEXT.copyFailed);
+      showToast(REPORT_TEXT.copyFailed, 'error');
     }
   };
 

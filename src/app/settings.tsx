@@ -16,6 +16,7 @@ import type { TestConnectionResult } from '@/services/llm-client';
 import { logWarn } from '@/services/error-logger';
 import { getDb } from '@/db';
 import { colors, spacing, radius, typography, shadows } from '@/config/theme';
+import { showToast } from '@/store/toast-store';
 
 const APP_VERSION = '1.0.0';
 
@@ -50,7 +51,7 @@ export default function SettingsPage() {
 
   const handleSaveConfig = async () => {
     if (!apiKey.trim() || !baseUrl.trim() || !model.trim()) {
-      Alert.alert('提示', '请填写完整的 API 配置');
+      showToast('请填写完整的 API 配置', 'warning');
       return;
     }
     setIsSaving(true);
@@ -60,9 +61,9 @@ export default function SettingsPage() {
         baseUrl: baseUrl.trim().replace(/\/$/, ''),
         model: model.trim(),
       });
-      Alert.alert('成功', 'API 配置已保存');
+      showToast('API 配置已保存', 'success');
     } catch (e) {
-      Alert.alert('失败', e instanceof Error ? e.message : '保存失败');
+      showToast(e instanceof Error ? e.message : '保存失败', 'error');
     } finally {
       setIsSaving(false);
     }
@@ -110,7 +111,7 @@ export default function SettingsPage() {
               setModel('');
               setConnResult(null);
             } catch (e) {
-              Alert.alert('失败', e instanceof Error ? e.message : '清空失败');
+              showToast(e instanceof Error ? e.message : '清空失败', 'error');
             }
           },
         },
@@ -131,9 +132,9 @@ export default function SettingsPage() {
             try {
               const db = await getDb();
               await db.runAsync('DELETE FROM chat_sessions WHERE id NOT IN (SELECT DISTINCT session_id FROM messages)');
-              Alert.alert('完成', '缓存已清除');
+              showToast('缓存已清除', 'success');
             } catch (e) {
-              Alert.alert('失败', e instanceof Error ? e.message : '清除失败');
+              showToast(e instanceof Error ? e.message : '清除失败', 'error');
             }
           },
         },

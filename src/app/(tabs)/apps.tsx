@@ -5,7 +5,6 @@ import {
   TouchableOpacity,
   StyleSheet,
   ScrollView,
-  Alert,
 } from 'react-native';
 import { useRouter } from 'expo-router';
 import { MaterialIcons } from '@expo/vector-icons';
@@ -18,6 +17,7 @@ import { getDb } from '@/db';
 import { listManuscripts, listChapters } from '@/db/dao/basic-dao';
 import { colors, spacing, radius, typography, iconSize } from '@/config/theme';
 import { formatWordCount } from '@/config/shared-constants';
+import { showToast } from '@/store/toast-store';
 
 const GROWTH_TAB_TEXT = {
   title: '成长',
@@ -55,7 +55,7 @@ export default function AppsPage() {
     } else if (entry === 'diagnosis') {
       setShowDiagnosisPicker(true);
     } else if (entry === 'comingSoon') {
-      Alert.alert(GROWTH_TAB_TEXT.comingSoonTitle, GROWTH_TAB_TEXT.comingSoonMessage);
+      showToast(GROWTH_TAB_TEXT.comingSoonMessage, 'info');
     }
   };
 

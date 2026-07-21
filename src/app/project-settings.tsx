@@ -19,6 +19,7 @@ import { useBookStore } from '@/store/book-store';
 import { PageHeader } from '@/components/shared/PageHeader';
 import type { Manuscript } from '@/types/db';
 import { colors, spacing, radius, typography } from '@/config/theme';
+import { showToast } from '@/store/toast-store';
 
 const GENRES = ['长篇小说', '中篇', '短篇'];
 
@@ -78,11 +79,10 @@ export default function ProjectSettingsPage() {
         genre,
         description: description.trim(),
       });
-      Alert.alert('成功', '设置已保存', [
-        { text: '确定', onPress: () => router.back() },
-      ]);
+      showToast('设置已保存', 'success');
+      setTimeout(() => router.back(), 800);
     } catch (e) {
-      Alert.alert('保存失败', e instanceof Error ? e.message : '请稍后重试');
+      showToast(e instanceof Error ? e.message : '请稍后重试', 'error');
     }
   };
 
