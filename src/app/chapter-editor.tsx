@@ -263,7 +263,7 @@ export default function ChapterEditorPage() {
       });
       const sessionId = await getOrCreateSessionForManuscript(manuscriptId, chapterId);
       router.push({
-        pathname: '/',
+        pathname: '/chat',
         params: {
           sessionId,
           startDiagnosis: 'true',
@@ -341,7 +341,7 @@ export default function ChapterEditorPage() {
       await saveContent(content);
       const sessionId = await getOrCreateSessionForManuscript(manuscriptId, chapterId);
       router.push({
-        pathname: '/',
+        pathname: '/chat',
         params: {
           sessionId,
           startDiagnosis: 'true',

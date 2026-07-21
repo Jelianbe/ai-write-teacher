@@ -1,7 +1,5 @@
 import { Tabs } from 'expo-router';
-import MessageCircle from '@expo/vector-icons/FontAwesome';
-import BookOpen from '@expo/vector-icons/MaterialIcons';
-import Grid3x3 from '@expo/vector-icons/Entypo';
+import { MaterialIcons } from '@expo/vector-icons';
 import { colors, typography, iconSize } from '@/config/theme';
 
 export default function TabLayout() {
@@ -34,25 +32,25 @@ export default function TabLayout() {
         options={{
           title: '书架',
           tabBarIcon: ({ color }) => (
-            <BookOpen size={iconSize.lg} color={color} />
+            <MaterialIcons name="menu-book" size={iconSize.lg} color={color} />
           ),
         }}
       />
       <Tabs.Screen
         name="index"
         options={{
-          title: '对话',
+          title: '写作',
           tabBarIcon: ({ color }) => (
-            <MessageCircle size={iconSize.lg} color={color} />
+            <MaterialIcons name="edit" size={iconSize.lg} color={color} />
           ),
         }}
       />
       <Tabs.Screen
         name="apps"
         options={{
-          title: '应用',
+          title: '成长',
           tabBarIcon: ({ color }) => (
-            <Grid3x3 size={iconSize.lg} color={color} />
+            <MaterialIcons name="trending-up" size={iconSize.lg} color={color} />
           ),
         }}
       />

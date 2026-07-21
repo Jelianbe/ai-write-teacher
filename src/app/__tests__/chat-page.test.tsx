@@ -1,6 +1,9 @@
 /**
  * ChatPage 条件渲染测试 — Phase A 高风险覆盖
  *
+ * 注意：ChatPage 已从 (tabs)/index.tsx 迁移到 /chat 路由（src/app/chat.tsx），
+ * 但测试逻辑不依赖路由路径，仍验证组件条件渲染行为。
+ *
  * 采用逐组件隔离测试策略（避免全页面渲染的复杂依赖链问题）：
  * 1. TaskPanel — P1/P2 阶段可见性
  * 2. AttitudeSuggestionBanner — 建议可见性

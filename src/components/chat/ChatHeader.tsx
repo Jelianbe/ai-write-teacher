@@ -1,12 +1,28 @@
-import { View, Text, TouchableOpacity, StyleSheet } from 'react-native';
+import { useState } from 'react';
+import {
+  View,
+  Text,
+  TouchableOpacity,
+  StyleSheet,
+  Modal,
+  Pressable,
+  ScrollView,
+} from 'react-native';
+import { MaterialIcons } from '@expo/vector-icons';
 import { AttitudeIndicator } from './AttitudeIndicator';
 import { SubphaseIndicator } from './SubphaseIndicator';
 import type { AttitudeLevel, TeachingPhase, TeachingSubphase } from '@/types/db';
-import { colors, spacing, radius, typography } from '@/config/theme';
+import { colors, spacing, radius, typography, iconSize } from '@/config/theme';
 
 const HEADER_TEXT = {
-  session: '会话',
+  title: '会话',
+  back: '返回',
+  more: '更多',
+  phaseLabel: '当前阶段',
+  subphaseLabel: '子阶段',
+  attitudeLabel: '态度档位',
   profile: '画像',
+  sessionList: '会话列表',
   start: '开始',
   entryManuscript: '诊断模式',
   entryGlobal: '自由对话',
@@ -31,6 +47,8 @@ interface ChatHeaderProps {
   subphaseOptions: TeachingSubphase[];
   /** 入口标识：'manuscript' 显示"诊断模式"，其他显示"自由对话" */
   entryPoint?: string;
+  /** 返回上一页回调（新增） */
+  onBack?: () => void;
 }
 
 export function ChatHeader({
@@ -44,87 +62,189 @@ export function ChatHeader({
   phaseLabels,
   subphaseDisplay,
   entryPoint,
+  onBack,
 }: ChatHeaderProps) {
+  const [menuVisible, setMenuVisible] = useState(false);
   const isP2Phase = currentPhase === 'P2_PRACTICE_LOOP';
   const isManuscriptEntry = entryPoint === 'manuscript';
   const entryLabel = isManuscriptEntry ? HEADER_TEXT.entryManuscript : HEADER_TEXT.entryGlobal;
 
+  const handleBack = () => {
+    if (onBack) {
+      onBack();
+    }
+    setMenuVisible(false);
+  };
+
+  const handleProfile = () => {
+    setMenuVisible(false);
+    onOpenProfile();
+  };
+
+  const handleSessionList = () => {
+    setMenuVisible(false);
+    onOpenSessionDrawer();
+  };
+
+  const handleSubphaseSwitch = () => {
+    onNextSubphase();
+  };
+
   return (
-    <View style={styles.headerBar}>
-      <View style={styles.headerLeft}>
-        <TouchableOpacity accessibilityRole="button"
-          style={styles.sessionButton}
-          onPress={onOpenSessionDrawer}
+    <>
+      <View style={styles.headerBar}>
+        {/* 左：返回 */}
+        <TouchableOpacity
+          accessibilityRole="button"
+          accessibilityLabel={HEADER_TEXT.back}
+          accessibilityHint="返回上一页"
+          onPress={handleBack}
+          style={styles.backButton}
+          activeOpacity={0.7}
         >
-          <Text style={styles.sessionButtonText}>{HEADER_TEXT.session}</Text>
+          <MaterialIcons name="chevron-left" size={iconSize.xl} color={colors.textPrimary} />
         </TouchableOpacity>
-        <View style={[styles.entryBadge, isManuscriptEntry && styles.entryBadgeManuscript]}>
-          <Text style={[styles.entryBadgeText, isManuscriptEntry && styles.entryBadgeTextManuscript]}>
-            {entryLabel}
+
+        {/* 中：标题 */}
+        <View style={styles.titleContainer}>
+          <Text style={styles.titleText} numberOfLines={1}>
+            {HEADER_TEXT.title}
           </Text>
+          <View style={[styles.entryBadge, isManuscriptEntry && styles.entryBadgeManuscript]}>
+            <Text style={[styles.entryBadgeText, isManuscriptEntry && styles.entryBadgeTextManuscript]}>
+              {entryLabel}
+            </Text>
+          </View>
         </View>
-        <Text style={styles.phaseLabel}>
-          {phaseLabels[currentPhase]}
-        </Text>
-        {isP2Phase && currentSubphase && (
-          <SubphaseIndicator subphase={currentSubphase} />
-        )}
-      </View>
-      <View style={styles.spacer} />
-      {isP2Phase && (
-        <TouchableOpacity accessibilityRole="button"
-          style={styles.subphaseSwitch}
-          onPress={onNextSubphase}
+
+        {/* 右：更多 */}
+        <TouchableOpacity
+          accessibilityRole="button"
+          accessibilityLabel={HEADER_TEXT.more}
+          accessibilityHint="打开更多菜单"
+          onPress={() => setMenuVisible(true)}
+          style={styles.moreButton}
+          activeOpacity={0.7}
         >
-          <Text style={styles.subphaseSwitchText}>
-            {currentSubphase ? subphaseDisplay[currentSubphase] : HEADER_TEXT.start}
-          </Text>
+          <MaterialIcons name="more-horiz" size={iconSize.lg} color={colors.textPrimary} />
         </TouchableOpacity>
-      )}
-      <TouchableOpacity accessibilityRole="button"
-        style={styles.profileButton}
-        onPress={onOpenProfile}
+      </View>
+
+      {/* 更多菜单 Modal */}
+      <Modal
+        visible={menuVisible}
+        transparent
+        animationType="slide"
+        onRequestClose={() => setMenuVisible(false)}
       >
-        <Text style={styles.profileButtonText}>{HEADER_TEXT.profile}</Text>
-      </TouchableOpacity>
-      <AttitudeIndicator
-        currentAttitude={currentAttitude}
-        onSelect={onAttitudeChange}
-      />
-    </View>
+        <Pressable
+          accessibilityRole="button"
+          style={styles.overlay}
+          onPress={() => setMenuVisible(false)}
+        >
+          <Pressable
+            accessibilityRole="none"
+            style={styles.menuSheet}
+            onPress={(e) => e.stopPropagation()}
+          >
+            <ScrollView showsVerticalScrollIndicator={false}>
+              {/* 阶段（只读） */}
+              <View style={styles.menuSection}>
+                <Text style={styles.menuSectionLabel}>{HEADER_TEXT.phaseLabel}</Text>
+                <Text style={styles.phaseValue}>{phaseLabels[currentPhase]}</Text>
+              </View>
+
+              {/* 子阶段（显示 + 切换） */}
+              <View style={styles.menuSection}>
+                <Text style={styles.menuSectionLabel}>{HEADER_TEXT.subphaseLabel}</Text>
+                <View style={styles.subphaseRow}>
+                  {isP2Phase && currentSubphase ? (
+                    <>
+                      <SubphaseIndicator subphase={currentSubphase} />
+                      <TouchableOpacity
+                        accessibilityRole="button"
+                        style={styles.subphaseSwitchBtn}
+                        onPress={handleSubphaseSwitch}
+                        activeOpacity={0.7}
+                      >
+                        <Text style={styles.subphaseSwitchBtnText}>
+                          {currentSubphase ? subphaseDisplay[currentSubphase] : HEADER_TEXT.start}
+                        </Text>
+                      </TouchableOpacity>
+                    </>
+                  ) : (
+                    <Text style={styles.subphaseInactive}>—</Text>
+                  )}
+                </View>
+              </View>
+
+              {/* 态度档位 */}
+              <View style={styles.menuSection}>
+                <Text style={styles.menuSectionLabel}>{HEADER_TEXT.attitudeLabel}</Text>
+                <AttitudeIndicator
+                  currentAttitude={currentAttitude}
+                  onSelect={onAttitudeChange}
+                />
+              </View>
+
+              {/* 画像 */}
+              <TouchableOpacity
+                accessibilityRole="button"
+                style={styles.menuAction}
+                onPress={handleProfile}
+                activeOpacity={0.7}
+              >
+                <MaterialIcons name="person-outline" size={iconSize.lg} color={colors.textPrimary} />
+                <Text style={styles.menuActionText}>{HEADER_TEXT.profile}</Text>
+              </TouchableOpacity>
+
+              {/* 会话列表 */}
+              <TouchableOpacity
+                accessibilityRole="button"
+                style={styles.menuAction}
+                onPress={handleSessionList}
+                activeOpacity={0.7}
+              >
+                <MaterialIcons name="list" size={iconSize.lg} color={colors.textPrimary} />
+                <Text style={styles.menuActionText}>{HEADER_TEXT.sessionList}</Text>
+              </TouchableOpacity>
+            </ScrollView>
+          </Pressable>
+        </Pressable>
+      </Modal>
+    </>
   );
 }
 
 const styles = StyleSheet.create({
   headerBar: {
     flexDirection: 'row',
-    justifyContent: 'flex-end',
     alignItems: 'center',
+    justifyContent: 'space-between',
     height: HEADER_LAYOUT.height,
-    paddingHorizontal: spacing.base,
+    paddingHorizontal: spacing.sm,
     backgroundColor: colors.bgApp,
     borderBottomWidth: 1,
     borderBottomColor: colors.divider,
-    gap: spacing.md,
   },
-  spacer: {
+  backButton: {
+    width: 44,
+    height: 44,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  titleContainer: {
     flex: 1,
-  },
-  headerLeft: {
     flexDirection: 'row',
     alignItems: 'center',
-    gap: spacing.md,
+    justifyContent: 'center',
+    gap: spacing.sm2,
+    paddingHorizontal: spacing.sm,
   },
-  sessionButton: {
-    paddingHorizontal: spacing.md2,
-    paddingVertical: HEADER_LAYOUT.buttonPaddingV,
-    backgroundColor: colors.brandSoft,
-    borderRadius: radius.base,
-  },
-  sessionButtonText: {
-    fontSize: typography.md.fontSize,
-    color: colors.textBrand,
-    fontWeight: '500',
+  titleText: {
+    fontSize: typography.base.fontSize,
+    fontWeight: '600',
+    color: colors.textPrimary,
   },
   entryBadge: {
     paddingHorizontal: spacing.sm + spacing.xs,
@@ -146,32 +266,71 @@ const styles = StyleSheet.create({
   entryBadgeTextManuscript: {
     color: colors.severity.L2,
   },
-  profileButton: {
-    paddingHorizontal: spacing.md2,
-    paddingVertical: HEADER_LAYOUT.buttonPaddingV,
-    backgroundColor: colors.severityBg.L1,
-    borderRadius: radius.base,
-    marginRight: spacing.sm,
+  moreButton: {
+    width: 44,
+    height: 44,
+    alignItems: 'center',
+    justifyContent: 'center',
   },
-  profileButtonText: {
-    fontSize: typography.md.fontSize,
-    color: colors.success,
-    fontWeight: '500',
+  overlay: {
+    flex: 1,
+    justifyContent: 'flex-end',
+    backgroundColor: colors.overlayMedium,
   },
-  phaseLabel: {
-    fontSize: typography.md.fontSize,
+  menuSheet: {
+    backgroundColor: colors.bgApp,
+    borderTopLeftRadius: radius.xxxl,
+    borderTopRightRadius: radius.xxxl,
+    padding: spacing.lg2,
+    paddingBottom: 36,
+    maxHeight: '70%',
+  },
+  menuSection: {
+    marginBottom: spacing.lg,
+    paddingBottom: spacing.base,
+    borderBottomWidth: 1,
+    borderBottomColor: colors.divider,
+  },
+  menuSectionLabel: {
+    fontSize: typography.sm.fontSize,
     color: colors.textTertiary,
     fontWeight: '500',
+    marginBottom: spacing.sm2,
   },
-  subphaseSwitch: {
+  phaseValue: {
+    fontSize: typography.lg.fontSize,
+    fontWeight: '600',
+    color: colors.textPrimary,
+  },
+  subphaseRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: spacing.base,
+  },
+  subphaseSwitchBtn: {
     paddingHorizontal: spacing.md2,
     paddingVertical: HEADER_LAYOUT.buttonPaddingV,
     backgroundColor: colors.bgSubtle,
     borderRadius: radius.base,
   },
-  subphaseSwitchText: {
+  subphaseSwitchBtnText: {
     fontSize: typography.md.fontSize,
     color: colors.textSecondary,
+    fontWeight: '500',
+  },
+  subphaseInactive: {
+    fontSize: typography.md.fontSize,
+    color: colors.textDisabled,
+  },
+  menuAction: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    paddingVertical: spacing.md3,
+    gap: spacing.md2,
+  },
+  menuActionText: {
+    fontSize: typography.lg.fontSize,
+    color: colors.textPrimary,
     fontWeight: '500',
   },
 });

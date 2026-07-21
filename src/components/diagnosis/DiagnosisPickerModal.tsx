@@ -88,7 +88,7 @@ export default function DiagnosisPickerModal({ visible, onClose }: DiagnosisPick
     }
 
     router.push({
-      pathname: '/',
+      pathname: '/chat',
       params: {
         startDiagnosis: 'true',
         chapterId: chapter.id,

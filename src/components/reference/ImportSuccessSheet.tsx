@@ -28,7 +28,7 @@ export function ImportSuccessSheet({
       try {
         const sessionId = await getOrCreateSessionForManuscript(manuscriptId, chapterId);
         router.push({
-          pathname: '/',
+          pathname: '/chat',
           params: {
             sessionId,
             startDiagnosis: 'true',

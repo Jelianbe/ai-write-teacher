@@ -41,13 +41,13 @@ export default function DevToolPanel() {
   const triggerPhaseUpgrade = async () => {
     if (!currentSessionId) return;
     await insertPhaseUpgradeCard(currentSessionId, { from: 'P0_ENGAGE', to: 'P1_WORLD' });
-    router.push('/');
+    router.push('/chat');
   };
 
   const triggerPartialAgreement = async () => {
     if (!currentSessionId) return;
     await insertPartialAgreementCard(currentSessionId, 'syn-test-001', '视角跳跃症', 'L2');
-    router.push('/');
+    router.push('/chat');
   };
 
   const triggerPhaseSummary = async () => {
@@ -64,7 +64,7 @@ export default function DevToolPanel() {
       trend: 'improving',
       syndromeChanges,
     });
-    router.push('/');
+    router.push('/chat');
   };
 
   const triggerSyndromeDetail = () => {
@@ -90,7 +90,7 @@ export default function DevToolPanel() {
   const triggerDiagnosisFailed = async () => {
     if (!currentSessionId) return;
     await insertDiagnosisFailedCard(currentSessionId, 1);
-    router.push('/');
+    router.push('/chat');
   };
 
   const triggerStudentProfile = () => {
@@ -106,7 +106,7 @@ export default function DevToolPanel() {
       taskGoal: '练习在 300 字内保持单一视角一致性',
     });
     await setSubphase('PRACTICE');
-    router.push('/');
+    router.push('/chat');
   };
 
   const triggerAbandonPractice = async () => {
@@ -118,7 +118,7 @@ export default function DevToolPanel() {
       taskGoal: '练习用对话塑造人物',
     });
     requestAbandonPractice();
-    router.push('/');
+    router.push('/chat');
   };
 
   const SAMPLE_NOVEL = `第一章 雨夜相遇

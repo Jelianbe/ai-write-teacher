@@ -8,6 +8,7 @@ import {
   Alert,
 } from 'react-native';
 import { useRouter } from 'expo-router';
+import { MaterialIcons } from '@expo/vector-icons';
 import { GrowthOverviewCard } from '@/components/profile/GrowthOverviewCard';
 import { useChatStore } from '@/store/chat-store';
 import DbTestPanel from '@/components/dev/DbTestPanel';
@@ -15,55 +16,32 @@ import DevToolPanel from '@/components/dev/DevToolPanel';
 import DiagnosisPickerModal from '@/components/diagnosis/DiagnosisPickerModal';
 import { getDb } from '@/db';
 import { listManuscripts, listChapters } from '@/db/dao/basic-dao';
-import { colors, spacing, radius, typography } from '@/config/theme';
+import { colors, spacing, radius, typography, iconSize } from '@/config/theme';
 import { formatWordCount } from '@/config/shared-constants';
 
-/** 工具箱图标背景色 */
-const TOOL_ICON_BG = {
-  diagnosis: '#D2CCFF',
-  continue: '#CCE6FF',
-  outline: '#E5EAFF',
-  settings: '#F0F0F0',
-  locked: '#E5E5E5',
-} as const;
-
-interface ToolItem {
-  id: string;
-  name: string;
-  icon: string;
-  iconBg: string;
-  locked?: boolean;
-  lockLabel?: string;
-}
-
-const AVAILABLE_TOOLS: ToolItem[] = [
-  { id: 'diagnosis', name: '写作诊断', icon: '🔍', iconBg: TOOL_ICON_BG.diagnosis },
-  { id: 'continue',   name: '智能续写', icon: '✨', iconBg: TOOL_ICON_BG.locked,   locked: true, lockLabel: '开发中' },
-  { id: 'outline',    name: '大纲规划', icon: '📋', iconBg: TOOL_ICON_BG.locked,   locked: true, lockLabel: '开发中' },
-  { id: 'settings',   name: '设置',     icon: '⚙️', iconBg: TOOL_ICON_BG.settings },
-  { id: 'training',   name: '训练营',   icon: '🎓', iconBg: TOOL_ICON_BG.locked,   locked: true, lockLabel: 'P1' },
-  { id: 'map',        name: '能力图谱', icon: '📊', iconBg: TOOL_ICON_BG.outline },
-  { id: 'review',     name: '复盘',     icon: '🔄', iconBg: TOOL_ICON_BG.locked,   locked: true, lockLabel: 'P1' },
-];
-
-/** 应用页文案 */
-const APPS_TEXT = {
-  title: '应用',
-  subtitle: '写作辅助工具箱',
-  sectionTitle: '工具箱',
-  alertLocked: '功能锁定',
-  alertTip: '提示',
-  alertComingSoon: '即将上线',
+const GROWTH_TAB_TEXT = {
+  title: '成长',
+  sectionTitle: '快捷入口',
+  comingSoonTitle: '敬请期待',
+  comingSoonMessage: '更多功能开发中，敬请期待！',
   devOpen: '▼ 开发者工具',
   devClosed: '▶ 开发者工具',
 } as const;
 
-function getAlertLockMessage(tool: ToolItem): string {
-  if (tool.lockLabel === '开发中') {
-    return `「${tool.name}」功能开发中，敬请期待`;
-  }
-  return `「${tool.name}」需要 ${tool.lockLabel} 等级解锁`;
+type GrowthEntry = 'settings' | 'diagnosis' | 'comingSoon';
+
+interface EntryConfig {
+  id: GrowthEntry;
+  label: string;
+  icon: 'settings' | 'search' | 'lightbulb';
+  color: string;
 }
+
+const GROWTH_ENTRIES: EntryConfig[] = [
+  { id: 'settings', label: '设置', icon: 'settings', color: colors.textTertiary },
+  { id: 'diagnosis', label: '写作诊断', icon: 'search', color: colors.brand },
+  { id: 'comingSoon', label: '敬请期待', icon: 'lightbulb', color: colors.warning },
+];
 
 export default function AppsPage() {
   const router = useRouter();
@@ -71,19 +49,13 @@ export default function AppsPage() {
   const [showDevPanel, setShowDevPanel] = useState(false);
   const [showDiagnosisPicker, setShowDiagnosisPicker] = useState(false);
 
-  const handleToolPress = (tool: ToolItem) => {
-    if (tool.locked) {
-      Alert.alert(APPS_TEXT.alertLocked, getAlertLockMessage(tool));
-      return;
-    }
-    if (tool.id === 'diagnosis') {
-      setShowDiagnosisPicker(true);
-    } else if (tool.id === 'settings') {
+  const handleEntryPress = (entry: GrowthEntry) => {
+    if (entry === 'settings') {
       router.push('/settings');
-    } else if (tool.id === 'map') {
-      router.push('/growth');
-    } else {
-      Alert.alert(APPS_TEXT.alertTip, `${tool.name} ${APPS_TEXT.alertComingSoon}`);
+    } else if (entry === 'diagnosis') {
+      setShowDiagnosisPicker(true);
+    } else if (entry === 'comingSoon') {
+      Alert.alert(GROWTH_TAB_TEXT.comingSoonTitle, GROWTH_TAB_TEXT.comingSoonMessage);
     }
   };
 
@@ -138,32 +110,25 @@ export default function AppsPage() {
       <GrowthOverviewCard stats={growthStats} sessionId={currentSessionId ?? undefined} />
 
       <View style={styles.header}>
-        <Text style={styles.title}>{APPS_TEXT.title}</Text>
-        <Text style={styles.subtitle}>{APPS_TEXT.subtitle}</Text>
+        <Text style={styles.title}>{GROWTH_TAB_TEXT.title}</Text>
       </View>
 
-      {/* 工具箱网格 */}
-      <View style={styles.toolboxSection}>
-        <Text style={styles.sectionTitle}>{APPS_TEXT.sectionTitle}</Text>
-        <View style={styles.toolGrid}>
-          {AVAILABLE_TOOLS.map((tool) => (
-            <TouchableOpacity accessibilityRole="button"
-              key={tool.id}
-              style={[styles.toolGridItem, tool.locked && styles.toolGridItemLocked]}
-              onPress={() => handleToolPress(tool)}
+      {/* 快捷入口 */}
+      <View style={styles.entriesSection}>
+        <Text style={styles.sectionTitle}>{GROWTH_TAB_TEXT.sectionTitle}</Text>
+        <View style={styles.entryGrid}>
+          {GROWTH_ENTRIES.map((entry) => (
+            <TouchableOpacity
+              accessibilityRole="button"
+              key={entry.id}
+              style={styles.entryCard}
+              onPress={() => handleEntryPress(entry.id)}
               activeOpacity={0.7}
             >
-              <View style={[styles.toolGridIcon, { backgroundColor: tool.iconBg }]}>
-                <Text style={styles.toolGridIconText}>{tool.icon}</Text>
+              <View style={styles.entryIconBox}>
+                <MaterialIcons name={entry.icon} size={iconSize.xl} color={entry.color} />
               </View>
-              <Text style={[styles.toolGridName, tool.locked && styles.toolGridNameLocked]}>
-                {tool.name}
-              </Text>
-              {tool.locked && (
-                <View style={styles.lockTag}>
-                  <Text style={styles.lockTagText}>{tool.lockLabel}</Text>
-                </View>
-              )}
+              <Text style={styles.entryLabel}>{entry.label}</Text>
             </TouchableOpacity>
           ))}
         </View>
@@ -172,12 +137,13 @@ export default function AppsPage() {
       {/* 开发者工具（仅开发环境可见） */}
       {__DEV__ && (
         <>
-          <TouchableOpacity accessibilityRole="button"
+          <TouchableOpacity
+            accessibilityRole="button"
             style={styles.devToggle}
             onPress={() => setShowDevPanel(!showDevPanel)}
           >
             <Text style={styles.devToggleText}>
-              {showDevPanel ? APPS_TEXT.devOpen : APPS_TEXT.devClosed}
+              {showDevPanel ? GROWTH_TAB_TEXT.devOpen : GROWTH_TAB_TEXT.devClosed}
             </Text>
           </TouchableOpacity>
 
@@ -206,18 +172,17 @@ const styles = StyleSheet.create({
     backgroundColor: colors.bgApp,
   },
   header: {
-    marginBottom: spacing.xl - spacing.sm,
+    marginBottom: spacing.lg,
+    marginTop: spacing.sm,
   },
   title: {
     fontSize: typography.title.fontSize,
     lineHeight: typography.title.lineHeight,
     fontWeight: typography.title.fontWeight,
     color: colors.textPrimary,
-    marginBottom: spacing.sm,
   },
-  subtitle: {
-    fontSize: typography.lg.fontSize,
-    color: colors.textTertiary,
+  entriesSection: {
+    marginBottom: spacing.xl,
   },
   sectionTitle: {
     fontSize: typography.headingSm.fontSize,
@@ -226,16 +191,13 @@ const styles = StyleSheet.create({
     color: colors.textSecondary,
     marginBottom: spacing.base,
   },
-  toolboxSection: {
-    marginBottom: spacing.xl,
-  },
-  toolGrid: {
+  entryGrid: {
     flexDirection: 'row',
     flexWrap: 'wrap',
     gap: spacing.base,
   },
-  toolGridItem: {
-    width: '30%',
+  entryCard: {
+    width: '31%',
     flexGrow: 1,
     backgroundColor: colors.bgSubtle,
     borderRadius: radius.xl2,
@@ -248,37 +210,18 @@ const styles = StyleSheet.create({
     borderColor: colors.divider,
     minWidth: 90,
   },
-  toolGridItemLocked: {
-    opacity: 0.62,
-  },
-  toolGridIcon: {
+  entryIconBox: {
     width: spacing.xxl + spacing.md,
     height: spacing.xxl + spacing.md,
     borderRadius: radius.xl,
     alignItems: 'center',
     justifyContent: 'center',
+    backgroundColor: colors.bgApp,
   },
-  toolGridIconText: {
-    fontSize: 20,
-  },
-  toolGridName: {
+  entryLabel: {
     fontSize: typography.base.fontSize,
     fontWeight: '600',
     color: colors.textPrimary,
-  },
-  toolGridNameLocked: {
-    color: colors.textDisabled,
-  },
-  lockTag: {
-    backgroundColor: colors.bgMuted,
-    paddingHorizontal: spacing.md,
-    paddingVertical: spacing.xs,
-    borderRadius: radius.md,
-  },
-  lockTagText: {
-    fontSize: typography.sm.fontSize,
-    color: colors.textTertiary,
-    fontWeight: '500',
   },
   devToggle: {
     backgroundColor: colors.bgSubtle,

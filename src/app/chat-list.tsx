@@ -44,13 +44,13 @@ export default function ChatListPage() {
     if (session.id !== currentSessionId) {
       await switchSession(session.id);
     }
-    router.push({ pathname: '/', params: { entryPoint: 'global' } });
+    router.push({ pathname: '/chat', params: { entryPoint: 'global' } });
   };
 
   const handleNewChat = async () => {
     const { createAndSwitchSession } = useChatStore.getState();
     await createAndSwitchSession();
-    router.push('/');
+    router.push('/chat');
   };
 
   if (loading) {

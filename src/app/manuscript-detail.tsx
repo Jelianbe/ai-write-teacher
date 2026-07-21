@@ -65,7 +65,7 @@ export default function ManuscriptDetailPage() {
     try {
       const sessionId = await getOrCreateSessionForManuscript(manuscriptId, chapterId);
       router.push({
-        pathname: '/',
+        pathname: '/chat',
         params: {
           sessionId,
           startDiagnosis: 'true',
@@ -82,7 +82,7 @@ export default function ManuscriptDetailPage() {
 
   const handleNavigateToConversation = (sessionId: string) => {
     router.push({
-      pathname: '/',
+      pathname: '/chat',
       params: {
         sessionId,
         entryPoint: 'manuscript',
