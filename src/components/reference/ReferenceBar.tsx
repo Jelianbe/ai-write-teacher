@@ -127,6 +127,7 @@ export function ReferenceBar({ sessionId, onPressPicker, onReferencesChanged }: 
                 style={styles.actionBtn}
                 onPress={handleDeselectAll}
                 activeOpacity={REF_BAR_TEXT.activeOpacity}
+                hitSlop={{ top: 12, bottom: 12, left: 12, right: 12 }}
               >
                 <Text style={styles.actionBtnText}>{REF_BAR_TEXT.deselectAll}</Text>
               </TouchableOpacity>
@@ -137,6 +138,7 @@ export function ReferenceBar({ sessionId, onPressPicker, onReferencesChanged }: 
                 style={[styles.actionBtn, styles.deleteBtn]}
                 onPress={handleDeleteSelected}
                 activeOpacity={REF_BAR_TEXT.activeOpacity}
+                hitSlop={{ top: 12, bottom: 12, left: 12, right: 12 }}
               >
                 <Text style={[styles.actionBtnText, styles.deleteBtnText]}>{REF_BAR_TEXT.deleteSelected}</Text>
               </TouchableOpacity>
@@ -153,6 +155,7 @@ export function ReferenceBar({ sessionId, onPressPicker, onReferencesChanged }: 
                   style={[styles.checkbox, isSelected && styles.checkboxChecked]}
                   onPress={() => handleToggleSelect(ref)}
                   activeOpacity={REF_BAR_TEXT.activeOpacity}
+                  hitSlop={{ top: 14, bottom: 14, left: 14, right: 14 }}
                 >
                   {isSelected && <Icon name="checkmark" size={typography.base.fontSize} color={colors.bgApp} />}
                 </TouchableOpacity>
@@ -180,6 +183,7 @@ export function ReferenceBar({ sessionId, onPressPicker, onReferencesChanged }: 
                     onPress={() => handleRemove(ref.ref_type, ref.ref_id)}
                     style={styles.removeBtn}
                     activeOpacity={REF_BAR_TEXT.activeOpacity}
+                    hitSlop={{ top: 10, bottom: 10, left: 10, right: 10 }}
                   >
                     <Icon name={REF_BAR_TEXT.removeIcon} size={typography.base.fontSize} color={colors.textDisabled} />
                   </TouchableOpacity>

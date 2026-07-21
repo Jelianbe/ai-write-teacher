@@ -204,12 +204,12 @@ export default function ProjectSettingsPage() {
           {tags.map((tag, i) => (
             <View key={i} style={styles.tag}>
               <Text style={styles.tagText}>{tag}</Text>
-              <TouchableOpacity accessibilityRole="button" onPress={() => removeTag(i)} style={styles.tagRemove}>
+              <TouchableOpacity accessibilityRole="button" onPress={() => removeTag(i)} style={styles.tagRemove} hitSlop={{ top: 13, bottom: 13, left: 13, right: 13 }}>
                 <Text style={styles.tagRemoveText}>×</Text>
               </TouchableOpacity>
             </View>
           ))}
-          <TouchableOpacity accessibilityRole="button" style={styles.addTagBtn} onPress={addTag}>
+          <TouchableOpacity accessibilityRole="button" style={styles.addTagBtn} onPress={addTag} hitSlop={{ top: 12, bottom: 12, left: 12, right: 12 }}>
             <Text style={styles.addTagText}>+ 添加标签</Text>
           </TouchableOpacity>
         </View>

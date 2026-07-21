@@ -30,7 +30,7 @@ export function ManuscriptHeader({
           <Ionicons name="chevron-back" size={iconSize.lg} color={colors.textPrimary} />
           <Text style={styles.navBackText}>书架</Text>
         </TouchableOpacity>
-        <TouchableOpacity accessibilityRole="button" style={styles.navMoreBtn} onPress={onMorePress}>
+        <TouchableOpacity accessibilityRole="button" style={styles.navMoreBtn} onPress={onMorePress} hitSlop={{ top: 6, bottom: 6, left: 6, right: 6 }}>
           <Text style={styles.navMoreIcon}>···</Text>
         </TouchableOpacity>
       </View>

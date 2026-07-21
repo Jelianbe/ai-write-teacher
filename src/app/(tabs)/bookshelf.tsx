@@ -165,6 +165,7 @@ export default function BookshelfPage() {
         <TouchableOpacity accessibilityRole="button"
           style={styles.navbarBtn}
           activeOpacity={0.7}
+          hitSlop={{ top: 8, bottom: 8, left: 8, right: 8 }}
           onPress={() => showToast(SHELF_TEXT.searchHint, 'info')}
         >
           <Icon name="search" size={18} color={colors.textPrimary} />
@@ -174,6 +175,7 @@ export default function BookshelfPage() {
           style={styles.navbarAddBtn}
           onPress={() => router.push('/create-project')}
           activeOpacity={0.7}
+          hitSlop={{ top: 8, bottom: 8, left: 8, right: 8 }}
         >
           <Text style={styles.navbarAddIcon}>+</Text>
         </TouchableOpacity>

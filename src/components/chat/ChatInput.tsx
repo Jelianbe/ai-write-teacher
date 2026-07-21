@@ -48,6 +48,7 @@ export function ChatInput({
         style={styles.plusButton}
         onPress={onUploadFile}
         activeOpacity={INPUT_TEXT.activeOpacity.normal}
+        hitSlop={{ top: 8, bottom: 8, left: 8, right: 8 }}
       >
         <Text style={styles.plusIcon}>{INPUT_TEXT.plusIcon}</Text>
       </TouchableOpacity>
@@ -59,6 +60,7 @@ export function ChatInput({
         style={styles.atButton}
         onPress={onMention}
         activeOpacity={INPUT_TEXT.activeOpacity.normal}
+        hitSlop={{ top: 8, bottom: 8, left: 8, right: 8 }}
       >
         <Text style={styles.atIcon}>{INPUT_TEXT.atIcon}</Text>
       </TouchableOpacity>
@@ -85,6 +87,7 @@ export function ChatInput({
         onPress={onSend}
         disabled={!input.trim() || isStreaming}
         activeOpacity={INPUT_TEXT.activeOpacity.send}
+        hitSlop={{ top: 4, bottom: 4, left: 4, right: 4 }}
       >
         <Icon name={INPUT_TEXT.sendIcon} size={INPUT_LAYOUT.iconSize} color={colors.textOnBrand} />
       </TouchableOpacity>

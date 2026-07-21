@@ -133,6 +133,7 @@ export default function ImportConfirmPage() {
           accessibilityHint="返回作品详情页"
           style={styles.backBtn}
           onPress={() => router.back()}
+          hitSlop={{ top: 10, bottom: 10, left: 10, right: 10 }}
         >
           <Ionicons name="chevron-back" size={iconSize.lg} color={colors.textPrimary} />
         </TouchableOpacity>
@@ -172,6 +173,7 @@ export default function ImportConfirmPage() {
                   accessibilityHint="选中所有新章节"
                   style={styles.selectBtn}
                   onPress={handleSelectAll}
+                  hitSlop={{ top: 12, bottom: 12, left: 12, right: 12 }}
                 >
                   <Text style={styles.selectBtnText}>全选</Text>
                 </TouchableOpacity>
@@ -180,6 +182,7 @@ export default function ImportConfirmPage() {
                   accessibilityHint="取消所有选中"
                   style={styles.selectBtn}
                   onPress={handleDeselectAll}
+                  hitSlop={{ top: 12, bottom: 12, left: 12, right: 12 }}
                 >
                   <Text style={styles.selectBtnText}>取消</Text>
                 </TouchableOpacity>
@@ -201,6 +204,7 @@ export default function ImportConfirmPage() {
                     style={[styles.chapterRow, isDisabled && styles.chapterRowDisabled]}
                     onPress={() => handleToggleSelect(index)}
                     disabled={isDisabled}
+                    hitSlop={{ top: 14, bottom: 14, left: 14, right: 14 }}
                   >
                     <View style={[styles.checkbox, isSelected && styles.checkboxChecked, isDisabled && styles.checkboxDisabled]}>
                       {isSelected && <Text style={styles.checkboxIcon}>✓</Text>}

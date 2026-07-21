@@ -171,6 +171,7 @@ export function SessionDrawer({
               style={styles.searchButton}
               onPress={onClose}
               activeOpacity={DRAWER_TEXT.activeOpacity}
+              hitSlop={{ top: 2, bottom: 2, left: 2, right: 2 }}
             >
               <Text style={styles.searchButtonText}>{DRAWER_TEXT.searchIcon}</Text>
             </TouchableOpacity>

@@ -63,7 +63,7 @@ function ToastItemView({ toast }: { toast: ToastItem }) {
         accessibilityLabel="关闭提示"
         accessibilityHint="关闭此条提示信息"
         onPress={() => dismiss(toast.id)}
-        hitSlop={{ top: 8, bottom: 8, left: 8, right: 8 }}
+        hitSlop={{ top: 13, bottom: 13, left: 13, right: 13 }}
       >
         <Text style={styles.closeBtn}>×</Text>
       </TouchableOpacity>

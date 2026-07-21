@@ -114,7 +114,7 @@ export function FileViewerModal({ visible, fileId, bookId, onClose }: FileViewer
       <View style={styles.container}>
         {/* Navbar */}
         <View style={styles.navbar}>
-          <TouchableOpacity accessibilityRole="button" onPress={onClose} style={styles.navBtn}>
+          <TouchableOpacity accessibilityRole="button" onPress={onClose} style={styles.navBtn} hitSlop={{ top: 12, bottom: 12, left: 12, right: 12 }}>
             <Text style={styles.navBackText}>← 关闭</Text>
           </TouchableOpacity>
         </View>

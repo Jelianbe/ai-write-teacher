@@ -85,6 +85,7 @@ export function SyndromeDetailModal({ visible, syndrome, onClose }: SyndromeDeta
               style={styles.closeButton}
               onPress={onClose}
               activeOpacity={MODAL_TEXT.activeOpacity}
+              hitSlop={{ top: 6, bottom: 6, left: 6, right: 6 }}
             >
               <Icon name={MODAL_TEXT.closeIcon} size={typography.lg.fontSize} color={colors.textTertiary} />
             </TouchableOpacity>

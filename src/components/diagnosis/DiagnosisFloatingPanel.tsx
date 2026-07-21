@@ -93,6 +93,7 @@ export function DiagnosisFloatingPanel({
                   onPress={() => canPrev && onIndexChange?.(index - 1)}
                   disabled={!canPrev}
                   activeOpacity={0.7}
+                  hitSlop={{ top: 8, bottom: 8, left: 8, right: 8 }}
                 >
                   <Text style={styles.navBtnText}>‹</Text>
                 </TouchableOpacity>
@@ -104,6 +105,7 @@ export function DiagnosisFloatingPanel({
                   onPress={() => canNext && onIndexChange?.(index + 1)}
                   disabled={!canNext}
                   activeOpacity={0.7}
+                  hitSlop={{ top: 8, bottom: 8, left: 8, right: 8 }}
                 >
                   <Text style={styles.navBtnText}>›</Text>
                 </TouchableOpacity>

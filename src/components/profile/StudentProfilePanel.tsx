@@ -76,7 +76,7 @@ export function StudentProfilePanel({
       <View style={styles.container}>
         <View style={styles.header}>
           <Text style={styles.headerTitle}>学员画像</Text>
-          <TouchableOpacity accessibilityRole="button" onPress={onClose} style={styles.closeButton}>
+          <TouchableOpacity accessibilityRole="button" onPress={onClose} style={styles.closeButton} hitSlop={{ top: 6, bottom: 6, left: 6, right: 6 }}>
             <Icon name="close" size={typography.xl.fontSize} color={colors.textTertiary} />
           </TouchableOpacity>
         </View>
