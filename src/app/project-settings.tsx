@@ -7,7 +7,6 @@ import {
   ScrollView,
   Alert,
   StyleSheet,
-  ActivityIndicator,
 } from 'react-native';
 import { useLocalSearchParams, useRouter } from 'expo-router';
 import {
@@ -17,6 +16,7 @@ import {
 } from '@/db/dao/basic-dao';
 import { useBookStore } from '@/store/book-store';
 import { PageHeader } from '@/components/shared/PageHeader';
+import { SkeletonForm } from '@/components/shared/Skeleton';
 import type { Manuscript } from '@/types/db';
 import { colors, spacing, radius, typography } from '@/config/theme';
 import { showToast } from '@/store/toast-store';
@@ -130,7 +130,7 @@ export default function ProjectSettingsPage() {
   if (loading) {
     return (
       <View style={styles.loadingContainer}>
-        <ActivityIndicator size="large" color={colors.brand} />
+        <SkeletonForm />
       </View>
     );
   }
@@ -253,8 +253,6 @@ const styles = StyleSheet.create({
   },
   loadingContainer: {
     flex: 1,
-    justifyContent: 'center',
-    alignItems: 'center',
     backgroundColor: colors.bgApp,
   },
   section: {

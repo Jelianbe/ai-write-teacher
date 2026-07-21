@@ -1,9 +1,10 @@
-import { View, Text, StyleSheet, ActivityIndicator, FlatList } from 'react-native';
+import { View, Text, StyleSheet, FlatList } from 'react-native';
 import type { SyndromeHistoryEvent } from '@/services/growth-service';
 import type { Severity } from '@/types/db';
 import { colors, spacing, radius, typography } from '@/config/theme';
 import { EmptyState } from '../shared/EmptyState';
 import { Icon } from '../shared/Icon';
+import { SkeletonList } from '../shared/Skeleton';
 
 interface SyndromeHistoryListProps {
   events: SyndromeHistoryEvent[];
@@ -53,9 +54,7 @@ export function SyndromeHistoryList({
     return (
       <View style={styles.section}>
         <Text style={styles.sectionTitle}>{SYNDROME_HISTORY_TEXT.sectionTitle}</Text>
-        <View style={styles.loadingContainer}>
-          <ActivityIndicator color={colors.brand} />
-        </View>
+        <SkeletonList count={4} />
       </View>
     );
   }
@@ -154,11 +153,6 @@ const styles = StyleSheet.create({
   sectionDesc: {
     fontSize: typography.md.fontSize,
     color: colors.textTertiary,
-  },
-  loadingContainer: {
-    paddingVertical: spacing.xl,
-    alignItems: 'center',
-    justifyContent: 'center',
   },
   list: {
     gap: 0,

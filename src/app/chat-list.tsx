@@ -1,5 +1,5 @@
 import { useState, useCallback } from 'react';
-import { View, Text, FlatList, TouchableOpacity, StyleSheet, ActivityIndicator } from 'react-native';
+import { View, Text, FlatList, TouchableOpacity, StyleSheet } from 'react-native';
 import { useRouter } from 'expo-router';
 import { PageHeader } from '@/components/shared/PageHeader';
 import { useChatStore } from '@/store/chat-store';
@@ -8,6 +8,7 @@ import {
   ChatSessionCard,
 } from '@/components/chat/ChatSessionCard';
 import { EmptyState } from '@/components/shared/EmptyState';
+import { SkeletonList } from '@/components/shared/Skeleton';
 import { listManuscripts } from '@/db/dao/basic-dao';
 import { colors, spacing, radius, typography } from '@/config/theme';
 import { Icon } from '@/components/shared/Icon';
@@ -57,7 +58,7 @@ export default function ChatListPage() {
   if (loading) {
     return (
       <View style={styles.loadingContainer}>
-        <ActivityIndicator size="large" color={colors.brand} />
+        <SkeletonList count={8} />
       </View>
     );
   }
@@ -117,8 +118,6 @@ const styles = StyleSheet.create({
   },
   loadingContainer: {
     flex: 1,
-    justifyContent: 'center',
-    alignItems: 'center',
     backgroundColor: colors.bgApp,
   },
 

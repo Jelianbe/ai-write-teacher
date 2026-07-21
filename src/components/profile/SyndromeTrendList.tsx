@@ -4,12 +4,12 @@ import {
   FlatList,
   TouchableOpacity,
   StyleSheet,
-  ActivityIndicator,
 } from 'react-native';
 import { MiniTrendChart } from '../diagnosis/MiniTrendChart';
 import { SyndromeTag } from '../diagnosis/SyndromeTag';
 import { EmptyState } from '../shared/EmptyState';
 import { Icon } from '../shared/Icon';
+import { SkeletonList } from '../shared/Skeleton';
 import {
   getTrendLabel,
   getTrendColor,
@@ -44,7 +44,7 @@ export function SyndromeTrendList({ syndromes, onSelect, loading = false }: Synd
   if (loading) {
     return (
       <View style={styles.loadingContainer}>
-        <ActivityIndicator color={colors.brand} />
+        <SkeletonList count={4} />
       </View>
     );
   }
@@ -127,7 +127,5 @@ const styles = StyleSheet.create({
   },
   loadingContainer: {
     paddingVertical: TREND_LIST_LAYOUT.loadingPaddingV,
-    alignItems: 'center',
-    justifyContent: 'center',
   },
 });

@@ -1,7 +1,8 @@
 import { useEffect, useState } from 'react';
-import { View, Text, StyleSheet, ScrollView, TouchableOpacity, Alert, ActivityIndicator } from 'react-native';
+import { View, Text, StyleSheet, ScrollView, TouchableOpacity, Alert } from 'react-native';
 import { useLocalSearchParams, useRouter } from 'expo-router';
 import { PageHeader } from '@/components/shared/PageHeader';
+import { SkeletonDetail } from '@/components/shared/Skeleton';
 import { useFocusRefresh } from '@/hooks/useFocusRefresh';
 import {
   getProgressSummary,
@@ -92,7 +93,7 @@ export default function ProgressDetailPage() {
   if (loading) {
     return (
       <View style={styles.loadingContainer}>
-        <ActivityIndicator size="large" color={colors.brand} />
+        <SkeletonDetail />
       </View>
     );
   }
@@ -153,8 +154,6 @@ const styles = StyleSheet.create({
   },
   loadingContainer: {
     flex: 1,
-    justifyContent: 'center',
-    alignItems: 'center',
     backgroundColor: colors.bgPageTint,
   },
 

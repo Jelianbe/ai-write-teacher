@@ -1,8 +1,9 @@
-import { View, Text, StyleSheet, ActivityIndicator, ScrollView } from 'react-native';
+import { View, Text, StyleSheet, ScrollView } from 'react-native';
 import type { WritingDataPoint } from '@/services/growth-service';
 import { colors, spacing, radius, typography } from '@/config/theme';
 import { EmptyState } from '../shared/EmptyState';
 import { Icon } from '../shared/Icon';
+import { SkeletonChart } from '../shared/Skeleton';
 
 interface WritingCurveChartProps {
   points: WritingDataPoint[];
@@ -49,9 +50,7 @@ export function WritingCurveChart({ points, loading = false }: WritingCurveChart
     return (
       <View style={styles.section}>
         <Text style={styles.sectionTitle}>{WRITING_CURVE_TEXT.sectionTitle}</Text>
-        <View style={styles.loadingContainer}>
-          <ActivityIndicator color={colors.brand} />
-        </View>
+        <SkeletonChart height={200} />
       </View>
     );
   }
@@ -249,11 +248,6 @@ const styles = StyleSheet.create({
   legendText: {
     fontSize: typography.sm.fontSize,
     color: colors.textTertiary,
-  },
-  loadingContainer: {
-    paddingVertical: WRITING_CURVE_LAYOUT.loadingPaddingV,
-    alignItems: 'center',
-    justifyContent: 'center',
   },
   chartScroll: {
     paddingVertical: spacing.sm,

@@ -8,7 +8,6 @@ import {
   Modal,
   TextInput,
   Alert,
-  ActivityIndicator,
 } from 'react-native';
 import { useRouter } from 'expo-router';
 import { useChatStore } from '@/store/chat-store';
@@ -19,6 +18,7 @@ import { getProgressSummary } from '@/services/progress-service';
 import type { ProgressSummary } from '@/services/progress-service';
 import { createManuscript } from '@/db/dao/basic-dao';
 import { EmptyState } from '@/components/shared/EmptyState';
+import { SkeletonList } from '@/components/shared/Skeleton';
 import { perf } from '@/services/performance';
 import { logWarn } from '@/services/error-logger';
 import { colors, spacing, radius, typography } from '@/config/theme';
@@ -184,9 +184,7 @@ export default function BookshelfPage() {
       ) : null}
 
       {loading ? (
-        <View style={styles.loadingContainer}>
-          <ActivityIndicator color={colors.brand} />
-        </View>
+        <SkeletonList count={4} />
       ) : manuscripts.length === 0 ? (
         <EmptyState
           icon={<Icon name="library" size={48} color={colors.textTertiary} />}
@@ -426,12 +424,6 @@ const styles = StyleSheet.create({
   cardStatsHighlight: {
     color: colors.success,
     fontWeight: '500',
-  },
-
-  // ── 加载 / 空状态 ──
-  loadingContainer: {
-    padding: spacing.xxxl,
-    alignItems: 'center',
   },
 
   // ── 新建弹窗 ──

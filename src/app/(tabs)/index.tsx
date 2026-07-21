@@ -5,7 +5,6 @@ import {
   TouchableOpacity,
   FlatList,
   StyleSheet,
-  ActivityIndicator,
 } from 'react-native';
 import { useRouter } from 'expo-router';
 import { MaterialIcons } from '@expo/vector-icons';
@@ -14,6 +13,7 @@ import { listManuscripts } from '@/db/dao/basic-dao';
 import type { Chapter, Manuscript } from '@/types/db';
 import { useFocusRefresh } from '@/hooks/useFocusRefresh';
 import { EmptyState } from '@/components/shared/EmptyState';
+import { SkeletonList } from '@/components/shared/Skeleton';
 import { colors, spacing, radius, typography, iconSize } from '@/config/theme';
 import { formatWordCount } from '@/config/shared-constants';
 
@@ -28,7 +28,6 @@ const WRITING_TAB_TEXT = {
   startNewWriting: '开始新写作',
   emptyTitle: '还没有章节',
   emptyHint: '点击下方按钮开始你的第一篇写作',
-  loadingText: '加载中…',
 } as const;
 
 function formatRelativeTime(timestamp: number): string {
@@ -128,10 +127,7 @@ export default function WritingTab() {
 
       {/* 主体：章节列表 */}
       {loading ? (
-        <View style={styles.centerContent}>
-          <ActivityIndicator color={colors.brand} />
-          <Text style={styles.loadingText}>{WRITING_TAB_TEXT.loadingText}</Text>
-        </View>
+        <SkeletonList count={6} />
       ) : chapters.length === 0 ? (
         <View style={styles.centerContent}>
           <EmptyState
@@ -203,11 +199,6 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     justifyContent: 'center',
     paddingHorizontal: spacing.xl,
-  },
-  loadingText: {
-    fontSize: typography.base.fontSize,
-    color: colors.textTertiary,
-    marginTop: spacing.base,
   },
   listContent: {
     padding: spacing.lg,

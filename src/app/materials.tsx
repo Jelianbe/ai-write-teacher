@@ -10,6 +10,7 @@ import {
 import { useLocalSearchParams, useRouter } from 'expo-router';
 import { listAttachedFilesByRole, deleteAttachedFile } from '@/db/dao/file-dao';
 import { EmptyState } from '@/components/shared/EmptyState';
+import { SkeletonList } from '@/components/shared/Skeleton';
 import { PageHeader } from '@/components/shared/PageHeader';
 import { FileViewerModal } from '@/components/manuscript/FileViewerModal';
 import { colors, spacing, radius, typography } from '@/config/theme';
@@ -124,9 +125,7 @@ export default function MaterialsPage() {
 
       {/* Materials list */}
       {loading ? (
-        <View style={styles.loadingContainer}>
-          <Text style={styles.loadingText}>加载中...</Text>
-        </View>
+        <SkeletonList count={6} />
       ) : (
         <FlatList
           data={files}
@@ -159,16 +158,6 @@ const styles = StyleSheet.create({
   container: {
     flex: 1,
     backgroundColor: colors.bgApp,
-  },
-  loadingContainer: {
-    flex: 1,
-    alignItems: 'center',
-    justifyContent: 'center',
-    paddingVertical: spacing.xxl * 2,
-  },
-  loadingText: {
-    fontSize: typography.base.fontSize,
-    color: colors.textTertiary,
   },
   listContent: {
     padding: spacing.lg,

@@ -1,8 +1,9 @@
-import { View, Text, StyleSheet, ActivityIndicator } from 'react-native';
+import { View, Text, StyleSheet } from 'react-native';
 import type { AbilityScore } from '@/services/growth-service';
 import { colors, spacing, radius, typography } from '@/config/theme';
 import { EmptyState } from '../shared/EmptyState';
 import { Icon } from '../shared/Icon';
+import { SkeletonChart } from '../shared/Skeleton';
 
 interface AbilityChartProps {
   scores: AbilityScore[];
@@ -64,9 +65,7 @@ export function AbilityChart({ scores, loading = false }: AbilityChartProps) {
     return (
       <View style={styles.section}>
         <Text style={styles.sectionTitle}>{ABILITY_CHART_TEXT.sectionTitle}</Text>
-        <View style={styles.loadingContainer}>
-          <ActivityIndicator color={colors.brand} />
-        </View>
+        <SkeletonChart height={220} />
       </View>
     );
   }
@@ -147,11 +146,6 @@ const styles = StyleSheet.create({
   sectionDesc: {
     fontSize: typography.md.fontSize,
     color: colors.textTertiary,
-  },
-  loadingContainer: {
-    paddingVertical: ABILITY_CHART_LAYOUT.loadingPaddingV,
-    alignItems: 'center',
-    justifyContent: 'center',
   },
   row: {
     paddingVertical: spacing.base,

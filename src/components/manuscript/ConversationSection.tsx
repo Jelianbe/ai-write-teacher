@@ -5,6 +5,7 @@ import { logWarn } from '@/services/error-logger';
 import type { ReferencingSession } from '@/types/db';
 import { EmptyState } from '@/components/shared/EmptyState';
 import { Icon } from '@/components/shared/Icon';
+import { SkeletonList } from '@/components/shared/Skeleton';
 import { formatSessionTime } from '@/components/chat/ChatSessionCard';
 import { colors, radius, spacing, typography } from '@/config/theme';
 
@@ -41,11 +42,7 @@ export function ConversationSection({
   }, [loadConversations]);
 
   if (loadingConversations) {
-    return (
-      <View style={styles.loadingContainer}>
-        <Text style={styles.loadingText}>加载中...</Text>
-      </View>
-    );
+    return <SkeletonList count={4} />;
   }
 
   if (conversations.length === 0) {
@@ -91,14 +88,6 @@ export function ConversationSection({
 }
 
 const styles = StyleSheet.create({
-  loadingContainer: {
-    paddingVertical: spacing.xxxl,
-    alignItems: 'center',
-  },
-  loadingText: {
-    fontSize: typography.base.fontSize,
-    color: colors.textTertiary,
-  },
   conversationCard: {
     flexDirection: 'row',
     alignItems: 'center',

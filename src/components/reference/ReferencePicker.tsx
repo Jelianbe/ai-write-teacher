@@ -6,7 +6,6 @@ import {
   Modal,
   TouchableOpacity,
   ScrollView,
-  ActivityIndicator,
   TextInput,
 } from 'react-native';
 import { listManuscripts, listChapters } from '@/db/dao/basic-dao';
@@ -15,6 +14,7 @@ import { buildMentionPath } from '@/services/mention-parser';
 import type { Manuscript, Chapter, RefType, AttachedFile } from '@/types/db';
 import { EmptyState } from '@/components/shared/EmptyState';
 import { Icon } from '@/components/shared/Icon';
+import { SkeletonList } from '@/components/shared/Skeleton';
 import { colors, spacing, radius, typography, shadows } from '@/config/theme';
 import { UI_LIMITS } from '@/config/shared-constants';
 
@@ -286,7 +286,7 @@ export function ReferencePicker({ visible, onClose, onSelect, onSelectMention, m
                     {worksExpandedId === m.id && (
                           <View style={styles.chapterList}>
                             {loadingChapters ? (
-                              <ActivityIndicator style={styles.loader} color={colors.brand} />
+                              <SkeletonList count={4} lines={1} />
                             ) : (() => {
                               const allChapters = debouncedQuery.trim()
                                 ? filteredChapters[m.id]
@@ -348,7 +348,7 @@ export function ReferencePicker({ visible, onClose, onSelect, onSelectMention, m
           ) : (
             /* 素材文件 Tab */
             loadingFiles ? (
-              <ActivityIndicator style={styles.loader} color={colors.brand} />
+              <SkeletonList count={4} lines={1} />
             ) : Object.keys(filesMap).length === 0 ? (
               <EmptyState
                 icon={<Icon name="attach" size={48} color={colors.textTertiary} />}
@@ -537,9 +537,6 @@ const styles = StyleSheet.create({
   },
   chapterList: {
     backgroundColor: colors.bgSubtle,
-  },
-  loader: {
-    padding: spacing.lg,
   },
   noChapters: {
     padding: spacing.lg,

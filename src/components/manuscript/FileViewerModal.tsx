@@ -3,6 +3,7 @@ import { useState, useEffect } from 'react';
 import { getAttachedFile, deleteAttachedFile, updateAttachedFile } from '@/db/dao/file-dao';
 import { useBookStore } from '@/store/book-store';
 import { colors, spacing, radius, typography } from '@/config/theme';
+import { Skeleton } from '@/components/shared/Skeleton';
 import type { AttachedFile, FileRole } from '@/types/db';
 
 interface FileViewerModalProps {
@@ -120,7 +121,7 @@ export function FileViewerModal({ visible, fileId, bookId, onClose }: FileViewer
 
         {loading ? (
           <View style={styles.center}>
-            <Text style={styles.loadingText}>加载中...</Text>
+            <Skeleton width="100%" height={200} />
           </View>
         ) : file ? (
           <>
@@ -190,10 +191,6 @@ const styles = StyleSheet.create({
     flex: 1,
     alignItems: 'center',
     justifyContent: 'center',
-  },
-  loadingText: {
-    fontSize: typography.base.fontSize,
-    color: colors.textTertiary,
   },
   emptyText: {
     fontSize: typography.base.fontSize,

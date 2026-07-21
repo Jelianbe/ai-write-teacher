@@ -1,7 +1,8 @@
 import { useEffect, useState } from 'react';
-import { View, Text, StyleSheet, ScrollView, TouchableOpacity, ActivityIndicator, Alert } from 'react-native';
+import { View, Text, StyleSheet, ScrollView, TouchableOpacity, Alert } from 'react-native';
 import { useRouter } from 'expo-router';
 import { PageHeader } from '@/components/shared/PageHeader';
+import { SkeletonCard, SkeletonChart, SkeletonList } from '@/components/shared/Skeleton';
 import { useFocusRefresh } from '@/hooks/useFocusRefresh';
 import {
   getAbilityScores,
@@ -90,7 +91,9 @@ export default function GrowthPage() {
   if (loading && !overview) {
     return (
       <View style={styles.loadingContainer}>
-        <ActivityIndicator size="large" color={colors.brand} />
+        <SkeletonCard />
+        <SkeletonChart height={220} />
+        <SkeletonList count={4} />
       </View>
     );
   }
@@ -179,8 +182,7 @@ const styles = StyleSheet.create({
   },
   loadingContainer: {
     flex: 1,
-    justifyContent: 'center',
-    alignItems: 'center',
+    padding: spacing.lg,
     backgroundColor: colors.bgPageTint,
   },
 

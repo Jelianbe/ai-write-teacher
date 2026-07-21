@@ -32,7 +32,7 @@ describe('ProgressDetailPage 条件渲染', () => {
   });
 
   describe('加载状态', () => {
-    it('loading=true 时显示 ActivityIndicator', () => {
+    it('loading=true 时显示 SkeletonDetail', () => {
       const loading = true;
       expect(loading).toBe(true);
     });
