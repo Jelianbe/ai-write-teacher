@@ -140,12 +140,15 @@ CREATE TABLE IF NOT EXISTS diagnosis_results (
   feedback_summary    TEXT,                          -- 反馈摘要文本，可空
   confidence          REAL NOT NULL DEFAULT 0,
   teaching_progress   TEXT DEFAULT NULL,             -- JSON {currentStage,resolvedIssues,totalIssues}
+  target_ref_type     TEXT DEFAULT NULL CHECK(target_ref_type IS NULL OR target_ref_type IN ('manuscript','chapter')),
+  target_ref_id       TEXT DEFAULT NULL,
   timestamp           INTEGER NOT NULL DEFAULT (unixepoch()),
   created_at          INTEGER NOT NULL DEFAULT (unixepoch()),
   UNIQUE(session_id, message_id)
 );
 CREATE INDEX IF NOT EXISTS idx_diagnosis_session ON diagnosis_results(session_id, timestamp);
 CREATE INDEX IF NOT EXISTS idx_diagnosis_message ON diagnosis_results(message_id);
+CREATE INDEX IF NOT EXISTS idx_diagnosis_target  ON diagnosis_results(target_ref_type, target_ref_id);
 ```
 
 **`syndromes` JSON 结构（诊断解析层产出，写库前经 `validateAndBuildDiagnosis` 白名单校验，不信任 AI 原始输出）：**
@@ -340,13 +343,7 @@ CREATE INDEX IF NOT EXISTS idx_attached_files_role ON attached_files(book_id, fi
 
 ## 12. diagnosis_results 增列（诊断归属·Q3 决定）
 
-```sql
--- 相对 8 表方案新增两列（若 v1 已发布则走 ALTER 迁移；未发布直接并入建表）
-target_ref_type TEXT DEFAULT NULL CHECK(target_ref_type IS NULL OR target_ref_type IN ('manuscript','chapter')),
-target_ref_id   TEXT DEFAULT NULL
--- 索引
-CREATE INDEX IF NOT EXISTS idx_diagnosis_target ON diagnosis_results(target_ref_type, target_ref_id);
-```
+> 已在 §5 主表 SQL 中并入建表（target_ref_type / target_ref_id 两列 + idx_diagnosis_target 索引）。
 > 一次诊断记录"针对哪个引用"，让成长页可按**章节/作品**聚合诊断历史（`listDiagnosesForRef`）。不传时缺省取会话主引用。
 
 ## 13. 诊断落库事务更新（第 10 节基础上加第 0 步）
