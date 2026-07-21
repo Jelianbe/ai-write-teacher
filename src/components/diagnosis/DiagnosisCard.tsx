@@ -100,6 +100,7 @@ export function DiagnosisCard({
         style={styles.header}
         onPress={() => setExpanded(!expanded)}
         activeOpacity={0.7}
+        hitSlop={{ top: 2, bottom: 2, left: 0, right: 0 }}
       >
         <View style={styles.headerLeft}>
           <Icon name="📊" size={18} color={colors.textPrimary} />
@@ -217,6 +218,7 @@ export function DiagnosisCard({
                   style={styles.secondaryButton}
                   onPress={onJumpToChapter}
                   activeOpacity={0.8}
+                  hitSlop={{ top: 6, bottom: 6, left: 2, right: 2 }}
                 >
                   <Text style={styles.secondaryButtonText}>{DIAGNOSIS_CARD_TEXT.buttons.viewOriginal}</Text>
                 </TouchableOpacity>
@@ -230,6 +232,7 @@ export function DiagnosisCard({
                   onPress={onApplyRewrite}
                   activeOpacity={0.8}
                   disabled={appliedStatus === 'applied'}
+                  hitSlop={{ top: 6, bottom: 6, left: 2, right: 2 }}
                 >
                   {appliedStatus === 'applied' ? (
                     <View style={styles.appliedRow}>
@@ -250,6 +253,7 @@ export function DiagnosisCard({
                   style={styles.primaryButton}
                   onPress={onStartPractice}
                   activeOpacity={0.8}
+                  hitSlop={{ top: 6, bottom: 6, left: 2, right: 2 }}
                 >
                   <Text style={styles.primaryButtonText}>{DIAGNOSIS_CARD_TEXT.buttons.startPractice}</Text>
                 </TouchableOpacity>

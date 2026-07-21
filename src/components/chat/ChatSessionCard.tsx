@@ -57,6 +57,7 @@ export function ChatSessionCard({ session, onPress, manuscriptTitle }: ChatSessi
       style={styles.card}
       onPress={() => onPress(session)}
       activeOpacity={0.7}
+      hitSlop={{ top: 2, bottom: 2, left: 0, right: 0 }}
     >
       {/* 头像 */}
       <View style={[styles.avatar, { backgroundColor: avatarColor }]}>

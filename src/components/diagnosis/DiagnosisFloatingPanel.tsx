@@ -146,6 +146,7 @@ export function DiagnosisFloatingPanel({
                   style={styles.applyBtn}
                   onPress={() => onApplyRewrite(item)}
                   activeOpacity={PANEL_TEXT.activeOpacity}
+                  hitSlop={{ top: 4, bottom: 4, left: 2, right: 2 }}
                 >
                   <Text style={styles.applyBtnText}>{PANEL_TEXT.applyRewrite}</Text>
                 </TouchableOpacity>
@@ -160,11 +161,12 @@ export function DiagnosisFloatingPanel({
                 style={styles.ignoreBtn}
                 onPress={() => onIgnore(item)}
                 activeOpacity={PANEL_TEXT.activeOpacity}
+                hitSlop={{ top: 4, bottom: 4, left: 2, right: 2 }}
               >
                 <Text style={styles.ignoreBtnText}>{PANEL_TEXT.ignore}</Text>
               </TouchableOpacity>
             ) : null}
-            <TouchableOpacity accessibilityRole="button" style={styles.closeBtn} onPress={onClose} activeOpacity={PANEL_TEXT.activeOpacity}>
+            <TouchableOpacity accessibilityRole="button" style={styles.closeBtn} onPress={onClose} activeOpacity={PANEL_TEXT.activeOpacity} hitSlop={{ top: 4, bottom: 4, left: 2, right: 2 }}>
               <Text style={styles.closeBtnText}>{PANEL_TEXT.close}</Text>
             </TouchableOpacity>
           </View>
