@@ -8,6 +8,7 @@
  * 4. 已诊断标记
  * 5. 新建章节 Modal 表单验证
  */
+import { colors } from '@/config/theme';
 // ─────────────────────────────────────────────────────────────────────
 describe('ManuscriptDetailPage 条件渲染', () => {
   describe('空章节状态', () => {
@@ -26,24 +27,24 @@ describe('ManuscriptDetailPage 条件渲染', () => {
 
   describe('章节状态标签', () => {
     const STATUS_DISPLAY = {
-      draft: { label: '草稿', color: '#9ca3af' },
-      revising: { label: '修订中', color: '#f59e0b' },
-      complete: { label: '已完成', color: '#22c55e' },
+      draft: { label: '草稿', color: colors.statusBadge.draft },
+      revising: { label: '修订中', color: colors.statusBadge.revising },
+      complete: { label: '已完成', color: colors.statusBadge.complete },
     };
 
     it('draft 状态显示"草稿"', () => {
       expect(STATUS_DISPLAY.draft.label).toBe('草稿');
-      expect(STATUS_DISPLAY.draft.color).toBe('#9ca3af');
+      expect(STATUS_DISPLAY.draft.color).toBe(colors.statusBadge.draft);
     });
 
     it('revising 状态显示"修订中"', () => {
       expect(STATUS_DISPLAY.revising.label).toBe('修订中');
-      expect(STATUS_DISPLAY.revising.color).toBe('#f59e0b');
+      expect(STATUS_DISPLAY.revising.color).toBe(colors.statusBadge.revising);
     });
 
     it('complete 状态显示"已完成"', () => {
       expect(STATUS_DISPLAY.complete.label).toBe('已完成');
-      expect(STATUS_DISPLAY.complete.color).toBe('#22c55e');
+      expect(STATUS_DISPLAY.complete.color).toBe(colors.statusBadge.complete);
     });
   });
 

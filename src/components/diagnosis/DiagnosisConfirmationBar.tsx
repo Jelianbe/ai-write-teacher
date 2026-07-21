@@ -35,7 +35,7 @@ const CONFIRM_TEXT = {
   buttons: { confirm: '认同', partial: '部分认同', dispute: '不认同' },
   activeOpacity: 0.7,
   disabledOpacity: 0.6,
-  spinnerColor: '#ffffff',
+  spinnerColor: colors.textOnBrand,
 } as const;
 
 /** 诊断确认栏布局常量 */

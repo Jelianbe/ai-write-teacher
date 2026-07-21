@@ -15,7 +15,7 @@ import { buildMentionPath } from '@/services/mention-parser';
 import type { Manuscript, Chapter, RefType, AttachedFile } from '@/types/db';
 import { EmptyState } from '@/components/shared/EmptyState';
 import { Icon } from '@/components/shared/Icon';
-import { colors, spacing, radius, typography } from '@/config/theme';
+import { colors, spacing, radius, typography, shadows } from '@/config/theme';
 import { UI_LIMITS } from '@/config/shared-constants';
 
 interface ReferencePickerProps {
@@ -610,10 +610,7 @@ const styles = StyleSheet.create({
   },
   tabBtnActive: {
     backgroundColor: colors.bgCard,
-    shadowColor: '#000',
-    shadowOffset: { width: 0, height: 1 },
-    shadowOpacity: 0.05,
-    shadowRadius: 2,
+    ...shadows.card,
     elevation: 2,
   },
   tabText: {

@@ -65,7 +65,7 @@ const styles = StyleSheet.create({
     padding: 20,
   },
   modal: {
-    backgroundColor: '#ffffff',
+    backgroundColor: colors.bgApp,
     borderRadius: 16,
     padding: 24,
     width: '100%',
@@ -87,12 +87,12 @@ const styles = StyleSheet.create({
   title: {
     fontSize: 18,
     fontWeight: '700',
-    color: '#1f2937',
+    color: colors.textGrayStrong,
     textAlign: 'center',
   },
   message: {
     fontSize: 14,
-    color: '#6b7280',
+    color: colors.textTertiary,
     textAlign: 'center',
     lineHeight: 20,
   },
@@ -112,13 +112,13 @@ const styles = StyleSheet.create({
   continueButtonText: {
     fontSize: 15,
     fontWeight: '600',
-    color: '#ffffff',
+    color: colors.textOnBrand,
   },
   skipButton: {
     flex: 1,
-    backgroundColor: '#ffffff',
+    backgroundColor: colors.bgApp,
     borderWidth: 1,
-    borderColor: '#d1d5db',
+    borderColor: colors.borderSolid,
     borderRadius: 10,
     paddingVertical: 14,
     alignItems: 'center',
@@ -126,6 +126,6 @@ const styles = StyleSheet.create({
   skipButtonText: {
     fontSize: 15,
     fontWeight: '600',
-    color: '#6b7280',
+    color: colors.textTertiary,
   },
 });

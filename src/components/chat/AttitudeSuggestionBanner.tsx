@@ -65,10 +65,10 @@ export function AttitudeSuggestionBanner({
 const BANNER_LAYOUT = {
   buttonPaddingH: 14,
   buttonPaddingV: spacing.sm2,
-  upgradeBg: '#fef3c7',
-  upgradeBorder: '#fcd34d',
-  downgradeBg: '#dbeafe',
-  downgradeBorder: '#93c5fd',
+  upgradeBg: colors.resultBg.partial,
+  upgradeBorder: colors.warningBorder,
+  downgradeBg: colors.infoSoft,
+  downgradeBorder: colors.infoBorder,
   dismissButtonBg: 'rgba(255,255,255,0.5)',
 } as const;
 

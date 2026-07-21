@@ -22,7 +22,7 @@ import { EmptyState } from '@/components/shared/EmptyState';
 import { perf } from '@/services/performance';
 import { logWarn } from '@/services/error-logger';
 import { colors, spacing, radius, typography } from '@/config/theme';
-import { formatWordCount } from '@/config/shared-constants';
+import { formatWordCount, AVATAR_COLORS } from '@/config/shared-constants';
 import { Icon } from '@/components/shared/Icon';
 import { showToast } from '@/store/toast-store';
 
@@ -57,17 +57,11 @@ function formatChapterDiagnosed(n: number): string {
   return `${n}章已诊断`;
 }
 
-/** 作品卡片图标背景色轮换 */
-const BOOK_ICON_BG = {
-  purple: '#D2CCFF',
-  blue: '#CCE6FF',
-  green: '#E5EAFF',
-} as const;
-
+/** 作品卡片图标背景色轮换（复用 AVATAR_COLORS 前 3 项） */
 const BOOK_ICON_STYLES = [
-  { backgroundColor: BOOK_ICON_BG.purple },
-  { backgroundColor: BOOK_ICON_BG.blue },
-  { backgroundColor: BOOK_ICON_BG.green },
+  { backgroundColor: AVATAR_COLORS[0] },
+  { backgroundColor: AVATAR_COLORS[1] },
+  { backgroundColor: AVATAR_COLORS[2] },
 ] as const;
 
 export default function BookshelfPage() {
@@ -383,13 +377,13 @@ const styles = StyleSheet.create({
     flexShrink: 0,
   },
   iconPurple: {
-    backgroundColor: BOOK_ICON_BG.purple,
+    backgroundColor: AVATAR_COLORS[0],
   },
   iconBlue: {
-    backgroundColor: BOOK_ICON_BG.blue,
+    backgroundColor: AVATAR_COLORS[1],
   },
   iconGreen: {
-    backgroundColor: BOOK_ICON_BG.green,
+    backgroundColor: AVATAR_COLORS[2],
   },
   cardIconText: {
     fontSize: 16,

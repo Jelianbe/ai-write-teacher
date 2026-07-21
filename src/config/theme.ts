@@ -24,6 +24,11 @@ export const colors = {
   textDisabled: '#A1A1A1',
   textOnBrand: '#FFFFFF',
   textBrand: '#4B3FE3',
+  // ── 品牌色上的文字/分隔（用于品牌色背景上的次级文字）──
+  textOnBrandSecondary: 'rgba(255, 255, 255, 0.7)',
+  textOnBrandEmphasis: 'rgba(255, 255, 255, 0.85)',
+  textOnBrandMuted: 'rgba(255, 255, 255, 0.6)',
+  dividerOnBrand: 'rgba(255, 255, 255, 0.2)',
 
   // ── 品牌色 ──
   brand: '#4B3FE3',
@@ -60,6 +65,19 @@ export const colors = {
   dangerBg: 'rgba(232, 70, 58, 0.12)',
   dangerBorder: 'rgba(232, 70, 58, 0.16)',
   info: '#2F74FF',
+
+  // ── 状态徽章色（章节状态等，与 success/warning 色相不同）──
+  statusBadge: {
+    draft: '#9CA3AF', // 灰色（草稿）
+    revising: '#F59E0B', // amber-500（修改中）
+    complete: '#22C55E', // green-500（已完成）
+  },
+
+  // ── 软色背景（用于 Banner/Tag）──
+  warningSoft: 'rgba(226, 121, 0, 0.12)', // 等同 severityBg.L2
+  warningBorder: '#FCD34D',
+  infoSoft: '#DBEAFE',
+  infoBorder: '#93C5FD',
 
   // ── 阶段色 ──
   phase: {
@@ -102,6 +120,7 @@ export const colors = {
 
   // ── 遮罩层（Modal/Sheet 背景） ──
   overlayStrong: 'rgba(0, 0, 0, 0.5)',
+  overlayStronger: 'rgba(0, 0, 0, 0.55)',
   overlayMedium: 'rgba(0, 0, 0, 0.4)',
   overlayLight: 'rgba(0, 0, 0, 0.32)',
   overlaySubtle: 'rgba(0, 0, 0, 0.04)',
@@ -179,6 +198,22 @@ export const shadows = {
     shadowOpacity: 0.05,
     shadowRadius: 8,
     elevation: 2,
+  },
+  /** 下拉菜单/浮层阴影 */
+  dropdown: {
+    shadowColor: '#000',
+    shadowOffset: { width: 0, height: 4 },
+    shadowOpacity: 0.15,
+    shadowRadius: 12,
+    elevation: 8,
+  },
+  /** 庆典弹窗阴影 */
+  celebration: {
+    shadowColor: '#000',
+    shadowOffset: { width: 0, height: 8 },
+    shadowOpacity: 0.2,
+    shadowRadius: 24,
+    elevation: 16,
   },
 } as const;
 

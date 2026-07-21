@@ -27,9 +27,9 @@ interface ChapterSectionProps {
 }
 
 const CHAPTER_STATUS_DISPLAY: Record<ChapterStatus, { label: string; color: string }> = {
-  draft: { label: '草稿', color: '#9ca3af' },
-  revising: { label: '修订中', color: '#f59e0b' },
-  complete: { label: '已完成', color: '#22c55e' },
+  draft: { label: '草稿', color: colors.statusBadge.draft },
+  revising: { label: '修订中', color: colors.statusBadge.revising },
+  complete: { label: '已完成', color: colors.statusBadge.complete },
 };
 
 const FILTERS = ['全部', '已完成', '待诊断'] as const;
@@ -297,7 +297,7 @@ export function ChapterSection({
               value={newChapterTitle}
               onChangeText={setNewChapterTitle}
               placeholder="输入章节标题"
-              placeholderTextColor="#9ca3af"
+              placeholderTextColor={colors.textDisabled}
               autoFocus
             />
             <View style={styles.modalButtons}>
@@ -468,7 +468,7 @@ const styles = StyleSheet.create({
     flexDirection: 'row',
     alignItems: 'center',
     gap: spacing.xs,
-    backgroundColor: 'rgba(64, 176, 139, 0.12)',
+    backgroundColor: colors.successSoft,
     paddingHorizontal: spacing.md,
     paddingVertical: spacing.xs,
     borderRadius: radius.sm,
@@ -480,7 +480,7 @@ const styles = StyleSheet.create({
   },
   diagnosedText: {
     fontSize: 10,
-    color: colors.successActive || '#1E8B56',
+    color: colors.successActive,
     fontWeight: '500',
   },
   diagSummaryRow: {
@@ -492,7 +492,7 @@ const styles = StyleSheet.create({
   diagCount: {
     fontSize: 11,
     fontWeight: '600',
-    backgroundColor: 'rgba(0,0,0,0.04)',
+    backgroundColor: colors.overlaySubtle,
     paddingHorizontal: spacing.sm,
     paddingVertical: spacing.xs,
     borderRadius: radius.sm,
@@ -505,7 +505,7 @@ const styles = StyleSheet.create({
   analyzeButton: {
     paddingHorizontal: spacing.base,
     paddingVertical: spacing.md,
-    backgroundColor: 'rgba(64, 176, 139, 0.12)',
+    backgroundColor: colors.successSoft,
     borderRadius: radius.md,
   },
   analyzeButtonText: {

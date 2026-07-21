@@ -6,7 +6,7 @@ import {
   Dimensions,
   TouchableOpacity,
 } from 'react-native';
-import { colors, spacing, radius, typography } from '@/config/theme';
+import { colors, spacing, radius, typography, shadows } from '@/config/theme';
 
 const { width: SCREEN_W, height: SCREEN_H } = Dimensions.get('window');
 
@@ -174,7 +174,7 @@ export function MilestoneCelebration({
 const styles = StyleSheet.create({
   overlay: {
     ...StyleSheet.absoluteFill,
-    backgroundColor: 'rgba(0,0,0,0.55)',
+    backgroundColor: colors.overlayStronger,
     justifyContent: 'center',
     alignItems: 'center',
     zIndex: 999,
@@ -189,11 +189,7 @@ const styles = StyleSheet.create({
     padding: spacing.xxl,
     backgroundColor: colors.bgApp,
     borderRadius: radius.xxl,
-    shadowColor: '#000',
-    shadowOffset: { width: 0, height: 8 },
-    shadowOpacity: 0.2,
-    shadowRadius: 24,
-    elevation: 16,
+    ...shadows.celebration,
   },
   title: {
     fontSize: typography.title.fontSize,

@@ -142,7 +142,7 @@ const styles = StyleSheet.create({
     width: spacing.huge,
     height: spacing.huge,
     borderRadius: radius.full,
-    backgroundColor: colors.successActive || '#1E8B56',
+    backgroundColor: colors.successActive,
     alignItems: 'center',
     justifyContent: 'center',
     marginBottom: spacing.lg,

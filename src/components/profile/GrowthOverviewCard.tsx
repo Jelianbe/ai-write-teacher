@@ -133,7 +133,7 @@ const styles = StyleSheet.create({
   },
   profileStatus: {
     fontSize: typography.md.fontSize,
-    color: `rgba(255,255,255,${GROWTH_DEFAULTS.textOpacity})`,
+    color: colors.textOnBrandSecondary,
     marginTop: spacing.xs,
   },
   statsRow: {
@@ -152,14 +152,14 @@ const styles = StyleSheet.create({
   },
   statLabel: {
     fontSize: typography.sm.fontSize,
-    color: `rgba(255,255,255,${GROWTH_DEFAULTS.textOpacity})`,
+    color: colors.textOnBrandSecondary,
   },
   bottomRow: {
     marginTop: spacing.base,
   },
   divider: {
     height: 1,
-    backgroundColor: `rgba(255,255,255,${GROWTH_DEFAULTS.dividerOpacity})`,
+    backgroundColor: colors.dividerOnBrand,
     marginBottom: spacing.base,
   },
   detailLink: {
@@ -169,11 +169,11 @@ const styles = StyleSheet.create({
   },
   detailText: {
     fontSize: typography.base.fontSize,
-    color: `rgba(255,255,255,${GROWTH_DEFAULTS.textEmphasisOpacity})`,
+    color: colors.textOnBrandEmphasis,
     fontWeight: '500',
   },
   detailArrow: {
     fontSize: typography.xxl.fontSize,
-    color: `rgba(255,255,255,${GROWTH_DEFAULTS.arrowOpacity})`,
+    color: colors.textOnBrandMuted,
   },
 });

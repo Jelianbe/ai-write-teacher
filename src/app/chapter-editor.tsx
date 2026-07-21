@@ -27,7 +27,7 @@ import { useUndoRedo } from '@/hooks/useUndoRedo';
 import { DiagnosisFloatingPanel } from '@/components/diagnosis/DiagnosisFloatingPanel';
 import type { DiagnosisItem } from '@/components/diagnosis/DiagnosisFloatingPanel';
 import { PageHeader } from '@/components/shared/PageHeader';
-import { colors, spacing, radius, typography } from '@/config/theme';
+import { colors, spacing, radius, typography, shadows } from '@/config/theme';
 import { Icon } from '@/components/shared/Icon';
 import { CHAPTER_LIMITS, DEBOUNCE } from '@/config/shared-constants';
 import type { Syndrome } from '@/types/db';
@@ -647,7 +647,7 @@ const styles = StyleSheet.create({
     backgroundColor: colors.bgApp,
   },
   offlineBar: {
-    backgroundColor: 'rgba(226, 121, 0, 0.12)',
+    backgroundColor: colors.severityBg.L2,
     paddingHorizontal: spacing.lg,
     paddingVertical: spacing.md,
   },
@@ -759,11 +759,7 @@ const styles = StyleSheet.create({
     transform: [{ translateX: -100 }],
     backgroundColor: colors.bgApp,
     borderRadius: radius.xl,
-    shadowColor: '#000',
-    shadowOffset: { width: 0, height: 4 },
-    shadowOpacity: 0.15,
-    shadowRadius: 12,
-    elevation: 8,
+    ...shadows.dropdown,
     paddingHorizontal: spacing.xs,
     paddingVertical: spacing.xs,
     borderWidth: 1,
