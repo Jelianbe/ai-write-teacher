@@ -7,6 +7,7 @@ import { setupGlobalErrorHandlers } from '@/services/error-logger';
 import { OnboardingFlow } from '@/components/onboarding/OnboardingFlow';
 import { getOnboardingCompleted, setOnboardingCompleted } from '@/db/dao/basic-dao';
 import { ToastContainer } from '@/components/shared/Toast';
+import { ThemeProvider } from '@/config/theme';
 
 export default function RootLayout() {
   const [showOnboarding, setShowOnboarding] = useState<boolean | null>(null);
@@ -36,24 +37,26 @@ export default function RootLayout() {
 
   return (
     <ErrorBoundary componentName="RootLayout">
-      <PerfMonitor name="root">
-        <View style={{ flex: 1 }}>
-          <Stack>
-            <Stack.Screen name="(tabs)" options={{ headerShown: false }} />
-            <Stack.Screen name="progress-detail" options={{ headerShown: false }} />
-            <Stack.Screen name="manuscript-detail" options={{ headerShown: false }} />
-            <Stack.Screen name="chapter-editor" options={{ headerShown: false }} />
-            <Stack.Screen name="chat-list" options={{ headerShown: false }} />
-            <Stack.Screen name="create-project" options={{ headerShown: false }} />
-            <Stack.Screen name="project-settings" options={{ headerShown: false }} />
-            <Stack.Screen name="materials" options={{ headerShown: false }} />
-            <Stack.Screen name="settings" options={{ headerShown: false }} />
-            <Stack.Screen name="import-confirm" options={{ headerShown: false }} />
-            <Stack.Screen name="+not-found" />
-          </Stack>
-          <ToastContainer />
-        </View>
-      </PerfMonitor>
+      <ThemeProvider>
+        <PerfMonitor name="root">
+          <View style={{ flex: 1 }}>
+            <Stack>
+              <Stack.Screen name="(tabs)" options={{ headerShown: false }} />
+              <Stack.Screen name="progress-detail" options={{ headerShown: false }} />
+              <Stack.Screen name="manuscript-detail" options={{ headerShown: false }} />
+              <Stack.Screen name="chapter-editor" options={{ headerShown: false }} />
+              <Stack.Screen name="chat-list" options={{ headerShown: false }} />
+              <Stack.Screen name="create-project" options={{ headerShown: false }} />
+              <Stack.Screen name="project-settings" options={{ headerShown: false }} />
+              <Stack.Screen name="materials" options={{ headerShown: false }} />
+              <Stack.Screen name="settings" options={{ headerShown: false }} />
+              <Stack.Screen name="import-confirm" options={{ headerShown: false }} />
+              <Stack.Screen name="+not-found" />
+            </Stack>
+            <ToastContainer />
+          </View>
+        </PerfMonitor>
+      </ThemeProvider>
     </ErrorBoundary>
   );
 }
