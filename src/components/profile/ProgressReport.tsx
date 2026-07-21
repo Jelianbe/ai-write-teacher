@@ -61,7 +61,7 @@ export function ProgressReport({ report, sessionId: _sessionId, onBack }: Progre
   return (
     <View style={styles.container}>
       <View style={styles.header}>
-        <TouchableOpacity accessibilityRole="button" onPress={onBack} style={styles.headerButton}>
+        <TouchableOpacity accessibilityRole="button" onPress={onBack} style={styles.headerButton} hitSlop={{ top: 10, bottom: 10, left: 0, right: 0 }}>
           <Text style={styles.backText}>{REPORT_TEXT.back}</Text>
         </TouchableOpacity>
         <Text style={styles.title}>{REPORT_TEXT.title}</Text>

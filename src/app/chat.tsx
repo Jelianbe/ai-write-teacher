@@ -444,7 +444,7 @@ export default function ChatPage() {
         {error && (
           <View style={styles.errorBar}>
             <Text style={styles.errorText} numberOfLines={2}>{error}</Text>
-            <TouchableOpacity accessibilityRole="button" onPress={clearError}><Icon name="close" size={typography.lg.fontSize} color={colors.dangerText} /></TouchableOpacity>
+            <TouchableOpacity accessibilityRole="button" onPress={clearError} hitSlop={{ top: 14, bottom: 14, left: 14, right: 14 }}><Icon name="close" size={typography.lg.fontSize} color={colors.dangerText} /></TouchableOpacity>
           </View>
         )}
 

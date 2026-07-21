@@ -469,6 +469,7 @@ export default function ChapterEditorPage() {
               style={[styles.countTag, { backgroundColor: colors.severityBg.L3 }]}
               onPress={() => handleDiagnosisTagPress('L3')}
               activeOpacity={0.7}
+              hitSlop={{ top: 14, bottom: 14, left: 4, right: 4 }}
             >
               <Text style={[styles.countTagText, { color: colors.severity.L3 }]}>
                 L3×{diagnosisCounts.L3}
@@ -480,6 +481,7 @@ export default function ChapterEditorPage() {
               style={[styles.countTag, { backgroundColor: colors.severityBg.L2 }]}
               onPress={() => handleDiagnosisTagPress('L2')}
               activeOpacity={0.7}
+              hitSlop={{ top: 14, bottom: 14, left: 4, right: 4 }}
             >
               <Text style={[styles.countTagText, { color: colors.severity.L2 }]}>
                 L2×{diagnosisCounts.L2}
@@ -491,6 +493,7 @@ export default function ChapterEditorPage() {
               style={[styles.countTag, { backgroundColor: colors.severityBg.L1 }]}
               onPress={() => handleDiagnosisTagPress('L1')}
               activeOpacity={0.7}
+              hitSlop={{ top: 14, bottom: 14, left: 4, right: 4 }}
             >
               <Text style={[styles.countTagText, { color: colors.severity.L1 }]}>
                 L1×{diagnosisCounts.L1}
@@ -532,6 +535,7 @@ export default function ChapterEditorPage() {
             accessibilityHint="让月笙诊断选中的这段文字"
             style={styles.selectionMenuBtn}
             onPress={handleDiagnoseSelection}
+            hitSlop={{ top: 6, bottom: 6, left: 2, right: 2 }}
           >
             <Icon name="search" size={18} color={colors.textPrimary} />
             <Text style={styles.selectionMenuText}>诊断这段文字</Text>
@@ -545,6 +549,7 @@ export default function ChapterEditorPage() {
           onPress={handleSaveNow}
           disabled={saving}
           activeOpacity={0.6}
+          hitSlop={{ top: 13, bottom: 13, left: 4, right: 4 }}
         >
           <View style={saving ? styles.toolbarBtnDisabled : null}>
             <Icon name="save" size={18} color={colors.textPrimary} />
@@ -557,6 +562,7 @@ export default function ChapterEditorPage() {
           onPress={undo}
           disabled={!canUndo}
           activeOpacity={0.6}
+          hitSlop={{ top: 13, bottom: 13, left: 4, right: 4 }}
         >
           <Icon name="arrow-undo" size={18} color={!canUndo ? colors.textDisabled : colors.textPrimary} />
           <Text style={[styles.toolbarBtnLabel, !canUndo && styles.toolbarBtnDisabledText]}>
@@ -569,6 +575,7 @@ export default function ChapterEditorPage() {
           onPress={redo}
           disabled={!canRedo}
           activeOpacity={0.6}
+          hitSlop={{ top: 13, bottom: 13, left: 4, right: 4 }}
         >
           <Icon name="arrow-redo" size={18} color={!canRedo ? colors.textDisabled : colors.textPrimary} />
           <Text style={[styles.toolbarBtnLabel, !canRedo && styles.toolbarBtnDisabledText]}>
@@ -581,6 +588,7 @@ export default function ChapterEditorPage() {
           onPress={handleDiagnosePress}
           disabled={isOffline}
           activeOpacity={0.6}
+          hitSlop={{ top: 13, bottom: 13, left: 4, right: 4 }}
         >
           <View style={isOffline ? styles.toolbarBtnDisabled : null}>
             <Icon name="search" size={18} color={colors.textPrimary} />

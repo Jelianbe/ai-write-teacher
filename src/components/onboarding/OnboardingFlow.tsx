@@ -72,6 +72,7 @@ export function OnboardingFlow({ onComplete }: OnboardingFlowProps) {
         accessibilityHint="直接进入应用"
         style={styles.skipBtn}
         onPress={onComplete}
+        hitSlop={{ top: 12, bottom: 12, left: 10, right: 10 }}
       >
         <Text style={styles.skipBtnText}>跳过</Text>
       </TouchableOpacity>

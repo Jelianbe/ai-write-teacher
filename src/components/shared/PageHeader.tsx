@@ -69,6 +69,7 @@ export function PageHeader({
             disabled={rightAction.disabled}
             style={[styles.rightBtn, rightAction.disabled && styles.rightBtnDisabled]}
             activeOpacity={0.7}
+            hitSlop={{ top: 10, bottom: 10, left: 0, right: 0 }}
           >
             <Text style={[styles.rightBtnText, rightAction.disabled && styles.rightBtnTextDisabled]}>
               {rightAction.label}

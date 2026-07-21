@@ -29,6 +29,7 @@ export function Breadcrumb({ items }: BreadcrumbProps) {
               disabled={!item.onPress || isLast}
               onPress={item.onPress}
               activeOpacity={0.6}
+              hitSlop={{ top: 12, bottom: 12, left: 10, right: 10 }}
             >
               <Text
                 style={[

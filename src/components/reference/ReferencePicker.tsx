@@ -241,7 +241,7 @@ export function ReferencePicker({ visible, onClose, onSelect, onSelectMention, m
               autoCorrect={false}
             />
             {searchQuery && (
-              <TouchableOpacity accessibilityRole="button" onPress={() => setSearchQuery('')}>
+              <TouchableOpacity accessibilityRole="button" onPress={() => setSearchQuery('')} hitSlop={{ top: 14, bottom: 14, left: 14, right: 14 }}>
                 <Icon name="close" size={16} color={colors.textDisabled} />
               </TouchableOpacity>
             )}

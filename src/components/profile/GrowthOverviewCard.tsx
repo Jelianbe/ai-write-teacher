@@ -91,6 +91,7 @@ export function GrowthOverviewCard({
         <TouchableOpacity accessibilityRole="button"
           style={styles.detailLink}
           onPress={handleViewDetail}
+          hitSlop={{ top: 12, bottom: 12, left: 10, right: 10 }}
         >
           <Text style={styles.detailText}>{GROWTH_LABELS.detailLink}</Text>
           <Text style={styles.detailArrow}>›</Text>

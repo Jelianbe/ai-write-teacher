@@ -268,6 +268,7 @@ export const MessageBubble = memo(function MessageBubble({
                   onPress={onRetryLastMessage}
                   disabled={isStreaming}
                   activeOpacity={0.8}
+                  hitSlop={{ top: 10, bottom: 10, left: 2, right: 2 }}
                 >
                   <Icon name="⚠" size={14} color={colors.danger} />
                   <Text style={styles.retryText}>发送失败，点击重试</Text>
@@ -307,6 +308,7 @@ export const MessageBubble = memo(function MessageBubble({
                         style={styles.adoptActionBtn}
                         onPress={() => onAdoptToChapter(message)}
                         activeOpacity={0.7}
+                        hitSlop={{ top: 12, bottom: 12, left: 2, right: 2 }}
                       >
                         <Icon name="📥" size={12} color={colors.success} />
                       <Text style={styles.adoptActionBtnText}>采纳到章节</Text>
@@ -317,6 +319,7 @@ export const MessageBubble = memo(function MessageBubble({
                         style={styles.saveActionBtn}
                         onPress={() => onSaveToFile(message)}
                         activeOpacity={0.7}
+                        hitSlop={{ top: 12, bottom: 12, left: 2, right: 2 }}
                       >
                         <Icon name="💾" size={12} color={colors.brand} />
                         <Text style={styles.saveActionBtnText}>保存到文件</Text>

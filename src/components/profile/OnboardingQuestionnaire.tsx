@@ -118,7 +118,7 @@ export function OnboardingQuestionnaire({
           {/* Header */}
           <View style={styles.header}>
             <Text style={styles.headerTitle}>写作偏好问卷</Text>
-            <TouchableOpacity accessibilityRole="button" onPress={onSkip} activeOpacity={0.7}>
+            <TouchableOpacity accessibilityRole="button" onPress={onSkip} activeOpacity={0.7} hitSlop={{ top: 12, bottom: 12, left: 10, right: 10 }}>
               <Text style={styles.skipText}>跳过问卷</Text>
             </TouchableOpacity>
           </View>
