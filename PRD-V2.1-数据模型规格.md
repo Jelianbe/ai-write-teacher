@@ -6,6 +6,8 @@
 
 ---
 
+> **文档结构说明**：正文 §1-8 列前 8 张主表，附录 V2.1.1（§11 session_reference）、V2.1.2（app_state、error_logs）、V2.1.3（attached_files）列后 4 张扩展表，共 12 张。schema.ts 含前 11 张，第 12 张 attached_files 由 migrations.ts v5 增量建。
+
 ## 0. 通用约定（12 张表统一遵守）
 
 | 约定 | 规则 |
@@ -35,13 +37,14 @@ CREATE TABLE IF NOT EXISTS manuscripts (
   title       TEXT NOT NULL DEFAULT '',
   description TEXT NOT NULL DEFAULT '',
   genre       TEXT NOT NULL DEFAULT '',
+  language    TEXT NOT NULL DEFAULT '中文',
   status      TEXT NOT NULL DEFAULT 'active' CHECK(status IN ('active','archived')),
   sort_order  INTEGER NOT NULL DEFAULT 0,
   created_at  INTEGER NOT NULL DEFAULT (unixepoch()),
   updated_at  INTEGER NOT NULL DEFAULT (unixepoch())
 );
 ```
-> 直接沿用旧项目 `013_manuscripts.sql`，无改动。
+> 沿用旧项目 `013_manuscripts.sql`。`language` 列由 migrations v6 / SCHEMA_V1 同步引入，默认 '中文'。
 
 ---
 
@@ -56,6 +59,8 @@ CREATE TABLE IF NOT EXISTS chapters (
   word_count    INTEGER NOT NULL DEFAULT 0,
   sort_order    INTEGER NOT NULL DEFAULT 0,
   status        TEXT NOT NULL DEFAULT 'draft' CHECK(status IN ('draft','revising','complete')),
+  last_diagnosed_at INTEGER DEFAULT NULL,               -- 最后一次诊断时间，migrations v2 增列
+  previous_content  TEXT DEFAULT NULL,                  -- 修订前内容备份，migrations v7 增列
   created_at    INTEGER NOT NULL DEFAULT (unixepoch()),
   updated_at    INTEGER NOT NULL DEFAULT (unixepoch())
 );
@@ -111,11 +116,13 @@ CREATE TABLE IF NOT EXISTS messages (
   session_id TEXT NOT NULL REFERENCES sessions(id) ON DELETE CASCADE,
   role       TEXT NOT NULL CHECK(role IN ('user','assistant','system')),
   content    TEXT NOT NULL,
+  message_type TEXT DEFAULT 'chat',                     -- 消息类型，migrations v3 增列
   timestamp  INTEGER NOT NULL DEFAULT (unixepoch())
 );
 CREATE INDEX IF NOT EXISTS idx_messages_session ON messages(session_id, timestamp);
+CREATE INDEX IF NOT EXISTS idx_messages_type ON messages(message_type);
 ```
-> 沿用旧项目 adapter 里的 messages 定义，`role` 补 CHECK 约束。诊断卡片不单独存消息，通过 `diagnosis_results.message_id` 关联到触发那条 assistant 消息。
+> 沿用旧项目 adapter 里的 messages 定义，`role` 补 CHECK 约束。诊断卡片不单独存消息，通过 `diagnosis_results.message_id` 关联到触发那条 assistant 消息。`message_type` 由 migrations v3 增列（chat/diagnosis_card 等类型）。
 
 ---
 
@@ -130,6 +137,7 @@ CREATE TABLE IF NOT EXISTS diagnosis_results (
   suggested_actions   TEXT NOT NULL DEFAULT '[]',    -- JSON 数组
   root_cause_analysis TEXT,                          -- 根因分析文本，可空
   next_focus          TEXT,                          -- 下一步聚焦点，可空
+  feedback_summary    TEXT,                          -- 反馈摘要文本，可空
   confidence          REAL NOT NULL DEFAULT 0,
   teaching_progress   TEXT DEFAULT NULL,             -- JSON {currentStage,resolvedIssues,totalIssues}
   timestamp           INTEGER NOT NULL DEFAULT (unixepoch()),
@@ -191,8 +199,10 @@ CREATE TABLE IF NOT EXISTS active_problem (
   resolved_at   INTEGER DEFAULT NULL
 );
 CREATE INDEX IF NOT EXISTS idx_active_problem_session ON active_problem(session_id, status);
+CREATE UNIQUE INDEX IF NOT EXISTS uq_active_problem_session_syndrome
+  ON active_problem(session_id, syndrome_id);
 ```
-> 旧项目把活跃问题塞在 `teaching_state.active_problems` JSON 里；P0 文档要求独立成表——独立表更好查"当前还没解决的问题"，也让 `diagnosis_summary.resolved/total` 的分子分母有可靠来源。诊断写入时，新识别症候 upsert 为 `active`，被判定解决时置 `resolved` + `resolved_at`。
+> 旧项目把活跃问题塞在 `teaching_state.active_problems` JSON 里；P0 文档要求独立成表——独立表更好查"当前还没解决的问题"，也让 `diagnosis_summary.resolved/total` 的分子分母有可靠来源。诊断写入时，新识别症候 upsert 为 `active`，被判定解决时置 `resolved` + `resolved_at`。`uq_active_problem_session_syndrome` 保证同一会话同一症候只有一条 active 记录。
 
 ---
 
@@ -204,6 +214,7 @@ CREATE TABLE IF NOT EXISTS student_model (
   session_id          TEXT NOT NULL REFERENCES sessions(id) ON DELETE SET NULL,
   attitude_preference TEXT DEFAULT NULL,             -- 用户偏好的态度档位
   teaching_history    TEXT NOT NULL DEFAULT '[]',    -- JSON，系统内部字段，不渲染到 UI
+  onboarding_data TEXT DEFAULT NULL,                    -- 入门问卷数据 JSON，migrations v4 增列
   created_at          INTEGER NOT NULL DEFAULT (unixepoch()),
   updated_at          INTEGER NOT NULL DEFAULT (unixepoch())
 );
@@ -275,6 +286,57 @@ CREATE INDEX        IF NOT EXISTS idx_session_reference_target  ON session_refer
 **主引用规则（Q4 决定）：** 每个对话最多一条 `is_primary=1`，作为会话标题/默认上下文来源。置主引用时同步回写 `sessions.manuscript_id/chapter_id` 冗余缓存（章节主引用连带回填其所属作品）。删除主引用时自动改选最早一条为新主引用，无引用则清空缓存。
 
 **软引用说明：** `ref_id` 因跨 manuscript/chapter 两类，无法用单一强外键。作品/章节删除时需**应用层**或触发器清理对应 session_reference 行（P0 由删除作品/章节的 DAO 负责级联清理，后续可加触发器）。
+
+## 11.2 app_state（第 10 张表·应用级 key-value 存储）
+
+```sql
+CREATE TABLE IF NOT EXISTS app_state (
+  key        TEXT PRIMARY KEY,
+  value      TEXT NOT NULL DEFAULT '',
+  updated_at INTEGER NOT NULL DEFAULT (unixepoch())
+);
+```
+> FSRS 卡片跨会话存储、配置等 key-value 数据。SCHEMA_V1 直接建。
+
+## 11.3 error_logs（第 11 张表·应用错误日志）
+
+```sql
+CREATE TABLE IF NOT EXISTS error_logs (
+  id          TEXT PRIMARY KEY,
+  level       TEXT NOT NULL DEFAULT 'error' CHECK(level IN ('debug','info','warn','error','fatal')),
+  category    TEXT NOT NULL DEFAULT 'general' CHECK(category IN ('general','api','database','render','network','skill','validation')),
+  message     TEXT NOT NULL,
+  stack       TEXT DEFAULT NULL,
+  context     TEXT DEFAULT NULL,    -- JSON：{ sessionId, phase, subphase, component, ... }
+  device_info TEXT DEFAULT NULL,    -- JSON：{ platform, version, model }
+  created_at  INTEGER NOT NULL DEFAULT (unixepoch())
+);
+CREATE INDEX IF NOT EXISTS idx_error_logs_level    ON error_logs(level, created_at DESC);
+CREATE INDEX IF NOT EXISTS idx_error_logs_category ON error_logs(category, created_at DESC);
+CREATE INDEX IF NOT EXISTS idx_error_logs_created  ON error_logs(created_at DESC);
+```
+> 调试和故障排查用。SCHEMA_V1 直接建。`error-logger.ts` 写入。
+
+## 11.4 attached_files（第 12 张表·章节附属文件）
+
+```sql
+CREATE TABLE IF NOT EXISTS attached_files (
+  id            TEXT PRIMARY KEY,
+  book_id       TEXT NOT NULL REFERENCES manuscripts(id) ON DELETE CASCADE,
+  file_name     TEXT NOT NULL DEFAULT '',
+  file_role     TEXT NOT NULL DEFAULT 'general'
+                CHECK(file_role IN ('outline','material','general')),
+  mime_type     TEXT NOT NULL DEFAULT 'text/plain',
+  content       TEXT NOT NULL DEFAULT '',
+  byte_size     INTEGER NOT NULL DEFAULT 0,
+  sort_order    INTEGER NOT NULL DEFAULT 0,
+  created_at    INTEGER NOT NULL DEFAULT (unixepoch()),
+  updated_at    INTEGER NOT NULL DEFAULT (unixepoch())
+);
+CREATE INDEX IF NOT EXISTS idx_attached_files_book ON attached_files(book_id, sort_order);
+CREATE INDEX IF NOT EXISTS idx_attached_files_role ON attached_files(book_id, file_role);
+```
+> 章节附属文件（大纲/素材/通用）。**由 migrations v5 增量建，不在 SCHEMA_V1 中**。DAO：`src/db/dao/file-dao.ts`。
 
 ## 12. diagnosis_results 增列（诊断归属·Q3 决定）
 
