@@ -15,16 +15,14 @@ const SUBPHASE_LABELS: Record<TeachingSubphase, string> = {
 
 const SUBPHASE_LAYOUT = {
   dotSize: 8,
-  diagnosisBg: '#dbeafe',
-  practiceBg: '#ffedd5',
 } as const;
 
 export function SubphaseIndicator({ subphase }: SubphaseIndicatorProps) {
   const { colors } = useThemeColors();
   const subphaseColors = useMemo<Record<TeachingSubphase, { bg: string; text: string; dot: string }>>(
     () => ({
-      DIAGNOSIS: { bg: SUBPHASE_LAYOUT.diagnosisBg, text: colors.info, dot: colors.info },
-      PRACTICE: { bg: SUBPHASE_LAYOUT.practiceBg, text: colors.warning, dot: colors.warning },
+      DIAGNOSIS: { bg: colors.infoSoft, text: colors.info, dot: colors.info },
+      PRACTICE: { bg: colors.warningSoftBg, text: colors.warning, dot: colors.warning },
       FEEDBACK: { bg: colors.resultBg.passed, text: colors.success, dot: colors.success },
     }),
     [colors]

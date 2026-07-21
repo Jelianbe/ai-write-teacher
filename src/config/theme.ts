@@ -85,8 +85,9 @@ export const lightColors = {
 
   // ── 软色背景（用于 Banner/Tag）──
   warningSoft: 'rgba(226, 121, 0, 0.12)', // 等同 severityBg.L2
+  warningSoftBg: '#FFEDD5', // 练习阶段纯色背景（SubphaseIndicator）
   warningBorder: '#FCD34D',
-  infoSoft: '#DBEAFE',
+  infoSoft: '#DBEAFE', // 诊断阶段纯色背景（SubphaseIndicator）
   infoBorder: '#93C5FD',
 
   // ── 阶段色 ──
@@ -213,8 +214,9 @@ export const darkColors = {
 
   // ── 软色背景 ──
   warningSoft: 'rgba(245, 166, 35, 0.15)',
+  warningSoftBg: 'rgba(245, 166, 35, 0.15)', // 练习阶段半透明背景（暗色）
   warningBorder: '#FCD34D',
-  infoSoft: 'rgba(91, 155, 255, 0.15)',
+  infoSoft: 'rgba(91, 155, 255, 0.15)', // 诊断阶段半透明背景（暗色）
   infoBorder: '#93C5FD',
 
   // ── 阶段色（暗色：调亮）──
