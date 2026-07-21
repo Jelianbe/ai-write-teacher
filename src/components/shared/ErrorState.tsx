@@ -1,6 +1,7 @@
+import { useMemo } from 'react';
 import { View, Text, TouchableOpacity, StyleSheet } from 'react-native';
 import { Icon } from './Icon';
-import { colors, spacing, radius, typography } from '@/config/theme';
+import { spacing, radius, typography, useThemeColors, type ThemeColors } from '@/config/theme';
 
 interface ErrorStateProps {
   title?: string;
@@ -15,6 +16,8 @@ export function ErrorState({
   onRetry,
   retryText = '重试',
 }: ErrorStateProps) {
+  const { colors } = useThemeColors();
+  const styles = useMemo(() => getStyles(colors), [colors]);
   return (
     <View style={styles.container}>
       <Icon name="⚠" size={48} color={colors.danger} />
@@ -33,36 +36,38 @@ export function ErrorState({
   );
 }
 
-const styles = StyleSheet.create({
-  container: {
-    flex: 1,
-    alignItems: 'center',
-    justifyContent: 'center',
-    padding: spacing.xxxl,
-    gap: spacing.md,
-  },
-  title: {
-    fontSize: typography.xl.fontSize,
-    fontWeight: '600',
-    color: colors.textPrimary,
-    marginTop: spacing.md,
-  },
-  description: {
-    fontSize: typography.base.fontSize,
-    color: colors.textTertiary,
-    textAlign: 'center',
-    lineHeight: typography.base.lineHeight,
-  },
-  retryButton: {
-    marginTop: spacing.lg,
-    paddingHorizontal: spacing.xxl,
-    paddingVertical: spacing.base,
-    backgroundColor: colors.brand,
-    borderRadius: radius.xl,
-  },
-  retryText: {
-    fontSize: typography.base.fontSize,
-    fontWeight: '600',
-    color: colors.textOnBrand,
-  },
-});
+function getStyles(colors: ThemeColors) {
+  return StyleSheet.create({
+    container: {
+      flex: 1,
+      alignItems: 'center',
+      justifyContent: 'center',
+      padding: spacing.xxxl,
+      gap: spacing.md,
+    },
+    title: {
+      fontSize: typography.xl.fontSize,
+      fontWeight: '600',
+      color: colors.textPrimary,
+      marginTop: spacing.md,
+    },
+    description: {
+      fontSize: typography.base.fontSize,
+      color: colors.textTertiary,
+      textAlign: 'center',
+      lineHeight: typography.base.lineHeight,
+    },
+    retryButton: {
+      marginTop: spacing.lg,
+      paddingHorizontal: spacing.xxl,
+      paddingVertical: spacing.base,
+      backgroundColor: colors.brand,
+      borderRadius: radius.xl,
+    },
+    retryText: {
+      fontSize: typography.base.fontSize,
+      fontWeight: '600',
+      color: colors.textOnBrand,
+    },
+  });
+}

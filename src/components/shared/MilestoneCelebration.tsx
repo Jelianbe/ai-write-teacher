@@ -1,4 +1,4 @@
-import { useEffect, useRef, useCallback } from 'react';
+import { useEffect, useRef, useCallback, useMemo } from 'react';
 import {
   Text,
   Animated,
@@ -6,7 +6,7 @@ import {
   Dimensions,
   TouchableOpacity,
 } from 'react-native';
-import { colors, spacing, radius, typography, shadows } from '@/config/theme';
+import { spacing, radius, typography, shadows, useThemeColors, type ThemeColors } from '@/config/theme';
 
 const { width: SCREEN_W, height: SCREEN_H } = Dimensions.get('window');
 
@@ -29,10 +29,9 @@ interface MilestoneCelebrationProps {
   subtitle?: string;
 }
 
-const COLORS = [colors.brand, colors.success, colors.warning, '#FF6B9D', '#C084FC', '#60A5FA'];
 const SHAPES: Array<'circle' | 'square' | 'diamond'> = ['circle', 'square', 'diamond'];
 
-function createParticles(count: number): Particle[] {
+function createParticles(count: number, colors: string[]): Particle[] {
   return Array.from({ length: count }, (_, i) => ({
     id: i,
     x: new Animated.Value(SCREEN_W / 2),
@@ -40,7 +39,7 @@ function createParticles(count: number): Particle[] {
     scale: new Animated.Value(0),
     opacity: new Animated.Value(1),
     rotate: new Animated.Value(0),
-    color: COLORS[Math.floor(Math.random() * COLORS.length)],
+    color: colors[Math.floor(Math.random() * colors.length)],
     size: 6 + Math.random() * 10,
     shape: SHAPES[Math.floor(Math.random() * SHAPES.length)],
   }));
@@ -52,12 +51,18 @@ export function MilestoneCelebration({
   title = '🎉 完成首次诊断！',
   subtitle = '你已经迈出了写作提升的第一步',
 }: MilestoneCelebrationProps) {
+  const { colors } = useThemeColors();
+  const styles = useMemo(() => getStyles(colors), [colors]);
+  const particleColors = useMemo(
+    () => [colors.brand, colors.success, colors.warning, '#FF6B9D', '#C084FC', '#60A5FA'],
+    [colors]
+  );
   const particlesRef = useRef<Particle[]>([]);
   const fadeAnim = useRef(new Animated.Value(0)).current;
   const scaleAnim = useRef(new Animated.Value(0.8)).current;
 
   const animate = useCallback(() => {
-    particlesRef.current = createParticles(40);
+    particlesRef.current = createParticles(40, particleColors);
 
     // 淡入背景
     Animated.timing(fadeAnim, {
@@ -121,7 +126,7 @@ export function MilestoneCelebration({
         useNativeDriver: true,
       }).start(() => onClose());
     }, 2800);
-  }, [fadeAnim, scaleAnim, onClose]);
+  }, [fadeAnim, scaleAnim, onClose, particleColors]);
 
   useEffect(() => {
     if (visible) {
@@ -171,47 +176,49 @@ export function MilestoneCelebration({
   );
 }
 
-const styles = StyleSheet.create({
-  overlay: {
-    ...StyleSheet.absoluteFill,
-    backgroundColor: colors.overlayStronger,
-    justifyContent: 'center',
-    alignItems: 'center',
-    zIndex: 999,
-  },
-  particle: {
-    position: 'absolute',
-    top: 0,
-    left: 0,
-  },
-  content: {
-    alignItems: 'center',
-    padding: spacing.xxl,
-    backgroundColor: colors.bgApp,
-    borderRadius: radius.xxl,
-    ...shadows.celebration,
-  },
-  title: {
-    fontSize: typography.title.fontSize,
-    fontWeight: '700',
-    color: colors.textPrimary,
-    marginBottom: spacing.md,
-  },
-  subtitle: {
-    fontSize: typography.base.fontSize,
-    color: colors.textSecondary,
-    marginBottom: spacing.lg2,
-    textAlign: 'center',
-  },
-  continueBtn: {
-    paddingHorizontal: spacing.xxl,
-    paddingVertical: spacing.base,
-    backgroundColor: colors.brand,
-    borderRadius: radius.xl,
-  },
-  continueText: {
-    fontSize: typography.lg.fontSize,
-    fontWeight: '600',
-    color: colors.textOnBrand,
-  },
-});
+function getStyles(colors: ThemeColors) {
+  return StyleSheet.create({
+    overlay: {
+      ...StyleSheet.absoluteFill,
+      backgroundColor: colors.overlayStronger,
+      justifyContent: 'center',
+      alignItems: 'center',
+      zIndex: 999,
+    },
+    particle: {
+      position: 'absolute',
+      top: 0,
+      left: 0,
+    },
+    content: {
+      alignItems: 'center',
+      padding: spacing.xxl,
+      backgroundColor: colors.bgApp,
+      borderRadius: radius.xxl,
+      ...shadows.celebration,
+    },
+    title: {
+      fontSize: typography.title.fontSize,
+      fontWeight: '700',
+      color: colors.textPrimary,
+      marginBottom: spacing.md,
+    },
+    subtitle: {
+      fontSize: typography.base.fontSize,
+      color: colors.textSecondary,
+      marginBottom: spacing.lg2,
+      textAlign: 'center',
+    },
+    continueBtn: {
+      paddingHorizontal: spacing.xxl,
+      paddingVertical: spacing.base,
+      backgroundColor: colors.brand,
+      borderRadius: radius.xl,
+    },
+    continueText: {
+      fontSize: typography.lg.fontSize,
+      fontWeight: '600',
+      color: colors.textOnBrand,
+    },
+  });
+}

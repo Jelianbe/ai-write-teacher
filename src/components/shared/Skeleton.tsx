@@ -1,6 +1,6 @@
-import { useEffect, useRef } from 'react';
+import { useEffect, useRef, useMemo } from 'react';
 import { View, Animated, StyleSheet, type ViewStyle } from 'react-native';
-import { colors, spacing, radius } from '@/config/theme';
+import { spacing, radius, useThemeColors, type ThemeColors } from '@/config/theme';
 
 interface SkeletonProps {
   width?: number | `${number}%`;
@@ -10,6 +10,8 @@ interface SkeletonProps {
 }
 
 export function Skeleton({ width = '100%', height = 16, borderRadius = 8, style }: SkeletonProps) {
+  const { colors } = useThemeColors();
+  const styles = useMemo(() => getStyles(colors), [colors]);
   const shimmer = useRef(new Animated.Value(0)).current;
 
   useEffect(() => {
@@ -42,6 +44,8 @@ export function Skeleton({ width = '100%', height = 16, borderRadius = 8, style 
 
 /** 骨架屏列表项 */
 export function SkeletonListItem({ lines = 2 }: { lines?: number }) {
+  const { colors } = useThemeColors();
+  const styles = useMemo(() => getStyles(colors), [colors]);
   return (
     <View style={styles.listItem}>
       <Skeleton width={40} height={40} borderRadius={20} />
@@ -55,6 +59,8 @@ export function SkeletonListItem({ lines = 2 }: { lines?: number }) {
 
 /** 骨架屏卡片 */
 export function SkeletonCard() {
+  const { colors } = useThemeColors();
+  const styles = useMemo(() => getStyles(colors), [colors]);
   return (
     <View style={styles.card}>
       <Skeleton width="70%" height={20} />
@@ -70,6 +76,8 @@ interface SkeletonListProps {
   lines?: number; // 透传给 SkeletonListItem，默认 2
 }
 export function SkeletonList({ count = 5, lines = 2 }: SkeletonListProps) {
+  const { colors } = useThemeColors();
+  const styles = useMemo(() => getStyles(colors), [colors]);
   return (
     <View style={styles.skeletonListContainer}>
       {Array.from({ length: count }).map((_, i) => (
@@ -84,6 +92,8 @@ interface SkeletonChartProps {
   height?: number; // 默认 200
 }
 export function SkeletonChart({ height = 200 }: SkeletonChartProps) {
+  const { colors } = useThemeColors();
+  const styles = useMemo(() => getStyles(colors), [colors]);
   return (
     <View style={[styles.skeletonChartContainer, { height }]}>
       <Skeleton width="60%" height={20} />
@@ -98,6 +108,8 @@ export function SkeletonChart({ height = 200 }: SkeletonChartProps) {
 
 /** 骨架屏详情页（标题 + 段落 + 卡片组合） */
 export function SkeletonDetail() {
+  const { colors } = useThemeColors();
+  const styles = useMemo(() => getStyles(colors), [colors]);
   return (
     <View style={styles.skeletonDetailContainer} testID="skeleton-detail">
       <Skeleton width="50%" height={24} />
@@ -114,6 +126,8 @@ export function SkeletonDetail() {
 
 /** 骨架屏表单页（几个输入框样式的块） */
 export function SkeletonForm() {
+  const { colors } = useThemeColors();
+  const styles = useMemo(() => getStyles(colors), [colors]);
   return (
     <View style={styles.skeletonFormContainer}>
       <Skeleton width="40%" height={14} />
@@ -128,44 +142,46 @@ export function SkeletonForm() {
   );
 }
 
-const styles = StyleSheet.create({
-  skeleton: {
-    backgroundColor: colors.borderSoft,
-  },
-  listItem: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: 12,
-    paddingVertical: 12,
-  },
-  listItemContent: {
-    flex: 1,
-  },
-  card: {
-    backgroundColor: colors.bgCard,
-    borderRadius: 16,
-    padding: 16,
-    marginBottom: 12,
-  },
-  skeletonListContainer: {
-    paddingHorizontal: spacing.lg,
-  },
-  skeletonChartContainer: {
-    backgroundColor: colors.bgCard,
-    borderRadius: radius.lg,
-    padding: spacing.lg,
-    gap: spacing.base,
-    justifyContent: 'flex-start',
-  },
-  skeletonChartBars: {
-    gap: spacing.md,
-    flex: 1,
-    justifyContent: 'center',
-  },
-  skeletonDetailContainer: {
-    padding: spacing.lg,
-  },
-  skeletonFormContainer: {
-    padding: spacing.lg,
-  },
-});
+function getStyles(colors: ThemeColors) {
+  return StyleSheet.create({
+    skeleton: {
+      backgroundColor: colors.borderSoft,
+    },
+    listItem: {
+      flexDirection: 'row',
+      alignItems: 'center',
+      gap: 12,
+      paddingVertical: 12,
+    },
+    listItemContent: {
+      flex: 1,
+    },
+    card: {
+      backgroundColor: colors.bgCard,
+      borderRadius: 16,
+      padding: 16,
+      marginBottom: 12,
+    },
+    skeletonListContainer: {
+      paddingHorizontal: spacing.lg,
+    },
+    skeletonChartContainer: {
+      backgroundColor: colors.bgCard,
+      borderRadius: radius.lg,
+      padding: spacing.lg,
+      gap: spacing.base,
+      justifyContent: 'flex-start',
+    },
+    skeletonChartBars: {
+      gap: spacing.md,
+      flex: 1,
+      justifyContent: 'center',
+    },
+    skeletonDetailContainer: {
+      padding: spacing.lg,
+    },
+    skeletonFormContainer: {
+      padding: spacing.lg,
+    },
+  });
+}

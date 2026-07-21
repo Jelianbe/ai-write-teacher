@@ -1,7 +1,8 @@
+import { useMemo } from 'react';
 import { View, Text, TouchableOpacity, StyleSheet } from 'react-native';
 import { useRouter } from 'expo-router';
 import { Ionicons } from '@expo/vector-icons';
-import { colors, spacing, typography, iconSize } from '@/config/theme';
+import { spacing, typography, iconSize, useThemeColors, type ThemeColors } from '@/config/theme';
 import { Breadcrumb } from './Breadcrumb';
 
 export interface PageHeaderAction {
@@ -26,6 +27,8 @@ export function PageHeader({
   rightAction,
 }: PageHeaderProps) {
   const router = useRouter();
+  const { colors } = useThemeColors();
+  const styles = useMemo(() => getStyles(colors), [colors]);
 
   const handleBack = () => {
     if (onBack) {
@@ -90,56 +93,58 @@ export function PageHeader({
   );
 }
 
-const styles = StyleSheet.create({
-  container: {
-    backgroundColor: colors.bgApp,
-    borderBottomWidth: 1,
-    borderBottomColor: colors.divider,
-    paddingTop: spacing.base,
-    paddingHorizontal: 0,
-  },
-  navRow: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    justifyContent: 'space-between',
-    paddingHorizontal: spacing.sm,
-    paddingBottom: spacing.sm,
-  },
-  backBtn: {
-    width: 44,
-    height: 44,
-    alignItems: 'center',
-    justifyContent: 'center',
-  },
-  title: {
-    flex: 1,
-    textAlign: 'center',
-    fontSize: typography.base.fontSize,
-    fontWeight: '600',
-    color: colors.textPrimary,
-    paddingHorizontal: spacing.sm,
-  },
-  rightBtn: {
-    paddingVertical: spacing.sm,
-    paddingHorizontal: spacing.base,
-    minWidth: 44,
-    alignItems: 'center',
-    justifyContent: 'center',
-  },
-  rightBtnDisabled: {
-    opacity: 0.5,
-  },
-  rightBtnText: {
-    fontSize: typography.base.fontSize,
-    fontWeight: '500',
-    color: colors.brand,
-  },
-  rightBtnTextDisabled: {
-    color: colors.textDisabled,
-  },
-  breadcrumbRow: {
-    paddingHorizontal: spacing.lg,
-    paddingTop: 0,
-    paddingBottom: spacing.sm,
-  },
-});
+function getStyles(colors: ThemeColors) {
+  return StyleSheet.create({
+    container: {
+      backgroundColor: colors.bgApp,
+      borderBottomWidth: 1,
+      borderBottomColor: colors.divider,
+      paddingTop: spacing.base,
+      paddingHorizontal: 0,
+    },
+    navRow: {
+      flexDirection: 'row',
+      alignItems: 'center',
+      justifyContent: 'space-between',
+      paddingHorizontal: spacing.sm,
+      paddingBottom: spacing.sm,
+    },
+    backBtn: {
+      width: 44,
+      height: 44,
+      alignItems: 'center',
+      justifyContent: 'center',
+    },
+    title: {
+      flex: 1,
+      textAlign: 'center',
+      fontSize: typography.base.fontSize,
+      fontWeight: '600',
+      color: colors.textPrimary,
+      paddingHorizontal: spacing.sm,
+    },
+    rightBtn: {
+      paddingVertical: spacing.sm,
+      paddingHorizontal: spacing.base,
+      minWidth: 44,
+      alignItems: 'center',
+      justifyContent: 'center',
+    },
+    rightBtnDisabled: {
+      opacity: 0.5,
+    },
+    rightBtnText: {
+      fontSize: typography.base.fontSize,
+      fontWeight: '500',
+      color: colors.brand,
+    },
+    rightBtnTextDisabled: {
+      color: colors.textDisabled,
+    },
+    breadcrumbRow: {
+      paddingHorizontal: spacing.lg,
+      paddingTop: 0,
+      paddingBottom: spacing.sm,
+    },
+  });
+}

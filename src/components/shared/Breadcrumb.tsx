@@ -1,5 +1,6 @@
+import { useMemo } from 'react';
 import { View, Text, TouchableOpacity, StyleSheet } from 'react-native';
-import { colors, spacing, typography, iconSize } from '@/config/theme';
+import { spacing, typography, iconSize, useThemeColors, type ThemeColors } from '@/config/theme';
 
 interface BreadcrumbItem {
   label: string;
@@ -15,6 +16,8 @@ interface BreadcrumbProps {
  * 例：[{label:'书架', onPress:gotoBookshelf}, {label:'我的作品'}]
  */
 export function Breadcrumb({ items }: BreadcrumbProps) {
+  const { colors } = useThemeColors();
+  const styles = useMemo(() => getStyles(colors), [colors]);
   if (items.length === 0) return null;
   return (
     <View style={styles.container}>
@@ -46,33 +49,35 @@ export function Breadcrumb({ items }: BreadcrumbProps) {
   );
 }
 
-const styles = StyleSheet.create({
-  container: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    flexWrap: 'wrap',
-    paddingVertical: spacing.sm,
-    marginBottom: spacing.sm,
-  },
-  itemWrapper: {
-    flexDirection: 'row',
-    alignItems: 'center',
-  },
-  text: {
-    fontSize: typography.md.fontSize,
-    color: colors.textTertiary,
-  },
-  textClickable: {
-    color: colors.brand,
-  },
-  textActive: {
-    fontSize: typography.base.fontSize,
-    color: colors.textPrimary,
-    fontWeight: '500',
-  },
-  separator: {
-    fontSize: iconSize.md,
-    color: colors.textDisabled,
-    marginHorizontal: spacing.sm,
-  },
-});
+function getStyles(colors: ThemeColors) {
+  return StyleSheet.create({
+    container: {
+      flexDirection: 'row',
+      alignItems: 'center',
+      flexWrap: 'wrap',
+      paddingVertical: spacing.sm,
+      marginBottom: spacing.sm,
+    },
+    itemWrapper: {
+      flexDirection: 'row',
+      alignItems: 'center',
+    },
+    text: {
+      fontSize: typography.md.fontSize,
+      color: colors.textTertiary,
+    },
+    textClickable: {
+      color: colors.brand,
+    },
+    textActive: {
+      fontSize: typography.base.fontSize,
+      color: colors.textPrimary,
+      fontWeight: '500',
+    },
+    separator: {
+      fontSize: iconSize.md,
+      color: colors.textDisabled,
+      marginHorizontal: spacing.sm,
+    },
+  });
+}
