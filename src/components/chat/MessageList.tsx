@@ -188,6 +188,7 @@ export function MessageList({
               <TouchableOpacity accessibilityRole="button"
                 style={styles.deleteCancelButton}
                 onPress={onCancelDelete}
+                hitSlop={{ top: 2, bottom: 2, left: 0, right: 0 }}
               >
                 <Text style={styles.deleteCancelText}>取消</Text>
               </TouchableOpacity>
@@ -195,6 +196,7 @@ export function MessageList({
                 style={styles.deleteConfirmButton}
                 onPress={onConfirmDelete}
                 disabled={deletingMessageId !== null}
+                hitSlop={{ top: 2, bottom: 2, left: 0, right: 0 }}
               >
                 <Text style={styles.deleteConfirmText}>
                   {deletingMessageId !== null ? '删除中...' : '删除'}

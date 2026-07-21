@@ -39,7 +39,7 @@ export function EmptyState({
       {description && <Text style={styles.description}>{description}</Text>}
       <View style={styles.actions}>
         {ctaText && onCtaPress && (
-          <TouchableOpacity accessibilityRole="button" style={styles.ctaButton} onPress={onCtaPress} activeOpacity={0.8}>
+          <TouchableOpacity accessibilityRole="button" style={styles.ctaButton} onPress={onCtaPress} activeOpacity={0.8} hitSlop={{ top: 2, bottom: 2, left: 0, right: 0 }}>
             <Text style={styles.ctaText}>{ctaText}</Text>
           </TouchableOpacity>
         )}
@@ -48,6 +48,7 @@ export function EmptyState({
             style={styles.secondaryButton}
             onPress={onSecondaryCtaPress}
             activeOpacity={0.7}
+            hitSlop={{ top: 2, bottom: 2, left: 0, right: 0 }}
           >
             <Text style={styles.secondaryButtonText}>{secondaryCtaText}</Text>
           </TouchableOpacity>

@@ -168,6 +168,7 @@ export function ChatHeader({
                         style={styles.subphaseSwitchBtn}
                         onPress={handleSubphaseSwitch}
                         activeOpacity={0.7}
+                        hitSlop={{ top: 7, bottom: 7, left: 2, right: 2 }}
                       >
                         <Text style={styles.subphaseSwitchBtnText}>
                           {currentSubphase ? subphaseDisplay[currentSubphase] : HEADER_TEXT.start}

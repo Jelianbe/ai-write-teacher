@@ -57,6 +57,7 @@ export function AttitudeIndicator({
         style={styles.indicator}
         onPress={() => setIsSheetVisible(true)}
         activeOpacity={ATTITUDE_TEXT.activeOpacity}
+        hitSlop={{ top: 7, bottom: 7, left: 2, right: 2 }}
       >
         <View style={[styles.colorDot, { backgroundColor: currentColor }]} />
         <Text style={styles.indicatorLabel}>{currentLabel}</Text>

@@ -168,6 +168,7 @@ export function MilestoneCelebration({
           accessibilityHint="关闭庆祝动画继续写作"
           style={styles.continueBtn}
           onPress={onClose}
+          hitSlop={{ top: 2, bottom: 2, left: 0, right: 0 }}
         >
           <Text style={styles.continueText}>继续</Text>
         </TouchableOpacity>

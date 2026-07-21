@@ -54,6 +54,7 @@ export function AttitudeSuggestionBanner({
             style={styles.acceptButton}
             onPress={onAccept}
             activeOpacity={BANNER_TEXT.activeOpacity.accept}
+            hitSlop={{ top: 7, bottom: 7, left: 0, right: 0 }}
           >
             <Text style={styles.acceptText}>{BANNER_TEXT.switchTo(targetLabel)}</Text>
           </TouchableOpacity>
@@ -61,6 +62,7 @@ export function AttitudeSuggestionBanner({
             style={styles.dismissButton}
             onPress={onDismiss}
             activeOpacity={BANNER_TEXT.activeOpacity.dismiss}
+            hitSlop={{ top: 7, bottom: 7, left: 0, right: 0 }}
           >
             <Text style={styles.dismissText}>{BANNER_TEXT.dismiss}</Text>
           </TouchableOpacity>

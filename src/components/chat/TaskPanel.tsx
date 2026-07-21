@@ -73,6 +73,7 @@ export function TaskPanel({ problems, onMarkComplete }: TaskPanelProps) {
             <TouchableOpacity accessibilityRole="button"
               style={styles.completeButton}
               onPress={() => onMarkComplete(problem.syndrome_id)}
+              hitSlop={{ top: 6, bottom: 6, left: 2, right: 2 }}
             >
               <Text style={styles.completeButtonText}>{TASK_TEXT.complete}</Text>
             </TouchableOpacity>

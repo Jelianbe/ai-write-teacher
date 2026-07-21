@@ -51,6 +51,7 @@ export function PhaseUpgradeCard({
           style={styles.continueButton}
           onPress={onContinue}
           activeOpacity={0.8}
+          hitSlop={{ top: 3, bottom: 3, left: 0, right: 0 }}
         >
           <Text style={styles.continueButtonText}>开始新阶段</Text>
         </TouchableOpacity>
@@ -60,6 +61,7 @@ export function PhaseUpgradeCard({
             style={styles.viewProfileButton}
             onPress={onViewProfile}
             activeOpacity={0.8}
+            hitSlop={{ top: 3, bottom: 3, left: 0, right: 0 }}
           >
             <Text style={styles.viewProfileButtonText}>查看学员画像</Text>
           </TouchableOpacity>

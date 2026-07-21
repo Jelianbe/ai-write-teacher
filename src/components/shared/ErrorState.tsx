@@ -28,6 +28,7 @@ export function ErrorState({
           style={styles.retryButton}
           onPress={onRetry}
           activeOpacity={0.8}
+          hitSlop={{ top: 2, bottom: 2, left: 0, right: 0 }}
         >
           <Text style={styles.retryText}>{retryText}</Text>
         </TouchableOpacity>

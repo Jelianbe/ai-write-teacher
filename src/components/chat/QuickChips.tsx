@@ -35,6 +35,7 @@ export function QuickChips({ chips = DEFAULT_CHIPS, onSelect }: QuickChipsProps)
             style={styles.chip}
             onPress={() => onSelect(chip)}
             activeOpacity={0.7}
+            hitSlop={{ top: 4, bottom: 4, left: 0, right: 0 }}
           >
             <Text style={styles.chipLabel}>{chip.label}</Text>
           </TouchableOpacity>

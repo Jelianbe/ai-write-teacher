@@ -93,6 +93,7 @@ export function PartialAgreementCard({
               style={styles.quickOptionButton}
               onPress={() => handleQuickOption(option.value)}
               activeOpacity={0.7}
+              hitSlop={{ top: 6, bottom: 6, left: 2, right: 2 }}
             >
               <Text style={styles.quickOptionText}>{option.label}</Text>
             </TouchableOpacity>

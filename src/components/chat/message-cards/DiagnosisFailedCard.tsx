@@ -58,6 +58,7 @@ export function DiagnosisFailedCard({
           style={styles.addContentButton}
           onPress={onAddContent}
           activeOpacity={0.8}
+          hitSlop={{ top: 3, bottom: 3, left: 0, right: 0 }}
         >
           <Text style={styles.addContentButtonText}>补充内容</Text>
         </TouchableOpacity>
@@ -66,6 +67,7 @@ export function DiagnosisFailedCard({
           style={styles.continueButton}
           onPress={onContinueChat}
           activeOpacity={0.8}
+          hitSlop={{ top: 3, bottom: 3, left: 0, right: 0 }}
         >
           <Text style={styles.continueButtonText}>继续对话</Text>
         </TouchableOpacity>

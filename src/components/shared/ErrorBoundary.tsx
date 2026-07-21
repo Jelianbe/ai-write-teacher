@@ -63,6 +63,7 @@ class ErrorBoundaryInner extends Component<ErrorBoundaryProps, ErrorBoundaryStat
               style={styles.retryButton}
               onPress={this.handleRetry}
               activeOpacity={0.7}
+              hitSlop={{ top: 2, bottom: 2, left: 0, right: 0 }}
             >
               <Text style={styles.retryText}>重新加载</Text>
             </TouchableOpacity>

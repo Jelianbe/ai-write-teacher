@@ -117,6 +117,7 @@ export function PhaseSummaryCard({
           style={[styles.primaryButton, { backgroundColor: config.color }]}
           onPress={onContinueTraining}
           activeOpacity={0.8}
+          hitSlop={{ top: 3, bottom: 3, left: 0, right: 0 }}
         >
           <Text style={styles.primaryButtonText}>继续训练</Text>
         </TouchableOpacity>
@@ -126,6 +127,7 @@ export function PhaseSummaryCard({
             style={styles.secondaryButton}
             onPress={onViewProfile}
             activeOpacity={0.8}
+            hitSlop={{ top: 4, bottom: 4, left: 0, right: 0 }}
           >
             <Text style={styles.secondaryButtonText}>查看学员画像</Text>
           </TouchableOpacity>
@@ -134,6 +136,7 @@ export function PhaseSummaryCard({
             style={styles.secondaryButton}
             onPress={onBackToChat}
             activeOpacity={0.8}
+            hitSlop={{ top: 4, bottom: 4, left: 0, right: 0 }}
           >
             <Text style={styles.secondaryButtonText}>返回对话</Text>
           </TouchableOpacity>
