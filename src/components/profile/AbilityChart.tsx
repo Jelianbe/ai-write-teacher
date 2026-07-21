@@ -1,6 +1,7 @@
+import { useMemo } from 'react';
 import { View, Text, StyleSheet } from 'react-native';
 import type { AbilityScore } from '@/services/growth-service';
-import { colors, spacing, radius, typography } from '@/config/theme';
+import { spacing, radius, typography, useThemeColors, type ThemeColors } from '@/config/theme';
 import { EmptyState } from '../shared/EmptyState';
 import { Icon } from '../shared/Icon';
 import { SkeletonChart } from '../shared/Skeleton';
@@ -31,7 +32,7 @@ const ABILITY_CHART_LAYOUT = {
 /**
  * 根据分数获取颜色：低分警示、中分中性、高分正向
  */
-function getScoreColor(score: number): string {
+function getScoreColor(score: number, colors: ThemeColors): string {
   if (score >= 80) return colors.success;
   if (score >= 60) return colors.brand;
   if (score >= 45) return colors.warning;
@@ -49,7 +50,7 @@ function getTrendIcon(trend: AbilityScore['trend']): string {
   }
 }
 
-function getTrendColor(trend: AbilityScore['trend']): string {
+function getTrendColor(trend: AbilityScore['trend'], colors: ThemeColors): string {
   switch (trend) {
     case 'up':
       return colors.success;
@@ -61,6 +62,9 @@ function getTrendColor(trend: AbilityScore['trend']): string {
 }
 
 export function AbilityChart({ scores, loading = false }: AbilityChartProps) {
+  const { colors } = useThemeColors();
+  const styles = useMemo(() => getStyles(colors), [colors]);
+
   if (loading) {
     return (
       <View style={styles.section}>
@@ -91,7 +95,7 @@ export function AbilityChart({ scores, loading = false }: AbilityChartProps) {
       </View>
 
       {scores.map((item) => {
-        const scoreColor = getScoreColor(item.score);
+        const scoreColor = getScoreColor(item.score, colors);
         return (
           <View key={item.dimension} style={styles.row}>
             <View style={styles.rowHeader}>
@@ -104,7 +108,7 @@ export function AbilityChart({ scores, loading = false }: AbilityChartProps) {
                 <Icon
                   name={getTrendIcon(item.trend)}
                   size={typography.lg.fontSize}
-                  color={getTrendColor(item.trend)}
+                  color={getTrendColor(item.trend, colors)}
                 />
               </View>
             </View>
@@ -126,7 +130,8 @@ export function AbilityChart({ scores, loading = false }: AbilityChartProps) {
   );
 }
 
-const styles = StyleSheet.create({
+function getStyles(colors: ThemeColors) {
+  return StyleSheet.create({
   section: {
     backgroundColor: colors.bgCard,
     borderRadius: radius.xl2,
@@ -196,4 +201,5 @@ const styles = StyleSheet.create({
     height: '100%',
     borderRadius: radius.full,
   },
-});
+  });
+}

@@ -1,5 +1,6 @@
+import { useMemo } from 'react';
 import { View, Text, StyleSheet, ScrollView, TouchableOpacity } from 'react-native';
-import { colors, spacing, radius, typography } from '@/config/theme';
+import { spacing, radius, typography, useThemeColors, type ThemeColors } from '@/config/theme';
 import { Icon } from '@/components/shared/Icon';
 import { showToast } from '@/store/toast-store';
 
@@ -35,6 +36,9 @@ const REPORT_LAYOUT = {
  * 展示生成的文本报告，支持复制到剪贴板和系统分享
  */
 export function ProgressReport({ report, sessionId: _sessionId, onBack }: ProgressReportProps) {
+  const { colors } = useThemeColors();
+  const styles = useMemo(() => getStyles(colors), [colors]);
+
   const handleCopy = async () => {
     try {
       const { Clipboard } = await import('react-native');
@@ -82,7 +86,8 @@ export function ProgressReport({ report, sessionId: _sessionId, onBack }: Progre
   );
 }
 
-const styles = StyleSheet.create({
+function getStyles(colors: ThemeColors) {
+  return StyleSheet.create({
   container: {
     flex: 1,
     backgroundColor: colors.bgSoftest,
@@ -134,4 +139,5 @@ const styles = StyleSheet.create({
     lineHeight: REPORT_LAYOUT.reportLineHeight,
     fontFamily: undefined,
   },
-});
+  });
+}

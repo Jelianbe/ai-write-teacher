@@ -1,4 +1,4 @@
-import { useState, useRef, useCallback } from 'react';
+import { useState, useRef, useCallback, useMemo } from 'react';
 import {
   View,
   Text,
@@ -8,7 +8,7 @@ import {
   ScrollView,
   Dimensions,
 } from 'react-native';
-import { colors, radius, spacing, typography } from '@/config/theme';
+import { radius, spacing, typography, useThemeColors, type ThemeColors } from '@/config/theme';
 import { Icon } from '@/components/shared/Icon';
 import type { OnboardingData } from '@/types/profile';
 
@@ -48,6 +48,8 @@ export function OnboardingQuestionnaire({
   onComplete,
   onSkip,
 }: OnboardingQuestionnaireProps) {
+  const { colors } = useThemeColors();
+  const styles = useMemo(() => getStyles(colors), [colors]);
   const [step, setStep] = useState(0);
   const [proficiency, setProficiency] = useState<OnboardingData['proficiency'] | null>(null);
   const [focusAreas, setFocusAreas] = useState<string[]>([]);
@@ -285,7 +287,8 @@ export function OnboardingQuestionnaire({
   );
 }
 
-const styles = StyleSheet.create({
+function getStyles(colors: ThemeColors) {
+  return StyleSheet.create({
   overlay: {
     flex: 1,
     backgroundColor: colors.overlayStrong,
@@ -483,4 +486,5 @@ const styles = StyleSheet.create({
   navButtonPlaceholder: {
     flex: 1,
   },
-});
+  });
+}

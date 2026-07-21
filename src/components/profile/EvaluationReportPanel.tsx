@@ -1,4 +1,4 @@
-import { useState, useRef, useEffect } from 'react';
+import { useState, useRef, useEffect, useMemo } from 'react';
 import {
   View,
   Text,
@@ -6,7 +6,7 @@ import {
   StyleSheet,
   Animated,
 } from 'react-native';
-import { colors, spacing, radius, typography } from '@/config/theme';
+import { spacing, radius, typography, useThemeColors, type ThemeColors } from '@/config/theme';
 import type { EvaluationData } from '@/types/display';
 import { getTrendIcon, getTrendLabel } from '@/utils/evaluation-helpers';
 
@@ -28,6 +28,8 @@ export function EvaluationReportPanel({
   evaluation,
   onDismiss,
 }: EvaluationReportPanelProps) {
+  const { colors } = useThemeColors();
+  const styles = useMemo(() => getStyles(colors), [colors]);
   const [expanded, setExpanded] = useState(true);
   const expandAnim = useRef(new Animated.Value(1)).current;
 
@@ -157,7 +159,8 @@ export function EvaluationReportPanel({
   );
 }
 
-const styles = StyleSheet.create({
+function getStyles(colors: ThemeColors) {
+  return StyleSheet.create({
   card: {
     backgroundColor: colors.bgApp,
     borderRadius: radius.lg,
@@ -289,4 +292,5 @@ const styles = StyleSheet.create({
     color: colors.textTertiary,
     fontWeight: '500',
   },
-});
+  });
+}

@@ -1,7 +1,8 @@
+import { useMemo } from 'react';
 import { View, Text, StyleSheet } from 'react-native';
 import type { ProgressSummary } from '@/services/progress-service';
 import type { TeachingPhase } from '@/types/db';
-import { spacing, radius, colors, typography } from '@/config/theme';
+import { spacing, radius, typography, useThemeColors, type ThemeColors } from '@/config/theme';
 
 const PHASE_LABELS: Record<TeachingPhase, string> = {
   P0_ENGAGE: '建立投入',
@@ -16,6 +17,9 @@ interface ProgressSummaryCardProps {
 }
 
 export function ProgressSummaryCard({ summary }: ProgressSummaryCardProps) {
+  const { colors } = useThemeColors();
+  const styles = useMemo(() => getStyles(colors), [colors]);
+
   return (
     <View style={styles.summaryCard}>
       <View style={styles.summaryRow}>
@@ -46,7 +50,8 @@ export function ProgressSummaryCard({ summary }: ProgressSummaryCardProps) {
   );
 }
 
-const styles = StyleSheet.create({
+function getStyles(colors: ThemeColors) {
+  return StyleSheet.create({
   summaryCard: {
     backgroundColor: colors.bgCard,
     borderRadius: radius.xl,
@@ -75,4 +80,5 @@ const styles = StyleSheet.create({
     fontSize: typography.sm.fontSize,
     color: colors.textTertiary,
   },
-});
+  });
+}

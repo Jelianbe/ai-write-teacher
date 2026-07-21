@@ -1,6 +1,7 @@
+import { useMemo } from 'react';
 import { View, Text, TouchableOpacity, StyleSheet } from 'react-native';
 import { useRouter } from 'expo-router';
-import { colors, spacing, radius, typography } from '@/config/theme';
+import { spacing, radius, typography, useThemeColors, type ThemeColors } from '@/config/theme';
 
 /** 卡片默认文案（未通过 props 传入时使用） */
 export const GROWTH_DEFAULTS = {
@@ -40,6 +41,8 @@ export function GrowthOverviewCard({
   studentName = GROWTH_DEFAULTS.studentName,
   studentStatus = GROWTH_DEFAULTS.studentStatus,
 }: GrowthOverviewCardProps) {
+  const { colors } = useThemeColors();
+  const styles = useMemo(() => getStyles(colors), [colors]);
   const router = useRouter();
 
   const handleViewDetail = () => {
@@ -97,7 +100,8 @@ export function GrowthOverviewCard({
   );
 }
 
-const styles = StyleSheet.create({
+function getStyles(colors: ThemeColors) {
+  return StyleSheet.create({
   card: {
     backgroundColor: colors.brand,
     borderRadius: radius.xl2,
@@ -176,4 +180,5 @@ const styles = StyleSheet.create({
     fontSize: typography.xxl.fontSize,
     color: colors.textOnBrandMuted,
   },
-});
+  });
+}

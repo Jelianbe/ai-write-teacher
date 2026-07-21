@@ -1,3 +1,4 @@
+import { useMemo } from 'react';
 import {
   View,
   Text,
@@ -15,7 +16,7 @@ import {
   getTrendColor,
 } from '@/services/syndrome-tracker.service';
 import type { SyndromeTracked } from '@/services/syndrome-tracker.service';
-import { colors, spacing, radius, typography } from '@/config/theme';
+import { spacing, radius, typography, useThemeColors, type ThemeColors } from '@/config/theme';
 
 interface SyndromeTrendListProps {
   syndromes: SyndromeTracked[];
@@ -41,6 +42,9 @@ const TREND_LIST_LAYOUT = {
 } as const;
 
 export function SyndromeTrendList({ syndromes, onSelect, loading = false }: SyndromeTrendListProps) {
+  const { colors } = useThemeColors();
+  const styles = useMemo(() => getStyles(colors), [colors]);
+
   if (loading) {
     return (
       <View style={styles.loadingContainer}>
@@ -95,7 +99,8 @@ export function SyndromeTrendList({ syndromes, onSelect, loading = false }: Synd
   );
 }
 
-const styles = StyleSheet.create({
+function getStyles(colors: ThemeColors) {
+  return StyleSheet.create({
   list: {
     gap: spacing.md,
   },
@@ -128,4 +133,5 @@ const styles = StyleSheet.create({
   loadingContainer: {
     paddingVertical: TREND_LIST_LAYOUT.loadingPaddingV,
   },
-});
+  });
+}

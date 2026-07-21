@@ -1,5 +1,6 @@
+import { useMemo } from 'react';
 import { View, Text, StyleSheet, ScrollView, TouchableOpacity, Modal } from 'react-native';
-import { colors, spacing, radius, typography } from '@/config/theme';
+import { spacing, radius, typography, useThemeColors, type ThemeColors } from '@/config/theme';
 import type { StudentProfileView, SyndromeProfileItem } from '@/types/display';
 import { TeachingStateBadge } from '@/components/chat/TeachingStateBadge';
 import { Icon } from '@/components/shared/Icon';
@@ -37,6 +38,9 @@ export function StudentProfilePanel({
   onClose,
   onSyndromePress,
 }: StudentProfilePanelProps) {
+  const { colors } = useThemeColors();
+  const styles = useMemo(() => getStyles(colors), [colors]);
+
   const getLevelLabel = (level: number) => LEVEL_LABELS[level] || LEVEL_DEFAULT_LABEL;
 
   const renderSyndromeGroup = (
@@ -167,7 +171,8 @@ const PANEL = {
   severityDotSize: 10,
 } as const;
 
-const styles = StyleSheet.create({
+function getStyles(colors: ThemeColors) {
+  return StyleSheet.create({
   container: {
     flex: 1,
     backgroundColor: colors.bgApp,
@@ -351,4 +356,5 @@ const styles = StyleSheet.create({
     height: PANEL.severityDotSize,
     borderRadius: PANEL.severityDotSize / 2,
   },
-});
+  });
+}

@@ -1,6 +1,7 @@
+import { useMemo } from 'react';
 import { View, Text, StyleSheet, TouchableOpacity } from 'react-native';
 import type { ProgressSummary } from '@/services/progress-service';
-import { colors, spacing, radius, typography, shadows } from '@/config/theme';
+import { spacing, radius, typography, shadows, useThemeColors, type ThemeColors } from '@/config/theme';
 import { Icon } from '@/components/shared/Icon';
 import { PHASE_LABELS } from '@/config/phase-constants';
 
@@ -23,6 +24,9 @@ function formatDiagnosisCount(n: number): string {
 }
 
 export function ProgressCard({ summary, onPress }: ProgressCardProps) {
+  const { colors } = useThemeColors();
+  const styles = useMemo(() => getStyles(colors), [colors]);
+
   const progress = summary.totalProblems > 0
     ? (summary.resolvedProblems / summary.totalProblems) * 100
     : 0;
@@ -81,7 +85,8 @@ const CARD = {
   progressValueFontSize: 24,
 } as const;
 
-const styles = StyleSheet.create({
+function getStyles(colors: ThemeColors) {
+  return StyleSheet.create({
   card: {
     backgroundColor: colors.bgCard,
     borderRadius: radius.xl2,
@@ -180,4 +185,5 @@ const styles = StyleSheet.create({
     color: colors.brand,
     fontWeight: '600',
   },
-});
+  });
+}

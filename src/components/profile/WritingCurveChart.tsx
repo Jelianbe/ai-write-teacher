@@ -1,6 +1,7 @@
+import { useMemo } from 'react';
 import { View, Text, StyleSheet, ScrollView } from 'react-native';
 import type { WritingDataPoint } from '@/services/growth-service';
-import { colors, spacing, radius, typography } from '@/config/theme';
+import { spacing, radius, typography, useThemeColors, type ThemeColors } from '@/config/theme';
 import { EmptyState } from '../shared/EmptyState';
 import { Icon } from '../shared/Icon';
 import { SkeletonChart } from '../shared/Skeleton';
@@ -46,6 +47,9 @@ function formatWords(n: number): string {
 }
 
 export function WritingCurveChart({ points, loading = false }: WritingCurveChartProps) {
+  const { colors } = useThemeColors();
+  const styles = useMemo(() => getStyles(colors), [colors]);
+
   if (loading) {
     return (
       <View style={styles.section}>
@@ -181,7 +185,8 @@ export function WritingCurveChart({ points, loading = false }: WritingCurveChart
   );
 }
 
-const styles = StyleSheet.create({
+function getStyles(colors: ThemeColors) {
+  return StyleSheet.create({
   section: {
     backgroundColor: colors.bgCard,
     borderRadius: radius.xl2,
@@ -308,4 +313,5 @@ const styles = StyleSheet.create({
     color: colors.brand,
     fontWeight: '600',
   },
-});
+  });
+}

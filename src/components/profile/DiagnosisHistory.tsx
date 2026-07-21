@@ -1,6 +1,7 @@
+import { useMemo } from 'react';
 import { View, Text, StyleSheet } from 'react-native';
 import type { DiagnosisRecord } from '@/services/progress-service';
-import { spacing, radius, colors, typography } from '@/config/theme';
+import { spacing, radius, typography, useThemeColors, type ThemeColors } from '@/config/theme';
 
 interface DiagnosisHistoryProps {
   records: DiagnosisRecord[];
@@ -16,6 +17,9 @@ const formatDate = (timestamp: number): string => {
 };
 
 export function DiagnosisHistory({ records }: DiagnosisHistoryProps) {
+  const { colors } = useThemeColors();
+  const styles = useMemo(() => getStyles(colors), [colors]);
+
   return (
     <View style={styles.section}>
       <Text style={styles.sectionTitle}>诊断历史</Text>
@@ -35,7 +39,8 @@ export function DiagnosisHistory({ records }: DiagnosisHistoryProps) {
   );
 }
 
-const styles = StyleSheet.create({
+function getStyles(colors: ThemeColors) {
+  return StyleSheet.create({
   section: {
     backgroundColor: colors.bgCard,
     borderRadius: radius.xl,
@@ -87,4 +92,5 @@ const styles = StyleSheet.create({
     fontSize: typography.sm.fontSize,
     color: colors.textDisabled,
   },
-});
+  });
+}

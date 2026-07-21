@@ -1,7 +1,8 @@
+import { useMemo } from 'react';
 import { View, Text, StyleSheet, FlatList } from 'react-native';
 import type { SyndromeHistoryEvent } from '@/services/growth-service';
 import type { Severity } from '@/types/db';
-import { colors, spacing, radius, typography } from '@/config/theme';
+import { spacing, radius, typography, useThemeColors, type ThemeColors } from '@/config/theme';
 import { EmptyState } from '../shared/EmptyState';
 import { Icon } from '../shared/Icon';
 import { SkeletonList } from '../shared/Skeleton';
@@ -30,12 +31,6 @@ const SEVERITY_LABEL: Record<Severity, string> = {
   L3: '严重',
 };
 
-const SEVERITY_COLOR: Record<Severity, string> = {
-  L1: colors.severity.L1,
-  L2: colors.severity.L2,
-  L3: colors.severity.L3,
-};
-
 function formatTimestamp(ts: number): string {
   return new Date(ts * 1000).toLocaleString('zh-CN', {
     month: 'short',
@@ -50,6 +45,17 @@ export function SyndromeHistoryList({
   loading = false,
   limit,
 }: SyndromeHistoryListProps) {
+  const { colors } = useThemeColors();
+  const styles = useMemo(() => getStyles(colors), [colors]);
+  const severityColor = useMemo<Record<Severity, string>>(
+    () => ({
+      L1: colors.severity.L1,
+      L2: colors.severity.L2,
+      L3: colors.severity.L3,
+    }),
+    [colors]
+  );
+
   if (loading) {
     return (
       <View style={styles.section}>
@@ -86,7 +92,7 @@ export function SyndromeHistoryList({
         keyExtractor={(item, idx) => `${item.syndromeId}-${item.eventType}-${item.timestamp}-${idx}`}
         renderItem={({ item, index }) => {
           const isResolved = item.eventType === 'resolved';
-          const accentColor = isResolved ? colors.success : SEVERITY_COLOR[item.severity];
+          const accentColor = isResolved ? colors.success : severityColor[item.severity];
           const isLast = index === displayed.length - 1;
           return (
             <View style={styles.timelineItem}>
@@ -113,7 +119,7 @@ export function SyndromeHistoryList({
                   </View>
                 </View>
                 <View style={styles.timelineMeta}>
-                  <Text style={[styles.severityLabel, { color: SEVERITY_COLOR[item.severity] }]}>
+                  <Text style={[styles.severityLabel, { color: severityColor[item.severity] }]}>
                     {SEVERITY_LABEL[item.severity]}
                   </Text>
                   <Text style={styles.timeLabel}>{formatTimestamp(item.timestamp)}</Text>
@@ -133,7 +139,8 @@ export function SyndromeHistoryList({
   );
 }
 
-const styles = StyleSheet.create({
+function getStyles(colors: ThemeColors) {
+  return StyleSheet.create({
   section: {
     backgroundColor: colors.bgCard,
     borderRadius: radius.xl2,
@@ -224,4 +231,5 @@ const styles = StyleSheet.create({
     textAlign: 'center',
     marginTop: spacing.sm2,
   },
-});
+  });
+}

@@ -1,14 +1,8 @@
-import { useState } from 'react';
+import { useState, useMemo } from 'react';
 import { View, Text, StyleSheet, ScrollView, TouchableOpacity } from 'react-native';
 import type { ProblemStat } from '@/services/progress-service';
 import type { Severity } from '@/types/db';
-import { spacing, radius, colors, typography } from '@/config/theme';
-
-const SEVERITY_COLORS: Record<Severity, string> = {
-  L1: colors.success,
-  L2: colors.warning,
-  L3: colors.danger,
-};
+import { spacing, radius, typography, useThemeColors, type ThemeColors } from '@/config/theme';
 
 const SEVERITY_LABELS: Record<Severity, string> = {
   L1: '轻微',
@@ -30,6 +24,16 @@ const formatDate = (timestamp: number): string => {
 };
 
 export function ProblemStats({ problems }: ProblemStatsProps) {
+  const { colors } = useThemeColors();
+  const styles = useMemo(() => getStyles(colors), [colors]);
+  const severityColors = useMemo<Record<Severity, string>>(
+    () => ({
+      L1: colors.success,
+      L2: colors.warning,
+      L3: colors.danger,
+    }),
+    [colors]
+  );
   const [severityFilter, setSeverityFilter] = useState<string>('全部');
 
   const filteredProblems = problems.filter((p) => {
@@ -77,7 +81,7 @@ export function ProblemStats({ problems }: ProblemStatsProps) {
             </View>
             <View style={styles.problemContent}>
               <Text style={styles.problemName}>{problem.syndromeName}</Text>
-              <Text style={[styles.problemSeverity, { color: SEVERITY_COLORS[problem.severity] }]}>
+              <Text style={[styles.problemSeverity, { color: severityColors[problem.severity] }]}>
                 {SEVERITY_LABELS[problem.severity]}
               </Text>
             </View>
@@ -100,7 +104,8 @@ export function ProblemStats({ problems }: ProblemStatsProps) {
   );
 }
 
-const styles = StyleSheet.create({
+function getStyles(colors: ThemeColors) {
+  return StyleSheet.create({
   section: {
     backgroundColor: colors.bgCard,
     borderRadius: radius.xl,
@@ -203,4 +208,5 @@ const styles = StyleSheet.create({
     fontSize: typography.sm.fontSize,
     color: colors.textTertiary,
   },
-});
+  });
+}
