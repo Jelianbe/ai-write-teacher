@@ -47,7 +47,6 @@ import { meta as trainingLoopMeta, content as trainingLoopContent } from './trai
 import { meta as trainingEvaluationMeta, content as trainingEvaluationContent } from './training-evaluation';
 import { meta as beginnerPathMeta, content as beginnerPathContent } from './beginner-path';
 import { meta as diagnosisConfirmationMeta, content as diagnosisConfirmationContent } from './diagnosis-confirmation';
-import { meta as referenceDrawerMeta, content as referenceDrawerContent } from './reference-drawer';
 import { meta as syndromeDiagnosisMeta, content as syndromeDiagnosisContent } from './syndrome-diagnosis';
 import { meta as coachingActionsMeta, content as coachingActionsContent } from './coaching-actions';
 import { meta as advancedPhasesMeta, content as advancedPhasesContent } from './advanced-phases';
@@ -83,7 +82,6 @@ export const SKILL_REGISTRY: Record<string, Skill> = {
   'training-evaluation': { meta: trainingEvaluationMeta, content: trainingEvaluationContent },
   'beginner-path': { meta: beginnerPathMeta, content: beginnerPathContent },
   'diagnosis-confirmation': { meta: diagnosisConfirmationMeta, content: diagnosisConfirmationContent },
-  'reference-drawer': { meta: referenceDrawerMeta, content: referenceDrawerContent },
   'feedback-cognition': { meta: feedbackCognitionMeta, content: feedbackCognitionContent },
   'syndrome-diagnosis': { meta: syndromeDiagnosisMeta, content: syndromeDiagnosisContent },
   'coaching-actions': { meta: coachingActionsMeta, content: coachingActionsContent },

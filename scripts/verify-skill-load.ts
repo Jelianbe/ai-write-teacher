@@ -63,19 +63,19 @@ const EXPECTED: Record<TeachingPhase, Record<AttitudeLevel, string[]>> = {
     sensei: ['core-iron-triangle', 'core-product-identity', 'teaching-strategy', 'scenario-rules', 'validation-rules', 'attitude-sensei', 'syndrome-diagnosis'],
   },
   P2_PRACTICE_LOOP: {
-    doubao: ['core-iron-triangle', 'core-product-identity', 'teaching-strategy', 'scenario-rules', 'validation-rules', 'attitude-doubao', 'syndrome-diagnosis', 'feedback-cognition', 'reference-drawer', 'coaching-actions'],
-    yuesheng: ['core-iron-triangle', 'core-product-identity', 'teaching-strategy', 'scenario-rules', 'validation-rules', 'attitude-yuesheng', 'syndrome-diagnosis', 'feedback-cognition', 'reference-drawer', 'coaching-actions'],
-    sensei: ['core-iron-triangle', 'core-product-identity', 'teaching-strategy', 'scenario-rules', 'validation-rules', 'attitude-sensei', 'syndrome-diagnosis', 'feedback-cognition', 'reference-drawer', 'coaching-actions'],
+    doubao: ['core-iron-triangle', 'core-product-identity', 'teaching-strategy', 'scenario-rules', 'validation-rules', 'attitude-doubao', 'syndrome-diagnosis', 'feedback-cognition', 'coaching-actions'],
+    yuesheng: ['core-iron-triangle', 'core-product-identity', 'teaching-strategy', 'scenario-rules', 'validation-rules', 'attitude-yuesheng', 'syndrome-diagnosis', 'feedback-cognition', 'coaching-actions'],
+    sensei: ['core-iron-triangle', 'core-product-identity', 'teaching-strategy', 'scenario-rules', 'validation-rules', 'attitude-sensei', 'syndrome-diagnosis', 'feedback-cognition', 'coaching-actions'],
   },
   P3_TRAINING: {
-    doubao: ['core-iron-triangle', 'core-product-identity', 'teaching-strategy', 'scenario-rules', 'validation-rules', 'attitude-doubao', 'syndrome-diagnosis', 'feedback-cognition', 'reference-drawer', 'coaching-actions', 'advanced-phases'],
-    yuesheng: ['core-iron-triangle', 'core-product-identity', 'teaching-strategy', 'scenario-rules', 'validation-rules', 'attitude-yuesheng', 'syndrome-diagnosis', 'feedback-cognition', 'reference-drawer', 'coaching-actions', 'advanced-phases'],
-    sensei: ['core-iron-triangle', 'core-product-identity', 'teaching-strategy', 'scenario-rules', 'validation-rules', 'attitude-sensei', 'syndrome-diagnosis', 'feedback-cognition', 'reference-drawer', 'coaching-actions', 'advanced-phases'],
+    doubao: ['core-iron-triangle', 'core-product-identity', 'teaching-strategy', 'scenario-rules', 'validation-rules', 'attitude-doubao', 'syndrome-diagnosis', 'feedback-cognition', 'coaching-actions', 'advanced-phases'],
+    yuesheng: ['core-iron-triangle', 'core-product-identity', 'teaching-strategy', 'scenario-rules', 'validation-rules', 'attitude-yuesheng', 'syndrome-diagnosis', 'feedback-cognition', 'coaching-actions', 'advanced-phases'],
+    sensei: ['core-iron-triangle', 'core-product-identity', 'teaching-strategy', 'scenario-rules', 'validation-rules', 'attitude-sensei', 'syndrome-diagnosis', 'feedback-cognition', 'coaching-actions', 'advanced-phases'],
   },
   P4_REVIEW: {
-    doubao: ['core-iron-triangle', 'core-product-identity', 'teaching-strategy', 'scenario-rules', 'validation-rules', 'attitude-doubao', 'syndrome-diagnosis', 'feedback-cognition', 'reference-drawer', 'coaching-actions', 'advanced-phases'],
-    yuesheng: ['core-iron-triangle', 'core-product-identity', 'teaching-strategy', 'scenario-rules', 'validation-rules', 'attitude-yuesheng', 'syndrome-diagnosis', 'feedback-cognition', 'reference-drawer', 'coaching-actions', 'advanced-phases'],
-    sensei: ['core-iron-triangle', 'core-product-identity', 'teaching-strategy', 'scenario-rules', 'validation-rules', 'attitude-sensei', 'syndrome-diagnosis', 'feedback-cognition', 'reference-drawer', 'coaching-actions', 'advanced-phases'],
+    doubao: ['core-iron-triangle', 'core-product-identity', 'teaching-strategy', 'scenario-rules', 'validation-rules', 'attitude-doubao', 'syndrome-diagnosis', 'feedback-cognition', 'coaching-actions', 'advanced-phases'],
+    yuesheng: ['core-iron-triangle', 'core-product-identity', 'teaching-strategy', 'scenario-rules', 'validation-rules', 'attitude-yuesheng', 'syndrome-diagnosis', 'feedback-cognition', 'coaching-actions', 'advanced-phases'],
+    sensei: ['core-iron-triangle', 'core-product-identity', 'teaching-strategy', 'scenario-rules', 'validation-rules', 'attitude-sensei', 'syndrome-diagnosis', 'feedback-cognition', 'coaching-actions', 'advanced-phases'],
   },
 };
 

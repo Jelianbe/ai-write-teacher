@@ -63,7 +63,6 @@ export const L2_SKILL_MAP: Record<L2Mode, string[]> = {
     'writing-style',              // ~2800 tokens (正向风格识别，与症候诊断互补)
     'diagnosis-confirmation',     // ~700 tokens (↓ from 1800, FSM code-fied)
     'feedback-cognition',         // ~900 tokens
-    'reference-drawer',           // ~800 tokens
   ],
   training: [
     'technique-library-index',    // 仅技法索引+映射表 (~900 tokens)
@@ -73,7 +72,6 @@ export const L2_SKILL_MAP: Record<L2Mode, string[]> = {
     'text-surgery',               // ~1600 tokens (← 新增：用户文本手术规则)
     'demonstration',              // ~2400 tokens
     'comparison',                 // ~2600 tokens
-    'reference-drawer',           // ~800 tokens
     'revision-methodology',       // ~2600 tokens (章级修改/修订方法论)
     'reader-awareness',           // ~2200 tokens (训练中的读者视角)
     'writer-psychology',          // ~3200 tokens (训练疲劳、比较焦虑、反馈恐惧)
@@ -86,7 +84,6 @@ export const L2_SKILL_MAP: Record<L2Mode, string[]> = {
     'reader-awareness',          // ~2200 tokens (P4复盘/P5共读中的读者视角)
     'writing-style',             // ~2800 tokens (P3/P4 风格深化)
     'genre-guide',               // ~3500 tokens (P3 体裁专项突破)
-    'reference-drawer',          // ~800 tokens
   ],
   outline: [
     'plot-design',               // ~3400 tokens (情节与结构设计方法论)
