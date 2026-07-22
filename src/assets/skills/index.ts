@@ -35,6 +35,7 @@ export {
 
 import { meta as coreIronTriangleMeta, content as coreIronTriangleContent } from './core-iron-triangle';
 import { meta as coreProductIdentityMeta, content as coreProductIdentityContent } from './core-product-identity';
+import { meta as writingAnchorsMeta, content as writingAnchorsContent } from './writing-anchors';
 import { meta as teachingStrategyMeta, content as teachingStrategyContent } from './teaching-strategy';
 import { meta as phaseMapperMeta, content as phaseMapperContent } from './phase-mapper';
 import { meta as scenarioRulesMeta, content as scenarioRulesContent } from './scenario-rules';
@@ -70,6 +71,7 @@ import { meta as outlineDiagnosisMeta, content as outlineDiagnosisContent } from
 export const SKILL_REGISTRY: Record<string, Skill> = {
   'core-iron-triangle': { meta: coreIronTriangleMeta, content: coreIronTriangleContent },
   'core-product-identity': { meta: coreProductIdentityMeta, content: coreProductIdentityContent },
+  'writing-anchors': { meta: writingAnchorsMeta, content: writingAnchorsContent },
   'teaching-strategy': { meta: teachingStrategyMeta, content: teachingStrategyContent },
   'phase-mapper': { meta: phaseMapperMeta, content: phaseMapperContent },
   'scenario-rules': { meta: scenarioRulesMeta, content: scenarioRulesContent },

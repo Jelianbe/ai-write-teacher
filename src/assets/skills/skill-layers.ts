@@ -26,12 +26,13 @@ import type { AttitudeLevel, TeachingPhase, TeachingSubphase } from '@/types/db'
 export const L1_SKILL_IDS = [
   'core-iron-triangle',       // ~650 tokens
   'core-product-identity',    // ~500 tokens
+  'writing-anchors',          // ~450 tokens (P4 批 5 新增)
   'teaching-strategy',        // ~3000 tokens
   'phase-mapper',             // ~1200 tokens
   'scenario-rules',           // ~2500 tokens
   'validation-rules',         // ~1500 tokens
   'teaching-modes',           // ~2200 tokens
-  // + attitude-* (+~500 tokens) → 总计 ~12000
+  // + attitude-* (+~500 tokens) → 总计 ~12450
 ] as const;
 
 export type L1SkillId = (typeof L1_SKILL_IDS)[number];
