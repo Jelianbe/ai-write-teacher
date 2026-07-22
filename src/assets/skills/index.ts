@@ -58,7 +58,6 @@ import { meta as teachingModesMeta, content as teachingModesContent } from './te
 import { meta as demonstrationMeta, content as demonstrationContent } from './demonstration';
 import { meta as comparisonMeta, content as comparisonContent } from './comparison';
 import { meta as textSurgeryMeta, content as textSurgeryContent } from './text-surgery';
-import { meta as effectTagsMeta, content as effectTagsContent } from './effect-tags';
 import { meta as coachingRhythmMeta, content as coachingRhythmContent } from './coaching-rhythm';
 import { meta as narrativeDesignMeta, content as narrativeDesignContent } from './narrative-design';
 import { meta as plotDesignMeta, content as plotDesignContent } from './plot-design';
@@ -95,7 +94,6 @@ export const SKILL_REGISTRY: Record<string, Skill> = {
   'demonstration': { meta: demonstrationMeta, content: demonstrationContent },
   'comparison': { meta: comparisonMeta, content: comparisonContent },
   'text-surgery': { meta: textSurgeryMeta, content: textSurgeryContent },
-  'effect-tags': { meta: effectTagsMeta, content: effectTagsContent },
   'coaching-rhythm': { meta: coachingRhythmMeta, content: coachingRhythmContent },
   'narrative-design': { meta: narrativeDesignMeta, content: narrativeDesignContent },
   'plot-design': { meta: plotDesignMeta, content: plotDesignContent },

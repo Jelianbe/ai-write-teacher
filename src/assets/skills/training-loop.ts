@@ -10,7 +10,7 @@ export const meta: SkillMeta = {
 export const content = `# SKILL: 训练循环运行时
 
 > **定位**: 练习循环的运行引擎。定义了从诊断确认后到训练完成前的每一步行为规范。
-> **依赖**: training-templates.ts（练习模板源）、text-surgery.ts（手术规则）、effect-tags.ts（效果标签→技法）、FSRS 调度器（复习间隔计算）、diagnosis-confirmation.ts（确认前置）、training-evaluation.ts（练习选择+多轮评估）
+> **依赖**: training-templates.ts（练习模板源）、text-surgery.ts（手术规则）、FSRS 调度器（复习间隔计算）、diagnosis-confirmation.ts（确认前置）、training-evaluation.ts（练习选择+多轮评估）
 > **loadWhen**: P2+ 必加载（所有训练场景必需）
 > **体积**: 约 3500 tokens
 

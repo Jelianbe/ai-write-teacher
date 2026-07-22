@@ -71,7 +71,6 @@ export const L2_SKILL_MAP: Record<L2Mode, string[]> = {
     'training-templates',         // ~1500 tokens
     'training-evaluation',        // ~1800 tokens
     'text-surgery',               // ~1600 tokens (← 新增：用户文本手术规则)
-    'effect-tags',                // ~1200 tokens (← 新增：效果标签→技法)
     'demonstration',              // ~2400 tokens
     'comparison',                 // ~2600 tokens
     'reference-drawer',           // ~800 tokens
