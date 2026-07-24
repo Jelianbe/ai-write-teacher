@@ -103,3 +103,16 @@ build.bat
 dev-docs/artifacts/qa-reports/**/*.png
 dev-docs/artifacts/qa-reports/**/*.xml
 dev-docs/artifacts/qa-reports/**/*.txt
+
+# ── 工程卫生补充规则 ──
+
+# 导出产物（expo export 输出，不入库）
+dist-export/
+
+# 临时调试文件（不入库）
+.tmp-*
+
+# 冒烟测试结果 JSON（脚本入库，结果不入库）
+scripts/smoke-test-*-result.json
+scripts/smoke-test-*-judge-result.json
+scripts/smoke-test-*-judge-input*.json
