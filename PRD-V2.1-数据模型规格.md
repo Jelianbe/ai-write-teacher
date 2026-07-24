@@ -1,4 +1,4 @@
-# PRD V2.1 — 数据模型规格（12 张表）
+# PRD V2.1 — 数据模型规格（13 张表）
 
 > 用途：作为 Android 端（Expo + RN + expo-sqlite）P0 建表的**唯一权威依据**。补齐 `P0开发任务清单.md` 反复引用但仓库缺失的 "PRD 8.1 节"。
 > 打地基来源：旧项目真实建表脚本 `D:\ai-teacher\yuesheng-writing-coach\src\main\db\*.sql` 与 `src/shared/storage/adapters/better-sqlite.adapter.ts`（字段按真身抄，不是凭空造）。
@@ -6,9 +6,9 @@
 
 ---
 
-> **文档结构说明**：正文 §1-8 列前 8 张主表，附录 V2.1.1（§11 session_reference）、V2.1.2（app_state、error_logs）、V2.1.3（attached_files）列后 4 张扩展表，共 12 张。schema.ts 含前 11 张，第 12 张 attached_files 由 migrations.ts v5 增量建。
+> **文档结构说明**：正文 §1-8 列前 8 张主表，附录 V2.1.1（§11 session_reference）、V2.1.2（app_state、error_logs）、V2.1.3（attached_files）列后 4 张扩展表，§11.5 teacher_suggestion（P4-008 批 6a 增补），共 13 张。schema.ts 含前 12 张，第 13 张 attached_files 由 migrations.ts v5 增量建。
 
-## 0. 通用约定（12 张表统一遵守）
+## 0. 通用约定（13 张表统一遵守）
 
 | 约定 | 规则 |
 |------|------|
@@ -263,7 +263,7 @@ diagnosis_results.message_id ──→ messages.id (逻辑关联，非强外键)
 > 变更缘由：确认「一个对话可引用多个书/章，一个书/章可被多个对话引用」的双向 M:N 需求。
 > 原 8 表方案里 `sessions` 只有单个 `manuscript_id/chapter_id`，无法表达"一个对话多引用"，故新增第 9 张桥表。
 > 影响：`sessions` 的两个 id 列降级为"主引用冗余缓存"；`diagnosis_results` 增 target_ref 两列；四步诊断事务增加第 0 步解析 target_ref。表数量 8 → 9。
-> 后续增补：V2.1.2 加入 `app_state`（FSRS 卡片跨会话存储，第 10 张）、`error_logs`（应用错误日志，第 11 张）；V2.1.3 加入 `attached_files`（章节附属文件，第 12 张）。当前总表数 12。
+> 后续增补：V2.1.2 加入 `app_state`（FSRS 卡片跨会话存储，第 10 张）、`error_logs`（应用错误日志，第 11 张）；V2.1.3 加入 `attached_files`（章节附属文件，第 12 张）；P4-008 批 6a 加入 `teacher_suggestion`（教学建议，第 13 张）。当前总表数 13。
 
 ## 11. session_reference（第 9 张表·M:N 桥表）
 
@@ -340,6 +340,41 @@ CREATE INDEX IF NOT EXISTS idx_attached_files_book ON attached_files(book_id, so
 CREATE INDEX IF NOT EXISTS idx_attached_files_role ON attached_files(book_id, file_role);
 ```
 > 章节附属文件（大纲/素材/通用）。**由 migrations v5 增量建，不在 SCHEMA_V1 中**。DAO：`src/db/dao/file-dao.ts`。
+
+## 11.5 teacher_suggestion（第 13 张表·教学建议·P4-008 批 6a 增补）
+
+> 变更缘由：Teacher Agent 输出教学建议（guide/train 档位），需持久化任务级建议供 UI 展示与状态跟踪。与 `active_problem`（症候级）正交：一条 active_problem 可能对应多条 teacher_suggestion（不同维度/任务类型）。
+> 只有 guide/train 档位（有 training_task）才写入；encourage/defer 不入库。
+> DAO：`src/db/dao/teacher-suggestion-dao.ts`。Store：`src/store/teacher-suggestion-store.ts`。
+
+```sql
+CREATE TABLE IF NOT EXISTS teacher_suggestion (
+  id                   TEXT PRIMARY KEY,
+  session_id           TEXT NOT NULL REFERENCES sessions(id) ON DELETE CASCADE,
+  message_id           TEXT NOT NULL REFERENCES messages(id) ON DELETE CASCADE,
+  source               TEXT NOT NULL CHECK(source IN ('editor','diagnosis')),
+  teaching_decision    TEXT NOT NULL CHECK(teaching_decision IN ('guide','train')),
+  target_syndrome_id   TEXT DEFAULT NULL,
+  target_dimension     TEXT DEFAULT NULL,
+  task_type            TEXT NOT NULL CHECK(task_type IN ('rewrite','analyze','compare','generate')),
+  task_description     TEXT NOT NULL,
+  difficulty           TEXT NOT NULL CHECK(difficulty IN ('easy','medium','hard')),
+  evaluation_criteria  TEXT NOT NULL DEFAULT '[]',
+  status               TEXT NOT NULL DEFAULT 'active' CHECK(status IN ('active','resolved')),
+  created_at           INTEGER NOT NULL DEFAULT (unixepoch()),
+  resolved_at          INTEGER DEFAULT NULL
+);
+CREATE INDEX IF NOT EXISTS idx_teacher_suggestion_session ON teacher_suggestion(session_id, status);
+```
+
+**字段说明：**
+- `source`：建议来源（editor 观察 / diagnosis 诊断）
+- `teaching_decision`：教学决策档位（guide 引导 / train 训练）
+- `target_syndrome_id` / `target_dimension`：目标症候 ID / 观察维度（可空，encourage/defer 无目标）
+- `task_type`：任务类型（rewrite 重写 / analyze 分析 / compare 对比 / generate 生成）
+- `evaluation_criteria`：评估标准（JSON 数组字符串）
+- `status`：状态（active 活跃 / resolved 已解决）
+- `resolved_at`：解决时间（status=resolved 时填入）
 
 ## 12. diagnosis_results 增列（诊断归属·Q3 决定）
 

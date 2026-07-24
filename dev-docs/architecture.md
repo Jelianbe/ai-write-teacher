@@ -49,6 +49,7 @@
 | 记忆合并策略（ADD/UPDATE/NO_OP） | ✅ **已完成** | [diagnosis-dao.ts](file:///d:/teacher/yuesheng-android/src/db/dao/diagnosis-dao.ts) commitDiagnosis step 0 |
 | 教学历史读写 teachingHistory | ✅ **已完成** | [student-model-dao.ts](file:///d:/teacher/yuesheng-android/src/db/dao/student-model-dao.ts) append/getTeachingHistory |
 | FSRS 卡片持久化（app_state 表） | ✅ **已完成** | [schema.ts](file:///d:/teacher/yuesheng-android/src/db/schema.ts) app_state + [syndrome-scheduler.ts](file:///d:/teacher/yuesheng-android/src/services/syndrome-scheduler.ts) |
+| `teacher_suggestion` 表 | ✅ **已完成** | [schema.ts](file:///d:/teacher/yuesheng-android/src/db/schema.ts) teacher_suggestion + [teacher-suggestion-dao.ts](file:///d:/teacher/yuesheng-android/src/db/dao/teacher-suggestion-dao.ts)（任务级教学建议，与 `active_problem` 症候级正交——active_problem 记"学员有什么问题"，teacher_suggestion 记"教练布置了什么训练任务"；只存 guide/train 档位，encourage/defer 不入库；二态 active/resolved；同 session active 数 ≥ 3 时 FIFO 淘汰最旧） |
 
 ### 待补全
 | 事项 | 优先级 | 对应开源参考 |
@@ -111,6 +112,44 @@
 两个模块同层并行，共享同一输出规则约束（每次不超过 2 条）。
 同一问题同时适配两模块时，P 系优先。
 ```
+
+### 三层 Agent 架构（P4-007，已工程化）
+
+> 来源：V2-方向2 验证最佳配置（Precision 85.7% + 0 误报）+ Editor Agent 设计规范
+> 文档：[editor-agent-design.md](file:///d:/teacher/yuesheng-android/dev-docs/research/editor-agent-design.md)
+> 交接：[P4-007 批 1](file:///d:/teacher/yuesheng-android/dev-docs/handover/P4-007-reviewer-gate-integration.md) / [批 2](file:///d:/teacher/yuesheng-android/dev-docs/handover/P4-007-batch2-editor-routing.md)
+
+识别层引入"审稿门控"机制，从"单次 LLM 调用自主诊断"演进为"三层 Agent 路由"：
+
+```
+用户提交文本
+  ↓
+Reviewer Agent（reviewer.ts）—— 审稿门控
+  输出: [YS_REVIEW]{verdict, matched_signals, needs_editor}
+  ↓
+  ├─ PASS + needs_editor=true → Editor Agent（editor-observation.ts）→ 叙事层观察
+  │                              输出: [YS_EDITOR]
+  ├─ PASS + needs_editor=false → 直接返回（审稿通过）
+  └─ FAIL → Diagnosis Agent（syndrome-diagnosis.ts）→ 症候诊断
+              输出: [YS_DIAGNOSIS]（matched_signals 注入增强）
+```
+
+| 组件 | 状态 | 路径 |
+|------|------|------|
+| Reviewer skill | ✅ **已工程化** | [reviewer.ts](file:///d:/teacher/yuesheng-android/src/assets/skills/reviewer.ts) |
+| Reviewer service | ✅ **已工程化** | [reviewer-service.ts](file:///d:/teacher/yuesheng-android/src/services/reviewer-service.ts) |
+| Reviewer parser/validator | ✅ **已工程化** | [reviewer-parser.ts](file:///d:/teacher/yuesheng-android/src/services/reviewer-parser.ts) / [reviewer-validator.ts](file:///d:/teacher/yuesheng-android/src/services/reviewer-validator.ts) |
+| Editor skill | ✅ **已工程化** | [editor-observation.ts](file:///d:/teacher/yuesheng-android/src/assets/skills/editor-observation.ts) |
+| Editor service | ✅ **已工程化** | [editor-service.ts](file:///d:/teacher/yuesheng-android/src/services/editor-service.ts) |
+| Editor parser/validator | ✅ **已工程化** | [editor-parser.ts](file:///d:/teacher/yuesheng-android/src/services/editor-parser.ts) / [editor-validator.ts](file:///d:/teacher/yuesheng-android/src/services/editor-validator.ts) |
+| chat-service 接入 | ✅ **批 1+批 2 完成** | [chat-service.ts](file:///d:/teacher/yuesheng-android/src/services/chat-service.ts) sendMessage Reviewer 门控阶段 |
+| feature flag | ✅ `REVIEWER_GATE.ENABLED`（默认 false） | [shared-constants.ts](file:///d:/teacher/yuesheng-android/src/config/shared-constants.ts) |
+
+**设计要点**：
+- **诊断不是默认动作**：Reviewer 先判 PASS/FAIL，PASS 走 Editor 观察（不贴标签），FAIL 才走 Diagnosis
+- **两阶段调用**：先调 Reviewer LLM（非流式），再调 Editor 或 Diagnosis LLM（流式）
+- **严格降级**：Reviewer 失败/超时/解析失败 → 走现有单次调用流程（零回归）
+- **成本控制**：needs_editor flag 控制 PASS 时是否触发 Editor
 
 ---
 
