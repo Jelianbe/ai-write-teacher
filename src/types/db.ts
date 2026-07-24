@@ -4,6 +4,8 @@
  * DB 存 unix 秒（number）；JSON 字段在 DAO 层 parse 成对象。
  */
 
+import type { EditorObservation } from '../services/editor-validator';
+
 // ---------- 枚举 ----------
 export type ManuscriptStatus = 'active' | 'archived';
 export type ChapterStatus = 'draft' | 'revising' | 'complete';
@@ -213,6 +215,45 @@ export interface TeacherSuggestion {
   status: 'active' | 'resolved';
   created_at: number;
   resolved_at: number | null;
+}
+
+// ---------- 13. editor_observation ----------
+/** editor_observation 表原始行（JSON 字段为字符串） */
+export interface EditorObservationRow {
+  id: string;
+  session_id: string;
+  message_id: string;
+  possible_intent: string;
+  intent_confidence: 'low' | 'moderate' | 'high';
+  observations: string;        // JSON EditorObservation[]
+  overall_impression: string;
+  strengths: string;           // JSON string[]
+  teacher_triggered: number;   // 0 或 1
+  pronounced_count: number;
+  against_count: number;
+  target_ref_type: 'manuscript' | 'chapter' | null;
+  target_ref_id: string | null;
+  timestamp: number;
+  created_at: number;
+}
+
+/** 反序列化后的 Editor observation 持久化记录（业务层用） */
+export interface PersistedEditorObservation {
+  id: string;
+  session_id: string;
+  message_id: string;
+  possible_intent: string;
+  intent_confidence: 'low' | 'moderate' | 'high';
+  observations: EditorObservation[];  // 从 src/services/editor-validator 导入
+  overall_impression: string;
+  strengths: string[];
+  teacher_triggered: boolean;
+  pronounced_count: number;
+  against_count: number;
+  target_ref_type: 'manuscript' | 'chapter' | null;
+  target_ref_id: string | null;
+  timestamp: number;
+  created_at: number;
 }
 
 // ---------- 8. student_model ----------

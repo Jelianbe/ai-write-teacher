@@ -1,4 +1,4 @@
-# PRD V2.1 — 数据模型规格（13 张表）
+# PRD V2.1 — 数据模型规格（14 张表）
 
 > 用途：作为 Android 端（Expo + RN + expo-sqlite）P0 建表的**唯一权威依据**。补齐 `P0开发任务清单.md` 反复引用但仓库缺失的 "PRD 8.1 节"。
 > 打地基来源：旧项目真实建表脚本 `D:\ai-teacher\yuesheng-writing-coach\src\main\db\*.sql` 与 `src/shared/storage/adapters/better-sqlite.adapter.ts`（字段按真身抄，不是凭空造）。
@@ -6,9 +6,9 @@
 
 ---
 
-> **文档结构说明**：正文 §1-8 列前 8 张主表，附录 V2.1.1（§11 session_reference）、V2.1.2（app_state、error_logs）、V2.1.3（attached_files）列后 4 张扩展表，§11.5 teacher_suggestion（P4-008 批 6a 增补），共 13 张。schema.ts 含前 12 张，第 13 张 attached_files 由 migrations.ts v5 增量建。
+> **文档结构说明**：正文 §1-8 列前 8 张主表，附录 V2.1.1（§11 session_reference）、V2.1.2（app_state、error_logs）、V2.1.3（attached_files）列后 4 张扩展表，§11.5 teacher_suggestion（P4-008 批 6a 增补）、§11.6 editor_observation（R1 增补），共 14 张。schema.ts 含前 13 张，第 14 张 attached_files 由 migrations.ts v5 增量建。
 
-## 0. 通用约定（13 张表统一遵守）
+## 0. 通用约定（14 张表统一遵守）
 
 | 约定 | 规则 |
 |------|------|
@@ -263,7 +263,7 @@ diagnosis_results.message_id ──→ messages.id (逻辑关联，非强外键)
 > 变更缘由：确认「一个对话可引用多个书/章，一个书/章可被多个对话引用」的双向 M:N 需求。
 > 原 8 表方案里 `sessions` 只有单个 `manuscript_id/chapter_id`，无法表达"一个对话多引用"，故新增第 9 张桥表。
 > 影响：`sessions` 的两个 id 列降级为"主引用冗余缓存"；`diagnosis_results` 增 target_ref 两列；四步诊断事务增加第 0 步解析 target_ref。表数量 8 → 9。
-> 后续增补：V2.1.2 加入 `app_state`（FSRS 卡片跨会话存储，第 10 张）、`error_logs`（应用错误日志，第 11 张）；V2.1.3 加入 `attached_files`（章节附属文件，第 12 张）；P4-008 批 6a 加入 `teacher_suggestion`（教学建议，第 13 张）。当前总表数 13。
+> 后续增补：V2.1.2 加入 `app_state`（FSRS 卡片跨会话存储，第 10 张）、`error_logs`（应用错误日志，第 11 张）；V2.1.3 加入 `attached_files`（章节附属文件，第 12 张）；P4-008 批 6a 加入 `teacher_suggestion`（教学建议，第 13 张）；R1 加入 `editor_observation`（Editor 叙事层观察，第 14 张）。当前总表数 14。
 
 ## 11. session_reference（第 9 张表·M:N 桥表）
 
@@ -375,6 +375,49 @@ CREATE INDEX IF NOT EXISTS idx_teacher_suggestion_session ON teacher_suggestion(
 - `evaluation_criteria`：评估标准（JSON 数组字符串）
 - `status`：状态（active 活跃 / resolved 已解决）
 - `resolved_at`：解决时间（status=resolved 时填入）
+
+## 11.6 editor_observation（第 14 张表·Editor 叙事层观察·R1 增补）
+
+> 变更缘由：P4-007/008 三层架构接入后，Editor observation（叙事层 9 维度观察）仅在内存中使用，Teacher 触发条件依赖 observation 的 pronouncedCount/againstCount，触发后无法事后审计。R1 新增此表，Editor 返回 observation 后总是写入（即使 Teacher 未触发），记录触发判断中间状态（pronounced_count/against_count/teacher_triggered），便于审计阈值与数据校准。
+> 与 `diagnosis_results`（技术层诊断）正交：diagnosis_results 记"文本有什么症候"，editor_observation 记"叙事层观察到什么"。
+> DAO：`src/db/dao/editor-observation-dao.ts`。
+
+```sql
+CREATE TABLE IF NOT EXISTS editor_observation (
+  id                 TEXT PRIMARY KEY,
+  session_id         TEXT NOT NULL REFERENCES sessions(id) ON DELETE CASCADE,
+  message_id         TEXT NOT NULL REFERENCES messages(id) ON DELETE CASCADE,
+  possible_intent    TEXT NOT NULL,
+  intent_confidence  TEXT NOT NULL CHECK(intent_confidence IN ('low','moderate','high')),
+  observations       TEXT NOT NULL,        -- JSON 数组（EditorObservation[]）
+  overall_impression TEXT NOT NULL,
+  strengths          TEXT NOT NULL DEFAULT '[]',  -- JSON 数组（string[]）
+  -- Teacher 触发判断中间状态（审计用）
+  teacher_triggered  INTEGER NOT NULL DEFAULT 0 CHECK(teacher_triggered IN (0,1)),
+  pronounced_count   INTEGER NOT NULL DEFAULT 0,
+  against_count      INTEGER NOT NULL DEFAULT 0,
+  -- 目标引用（与 diagnosis_results.target_ref_type/id 一致语义）
+  target_ref_type    TEXT DEFAULT NULL CHECK(target_ref_type IS NULL OR target_ref_type IN ('manuscript','chapter')),
+  target_ref_id      TEXT DEFAULT NULL,
+  timestamp          INTEGER NOT NULL DEFAULT (unixepoch()),
+  created_at         INTEGER NOT NULL DEFAULT (unixepoch()),
+  UNIQUE(session_id, message_id)
+);
+CREATE INDEX IF NOT EXISTS idx_editor_observation_session ON editor_observation(session_id, timestamp);
+CREATE INDEX IF NOT EXISTS idx_editor_observation_target  ON editor_observation(target_ref_type, target_ref_id);
+```
+
+**字段说明：**
+- `possible_intent`：Editor 推断的作者可能意图
+- `intent_confidence`：意图置信度（low/moderate/high）
+- `observations`：9 维度观察数组（JSON 字符串，含 dimension/phenomenon/evidence/reader_impact/observation_visibility/intent_alignment）
+- `overall_impression`：整体印象
+- `strengths`：优点数组（JSON 字符串）
+- `teacher_triggered`：Teacher 是否被触发（0/1，审计用）
+- `pronounced_count`：pronounced visibility 维度数（触发阈值计数）
+- `against_count`：against alignment 维度数（触发阈值计数）
+- `target_ref_type` / `target_ref_id`：目标引用类型与 id（manuscript/chapter，缺省从 session 主引用解析）
+- `UNIQUE(session_id, message_id)`：同一消息的 observation 用 INSERT OR REPLACE 覆盖（保留最新）
 
 ## 12. diagnosis_results 增列（诊断归属·Q3 决定）
 

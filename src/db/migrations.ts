@@ -116,6 +116,34 @@ export const MIGRATIONS: Migration[] = [
       `);
     },
   },
+  {
+    version: 9,
+    name: 'add_editor_observation_table',
+    up: async (db) => {
+      await db.execAsync(`
+        CREATE TABLE IF NOT EXISTS editor_observation (
+          id                 TEXT PRIMARY KEY,
+          session_id         TEXT NOT NULL REFERENCES sessions(id) ON DELETE CASCADE,
+          message_id         TEXT NOT NULL REFERENCES messages(id) ON DELETE CASCADE,
+          possible_intent    TEXT NOT NULL,
+          intent_confidence  TEXT NOT NULL CHECK(intent_confidence IN ('low','moderate','high')),
+          observations       TEXT NOT NULL,
+          overall_impression TEXT NOT NULL,
+          strengths          TEXT NOT NULL DEFAULT '[]',
+          teacher_triggered  INTEGER NOT NULL DEFAULT 0 CHECK(teacher_triggered IN (0,1)),
+          pronounced_count   INTEGER NOT NULL DEFAULT 0,
+          against_count      INTEGER NOT NULL DEFAULT 0,
+          target_ref_type    TEXT DEFAULT NULL CHECK(target_ref_type IS NULL OR target_ref_type IN ('manuscript','chapter')),
+          target_ref_id      TEXT DEFAULT NULL,
+          timestamp          INTEGER NOT NULL DEFAULT (unixepoch()),
+          created_at         INTEGER NOT NULL DEFAULT (unixepoch()),
+          UNIQUE(session_id, message_id)
+        );
+        CREATE INDEX IF NOT EXISTS idx_editor_observation_session ON editor_observation(session_id, timestamp);
+        CREATE INDEX IF NOT EXISTS idx_editor_observation_target  ON editor_observation(target_ref_type, target_ref_id);
+      `);
+    },
+  },
 ];
 
 /** 目标版本 = 迁移表里最大的 version */

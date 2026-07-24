@@ -1,6 +1,6 @@
 /**
- * 建表语句（12 张表）— 严格对应 PRD-V2.1-数据模型规格.md（含 V2.1.1 增补 session_reference、V2.1.2 app_state/error_logs、P4-008 批 6a teacher_suggestion）。
- * 第 13 张表 attached_files 在 migrations.ts v5 中通过 ALTER 增量建（总表数 13）。
+ * 建表语句（13 张表）— 严格对应 PRD-V2.1-数据模型规格.md（含 V2.1.1 增补 session_reference、V2.1.2 app_state/error_logs、P4-008 批 6a teacher_suggestion、R1 editor_observation）。
+ * 第 14 张表 attached_files 在 migrations.ts v5 中通过 ALTER 增量建（总表数 14）。
  * 用 TS 字符串常量而非 .sql 文件：RN/Metro 默认不打包 .sql，字符串最省事。
  * 所有 CREATE 都带 IF NOT EXISTS，作为迁移 v1 的内容执行。
  */
@@ -118,6 +118,31 @@ CREATE TABLE IF NOT EXISTS teacher_suggestion (
   resolved_at          INTEGER DEFAULT NULL
 );
 CREATE INDEX IF NOT EXISTS idx_teacher_suggestion_session ON teacher_suggestion(session_id, status);
+
+-- 13. editor_observation：Editor 叙事层观察（与 diagnosis_results 技术层诊断正交）
+-- Editor 返回 observation 后总是写入，记录 Teacher 触发判断中间状态
+CREATE TABLE IF NOT EXISTS editor_observation (
+  id                 TEXT PRIMARY KEY,
+  session_id         TEXT NOT NULL REFERENCES sessions(id) ON DELETE CASCADE,
+  message_id         TEXT NOT NULL REFERENCES messages(id) ON DELETE CASCADE,
+  possible_intent    TEXT NOT NULL,
+  intent_confidence  TEXT NOT NULL CHECK(intent_confidence IN ('low','moderate','high')),
+  observations       TEXT NOT NULL,        -- JSON 数组（EditorObservation[]）
+  overall_impression TEXT NOT NULL,
+  strengths          TEXT NOT NULL DEFAULT '[]',  -- JSON 数组（string[]）
+  -- Teacher 触发判断中间状态（审计用）
+  teacher_triggered  INTEGER NOT NULL DEFAULT 0 CHECK(teacher_triggered IN (0,1)),
+  pronounced_count   INTEGER NOT NULL DEFAULT 0,
+  against_count      INTEGER NOT NULL DEFAULT 0,
+  -- 目标引用（与 diagnosis_results.target_ref_type/id 一致语义）
+  target_ref_type    TEXT DEFAULT NULL CHECK(target_ref_type IS NULL OR target_ref_type IN ('manuscript','chapter')),
+  target_ref_id      TEXT DEFAULT NULL,
+  timestamp          INTEGER NOT NULL DEFAULT (unixepoch()),
+  created_at         INTEGER NOT NULL DEFAULT (unixepoch()),
+  UNIQUE(session_id, message_id)
+);
+CREATE INDEX IF NOT EXISTS idx_editor_observation_session ON editor_observation(session_id, timestamp);
+CREATE INDEX IF NOT EXISTS idx_editor_observation_target  ON editor_observation(target_ref_type, target_ref_id);
 
 CREATE TABLE IF NOT EXISTS student_model (
   id                  TEXT PRIMARY KEY,

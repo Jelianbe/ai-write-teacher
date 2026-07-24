@@ -95,6 +95,16 @@ jest.mock('./diagnosis-service', () => ({
   commitDiagnosisWithHistory: jest.fn(() => Promise.resolve()),
 }));
 
+// R1：mock editor-observation-dao（避免真实 DB 调用，验证 observation 持久化接入）
+jest.mock('../db/dao/editor-observation-dao', () => ({
+  insertEditorObservation: jest.fn(() => Promise.resolve('observation-id')),
+}));
+
+// P4-008 批 6a：mock teacher-suggestion-dao（避免真实 DB 调用）
+jest.mock('../db/dao/teacher-suggestion-dao', () => ({
+  insertTeacherSuggestion: jest.fn(() => Promise.resolve('suggestion-id')),
+}));
+
 jest.mock('@/config/shared-constants', () => {
   const actual = jest.requireActual('../config/shared-constants');
   return {
@@ -127,6 +137,8 @@ import { streamChat, type ChatMessage } from './llm-client';
 import { getPrimaryReference } from '../db/dao/reference-dao';
 import { getChapter } from '../db/dao/basic-dao';
 import { validateDiagnosisOutput } from './diagnosis-validator';
+// R1：导入 observation DAO 用于断言调用参数
+import { insertEditorObservation } from '../db/dao/editor-observation-dao';
 import { REVIEWER_GATE, TEACHER_GATE } from '@/config/shared-constants';
 import type { Chapter } from '../types/db';
 
@@ -137,6 +149,8 @@ const mockedStreamChat = streamChat as jest.Mock;
 const mockedGetPrimaryReference = getPrimaryReference as jest.Mock;
 const mockedGetChapter = getChapter as jest.Mock;
 const mockedValidateDiagnosisOutput = validateDiagnosisOutput as jest.Mock;
+// R1：observation 持久化 mock 引用
+const mockedInsertEditorObservation = insertEditorObservation as jest.Mock;
 
 // ========== 测试 parseTrainingResult（纯函数，无外部依赖） ==========
 
@@ -1049,5 +1063,308 @@ describe('sendMessage - Teacher 门控 (P4-008 批 5)', () => {
     expect(callbacks.onComplete).toHaveBeenCalledTimes(1);
     expect(callbacks.onComplete).toHaveBeenCalledWith('诊断正文', 'msg-id');
     expect(callbacks.onError).not.toHaveBeenCalled();
+  });
+});
+
+// ========== sendMessage - R1 Editor observation 持久化 ==========
+
+/**
+ * R1 测试覆盖（≥ 3 用例，对应交接文档步骤 8）：
+ * 1. Editor 返回 observation → 调 insertEditorObservation（teacher_triggered=true，含 pronounced/against 计数）
+ * 2. Teacher 未触发时 observation 仍写入（teacher_triggered=false，全 subtle observation）
+ * 3. observation 持久化失败降级（mock 抛错，Editor/Teacher 输出不受影响）
+ * 4. observation=null 时不调 insertEditorObservation（边界保护）
+ * 5. against 计数与 pronounced 计数正确传入 DAO（参数核对）
+ */
+describe('sendMessage - R1 Editor observation 持久化', () => {
+  let capturedMessages: ChatMessage[];
+
+  beforeEach(() => {
+    jest.clearAllMocks();
+    capturedMessages = [];
+    mockedStreamChat.mockImplementation(
+      async (
+        messages: ChatMessage[],
+        callback: (r: { content: string; isDone: boolean }) => void,
+      ) => {
+        capturedMessages = messages;
+        callback({ content: 'AI 回复内容', isDone: false });
+        callback({ content: '', isDone: true });
+      },
+    );
+    setReviewerGateEnabled(false);
+    setTeacherGateEnabled(false);
+    mockedGetPrimaryReference.mockResolvedValue(null);
+    mockedGetChapter.mockResolvedValue(null);
+    mockedCallReviewer.mockResolvedValue(null);
+    mockedCallEditorStream.mockResolvedValue({
+      displayContent: '编辑观察正文',
+      observation: null,
+    });
+    mockedCallTeacherStream.mockResolvedValue({
+      displayContent: '',
+      teacher: null,
+    });
+    mockedValidateDiagnosisOutput.mockImplementation((display: string) => ({
+      passed: true,
+      displayContent: display,
+      diagnosis: null,
+      errors: [],
+    }));
+  });
+
+  async function runSendMessage() {
+    const callbacks = {
+      onStream: jest.fn(),
+      onComplete: jest.fn().mockResolvedValue(undefined),
+      onError: jest.fn(),
+    };
+    await sendMessage('session-1', '用户消息', callbacks, {
+      phase: 'P0_ENGAGE',
+      attitude: 'doubao',
+    });
+    return { callbacks, capturedMessages };
+  }
+
+  /** 触发 Reviewer PASS + needs_editor=true 路由到 Editor 分支 */
+  function routeToEditorBranch(longContent: string): void {
+    setReviewerGateEnabled(true);
+    mockedGetPrimaryReference.mockResolvedValue({
+      ref_type: 'chapter',
+      ref_id: 'ch-1',
+    });
+    mockedGetChapter.mockResolvedValue(makeChapter(longContent));
+    mockedCallReviewer.mockResolvedValue({
+      genre: '言情',
+      verdict: 'PASS',
+      matched_signals: [],
+      reason: 'OK',
+      needs_editor: true,
+    });
+  }
+
+  /** 构造 observation（可指定 visibility / alignment 数组以控制计数） */
+  function makeObservationWithCounts(opts: {
+    visibilities?: string[]; // 每个 observation 的 visibility
+    alignments?: string[];   // 每个 observation 的 alignment
+  }): unknown {
+    const visibilities = opts.visibilities ?? ['subtle', 'subtle', 'subtle'];
+    const alignments = opts.alignments ?? ['aligned', 'aligned', 'aligned'];
+    const dimensions = ['character_agency', 'character_depth', 'pacing_control'];
+    const names = ['角色主动性', '角色深度', '节奏控制'];
+    return {
+      possible_intent: '测试意图',
+      intent_confidence: 'moderate',
+      observations: visibilities.map((v, i) => ({
+        dimension: dimensions[i],
+        dimension_name: names[i],
+        phenomenon: `现象${i + 1}`,
+        evidence: [`片段${i + 1}`],
+        reader_impact: `影响${i + 1}`,
+        observation_visibility: v,
+        intent_alignment: alignments[i],
+      })),
+      overall_impression: '整体印象',
+      strengths: ['优点1', '优点2'],
+    };
+  }
+
+  // -- 用例 1：Editor 返回 observation → 调 insertEditorObservation（teacher_triggered=true） --
+
+  it('Editor 返回含 pronounced 的 observation → 调 insertEditorObservation 且 teacher_triggered=true', async () => {
+    routeToEditorBranch('A'.repeat(600));
+    setTeacherGateEnabled(true);
+    // 1 个 pronounced + 0 个 against → 触发 Teacher（pronounced >= 1）
+    mockedCallEditorStream.mockResolvedValue({
+      displayContent: '编辑观察正文',
+      observation: makeObservationWithCounts({
+        visibilities: ['pronounced', 'subtle', 'subtle'],
+        alignments: ['aligned', 'aligned', 'aligned'],
+      }),
+    });
+    mockedCallTeacherStream.mockResolvedValue({
+      displayContent: '教学反馈',
+      teacher: null,
+    });
+
+    const { callbacks } = await runSendMessage();
+
+    // 验证 observation 已写入 DB
+    expect(mockedInsertEditorObservation).toHaveBeenCalledTimes(1);
+    const callArgs = mockedInsertEditorObservation.mock.calls[0][0];
+    expect(callArgs.session_id).toBe('session-1');
+    expect(callArgs.message_id).toBe('msg-id');
+    expect(callArgs.teacher_triggered).toBe(true);
+    expect(callArgs.pronounced_count).toBe(1);
+    expect(callArgs.against_count).toBe(0);
+    // editorResult 完整传入
+    expect(callArgs.editorResult.possible_intent).toBe('测试意图');
+    expect(callArgs.editorResult.observations).toHaveLength(3);
+    // 输出不受影响
+    expect(callbacks.onComplete).toHaveBeenCalledWith(
+      '编辑观察正文\n\n教学反馈',
+      'msg-id',
+    );
+    expect(callbacks.onError).not.toHaveBeenCalled();
+  });
+
+  // -- 用例 2：Teacher 未触发时 observation 仍写入（teacher_triggered=false） --
+
+  it('Editor 返回全 subtle observation（Teacher 未触发）→ 仍调 insertEditorObservation 且 teacher_triggered=false', async () => {
+    routeToEditorBranch('A'.repeat(600));
+    setTeacherGateEnabled(true);
+    // 全 subtle + 全 aligned → 不触发 Teacher（pronounced=0 < 1, against=0 < 2）
+    mockedCallEditorStream.mockResolvedValue({
+      displayContent: '编辑观察正文',
+      observation: makeObservationWithCounts({
+        visibilities: ['subtle', 'subtle', 'subtle'],
+        alignments: ['aligned', 'aligned', 'aligned'],
+      }),
+    });
+
+    const { callbacks } = await runSendMessage();
+
+    // Teacher 未触发
+    expect(mockedCallTeacherStream).not.toHaveBeenCalled();
+    // observation 仍写入 DB（总是写入，便于审计"为什么没触发"）
+    expect(mockedInsertEditorObservation).toHaveBeenCalledTimes(1);
+    const callArgs = mockedInsertEditorObservation.mock.calls[0][0];
+    expect(callArgs.teacher_triggered).toBe(false);
+    expect(callArgs.pronounced_count).toBe(0);
+    expect(callArgs.against_count).toBe(0);
+    // 输出仅含 Editor 内容
+    expect(callbacks.onComplete).toHaveBeenCalledWith('编辑观察正文', 'msg-id');
+    expect(callbacks.onError).not.toHaveBeenCalled();
+  });
+
+  // -- 用例 3：observation 持久化失败降级（Editor/Teacher 输出不受影响） --
+
+  it('insertEditorObservation 抛错时降级，Editor/Teacher 输出不受影响', async () => {
+    routeToEditorBranch('A'.repeat(600));
+    setTeacherGateEnabled(true);
+    mockedCallEditorStream.mockResolvedValue({
+      displayContent: '编辑观察正文',
+      observation: makeObservationWithCounts({
+        visibilities: ['pronounced', 'subtle', 'subtle'],
+        alignments: ['against', 'aligned', 'aligned'],
+      }),
+    });
+    mockedCallTeacherStream.mockResolvedValue({
+      displayContent: '教学反馈',
+      teacher: null,
+    });
+    // DB 写入失败
+    mockedInsertEditorObservation.mockRejectedValue(new Error('DB 写入失败'));
+
+    const { callbacks } = await runSendMessage();
+
+    // observation 写入被调用（但失败）
+    expect(mockedInsertEditorObservation).toHaveBeenCalledTimes(1);
+    // 降级：Editor + Teacher 输出不受影响
+    expect(callbacks.onComplete).toHaveBeenCalledTimes(1);
+    expect(callbacks.onComplete).toHaveBeenCalledWith(
+      '编辑观察正文\n\n教学反馈',
+      'msg-id',
+    );
+    expect(callbacks.onError).not.toHaveBeenCalled();
+  });
+
+  // -- 用例 4：observation=null 时不调 insertEditorObservation（边界保护） --
+
+  it('Editor 返回 observation=null 时不调 insertEditorObservation', async () => {
+    routeToEditorBranch('A'.repeat(600));
+    setTeacherGateEnabled(true);
+    mockedCallEditorStream.mockResolvedValue({
+      displayContent: '编辑观察正文',
+      observation: null,
+    });
+
+    const { callbacks } = await runSendMessage();
+
+    expect(mockedInsertEditorObservation).not.toHaveBeenCalled();
+    expect(callbacks.onComplete).toHaveBeenCalledWith('编辑观察正文', 'msg-id');
+    expect(callbacks.onError).not.toHaveBeenCalled();
+  });
+
+  // -- 用例 5：against 计数与 pronounced 计数正确传入 DAO --
+
+  it('pronounced_count / against_count 正确计算并传入 DAO（2 pronounced + 2 against 混合）', async () => {
+    routeToEditorBranch('A'.repeat(600));
+    setTeacherGateEnabled(true);
+    // 构造 2 pronounced + 2 against + 1 aligned 的混合 observation（共 5 条）
+    mockedCallEditorStream.mockResolvedValue({
+      displayContent: '编辑观察正文',
+      observation: {
+        possible_intent: '混合意图',
+        intent_confidence: 'high',
+        observations: [
+          {
+            dimension: 'character_agency',
+            dimension_name: '角色主动性',
+            phenomenon: 'p1',
+            evidence: ['e1'],
+            reader_impact: 'r1',
+            observation_visibility: 'pronounced',
+            intent_alignment: 'against',
+          },
+          {
+            dimension: 'character_depth',
+            dimension_name: '角色深度',
+            phenomenon: 'p2',
+            evidence: ['e2'],
+            reader_impact: 'r2',
+            observation_visibility: 'pronounced',
+            intent_alignment: 'aligned',
+          },
+          {
+            dimension: 'pacing_control',
+            dimension_name: '节奏控制',
+            phenomenon: 'p3',
+            evidence: ['e3'],
+            reader_impact: 'r3',
+            observation_visibility: 'subtle',
+            intent_alignment: 'against',
+          },
+          {
+            dimension: 'scene_craft',
+            dimension_name: '场景营造',
+            phenomenon: 'p4',
+            evidence: ['e4'],
+            reader_impact: 'r4',
+            observation_visibility: 'moderate',
+            intent_alignment: 'against',
+          },
+          {
+            dimension: 'language_precision',
+            dimension_name: '语言精度',
+            phenomenon: 'p5',
+            evidence: ['e5'],
+            reader_impact: 'r5',
+            observation_visibility: 'subtle',
+            intent_alignment: 'aligned',
+          },
+        ],
+        overall_impression: '混合印象',
+        strengths: ['优点A'],
+      },
+    });
+    mockedCallTeacherStream.mockResolvedValue({
+      displayContent: '教学反馈',
+      teacher: null,
+    });
+
+    await runSendMessage();
+
+    expect(mockedInsertEditorObservation).toHaveBeenCalledTimes(1);
+    const callArgs = mockedInsertEditorObservation.mock.calls[0][0];
+    // pronounced 计数：第 1、2 条 → 2
+    expect(callArgs.pronounced_count).toBe(2);
+    // against 计数：第 1、3、4 条 → 3
+    expect(callArgs.against_count).toBe(3);
+    // 触发 Teacher（pronounced >= 1 或 against >= 2）
+    expect(callArgs.teacher_triggered).toBe(true);
+    // editorResult 完整传入
+    expect(callArgs.editorResult.observations).toHaveLength(5);
+    expect(callArgs.editorResult.intent_confidence).toBe('high');
   });
 });

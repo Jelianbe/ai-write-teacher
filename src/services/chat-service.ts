@@ -24,6 +24,8 @@ import { callEditorStream } from './editor-service';
 import { callTeacherStream } from './teacher-service';
 // P4-008 批 6a：Teacher suggestion 持久化
 import { insertTeacherSuggestion } from '../db/dao/teacher-suggestion-dao';
+// R1：Editor observation 持久化（总是写入，便于审计 Teacher 触发阈值）
+import { insertEditorObservation } from '../db/dao/editor-observation-dao';
 import type { EditorResult } from './editor-validator';
 // T-011: attitude-rhythm-validator 已从 import 链移除（过度工程，DEV-only 节奏校验）
 // T-011: syndrome-scheduler 已从 import 链移除（FSRS 间隔重复，P1 阶段不必要）
@@ -340,8 +342,9 @@ export async function sendMessage(
 
     // P4-007 批 2：Reviewer PASS + needs_editor=true → 调 Editor LLM
     // 用 Editor 独立 system prompt（editor-observation skill），不走现有 streamChat
-    // （避免双倍 LLM 调用）。observation 暂不入库，仅 DEV log。
+    // （避免双倍 LLM 调用）。
     // P4-008 批 5：Editor 完成后，条件触发 Teacher（追加教学反馈）
+    // R1：Editor observation 总是入库（即使 Teacher 未触发），便于审计阈值校准
     if (reviewerPassed && reviewerNeedsEditor && chapterContent) {
       const editorResult = await callEditorStream(
         chapterContent,
@@ -349,13 +352,25 @@ export async function sendMessage(
         options.abortSignal,
       );
 
+      // R1：计算 Teacher 触发判断中间状态（pronounced/against 计数 + 触发标志）
+      // 计数提到 shouldTriggerTeacherForEditor 外部，因为要存 DB 供审计
+      let teacherTriggered = false;
+      let pronouncedCount = 0;
+      let againstCount = 0;
+      if (editorResult.observation) {
+        pronouncedCount = editorResult.observation.observations.filter(
+          (o) => o.observation_visibility === 'pronounced',
+        ).length;
+        againstCount = editorResult.observation.observations.filter(
+          (o) => o.intent_alignment === 'against',
+        ).length;
+        teacherTriggered = shouldTriggerTeacherForEditor(editorResult.observation);
+      }
+
       // P4-008 批 5：Editor observation 满足条件时触发 Teacher
       let teacherDisplayContent = '';
       let teacherResult = null;
-      if (
-        editorResult.observation &&
-        shouldTriggerTeacherForEditor(editorResult.observation)
-      ) {
+      if (teacherTriggered && editorResult.observation) {
         try {
           const teacherStream = await callTeacherStream(
             {
@@ -389,14 +404,32 @@ export async function sendMessage(
 
       if (combinedContent.trim()) {
         const messageId = await addMessage(sessionId, 'assistant', combinedContent);
-        // observation 暂不入库（批 2 不做 DB schema 变更），仅 DEV log
-        if (editorResult.observation && __DEV__) {
-          console.log(
-            '[EditorGate] 观察到',
-            editorResult.observation.observations.length,
-            '个维度',
-          );
+
+        // R1：Editor observation 持久化（总是写入，即使 Teacher 未触发，便于审计阈值）
+        if (editorResult.observation) {
+          try {
+            await insertEditorObservation({
+              session_id: sessionId,
+              message_id: messageId,
+              editorResult: editorResult.observation,
+              teacher_triggered: teacherTriggered,
+              pronounced_count: pronouncedCount,
+              against_count: againstCount,
+            });
+            if (__DEV__) {
+              console.log(
+                '[EditorGate] observation 写入 DB, teacher_triggered:',
+                teacherTriggered,
+              );
+            }
+          } catch (e) {
+            // DB 写入失败不影响 Editor/Teacher 已有输出（降级：DEV warn + 跳过）
+            if (__DEV__) {
+              console.warn('[EditorGate] observation 写入 DB 失败, 不影响输出', e);
+            }
+          }
         }
+
         // P4-008 批 6a：Teacher 完成后，guide/train 档位且有 training_task 时写入 DB
         // DB 写入失败不影响 Teacher 输出（降级 + DEV warn）
         if (
