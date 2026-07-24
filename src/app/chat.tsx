@@ -14,6 +14,7 @@ import { Stack, useLocalSearchParams, useRouter } from 'expo-router';
 import { useChatStore } from '@/store/chat-store';
 import { useDiagnosisStore } from '@/store/diagnosis-store';
 import { usePracticeStore } from '@/store/practice-store';
+import { useTeacherSuggestionStore } from '@/store/teacher-suggestion-store';
 import { useModalStore } from '@/store/modal-store';
 import { useBookStore } from '@/store/book-store';
 import { ChatHeader } from '@/components/chat/ChatHeader';
@@ -89,6 +90,14 @@ export default function ChatPage() {
     trainingResult, setTrainingResult,
   } = usePracticeStore();
 
+  // 教学建议 store（批 6b：仅展示 + 跳过，不驱动训练）
+  const {
+    activeSuggestions: teacherSuggestions,
+    loadSuggestions: loadTeacherSuggestions,
+    skipSuggestion: skipTeacherSuggestion,
+    clearSuggestions: clearTeacherSuggestions,
+  } = useTeacherSuggestionStore();
+
   const {
     attitudeSuggestion, dismissAttitudeSuggestion,
     evaluationReports, dismissEvaluationReport,
@@ -160,6 +169,7 @@ export default function ChatPage() {
     loadPrimaryReference();
     loadLatestDiagnosis();
     loadSyndromeTeachingStates(currentSessionId);
+    loadTeacherSuggestions(currentSessionId);
     setInput(loadDraft());
 
     if (params.startDiagnosis === 'true' && params.chapterId && !diagnosisStartedRef.current) {
@@ -267,13 +277,16 @@ export default function ChatPage() {
     }
 
     loadLatestDiagnosis();
+    if (currentSessionId) loadTeacherSuggestions(currentSessionId);
     setTimeout(() => checkAttitudeSuggestion(), CHAT_DELAYS.ATTITUDE_CHECK_MS);
   };
 
   const handleQuickChipSelect = (chip: { prompt: string }) => {
     if (isStreaming) return;
     setInput(''); saveDraft('');
-    sendMessage(chip.prompt);
+    sendMessage(chip.prompt).then(() => {
+      if (currentSessionId) loadTeacherSuggestions(currentSessionId);
+    });
     loadLatestDiagnosis();
     setTimeout(() => checkAttitudeSuggestion(), CHAT_DELAYS.ATTITUDE_CHECK_MS);
   };
@@ -307,6 +320,7 @@ export default function ChatPage() {
 
   const handleSwitchSession = async (sessionId: string) => {
     setShowSessionDrawer(false);
+    clearTeacherSuggestions();
     await switchSession(sessionId);
     useDiagnosisStore.getState().resetDiagnosisState();
     usePracticeStore.getState().resetPracticeState();
@@ -315,6 +329,7 @@ export default function ChatPage() {
 
   const handleCreateSession = async () => {
     setShowSessionDrawer(false);
+    clearTeacherSuggestions();
     await createAndSwitchSession();
     useDiagnosisStore.getState().resetDiagnosisState();
     usePracticeStore.getState().resetPracticeState();
@@ -378,7 +393,7 @@ export default function ChatPage() {
         )}
 
         {isP2Phase && (
-          <TouchableOpacity accessibilityRole="button" style={styles.taskToggle} onPress={() => setShowTaskPanel(!showTaskPanel)}>
+          <TouchableOpacity accessibilityRole="button" style={styles.taskToggle} onPress={() => setShowTaskPanel(!showTaskPanel)} hitSlop={{ top: 2, bottom: 2, left: 0, right: 0 }}>
             <Text style={styles.taskToggleText}>{showTaskPanel ? '收起任务' : `任务 (${activeProblems.length})`}</Text>
           </TouchableOpacity>
         )}
@@ -390,7 +405,12 @@ export default function ChatPage() {
           )}
           {isP2Phase && showTaskPanel && (
             <View style={styles.taskPanelContainer}>
-              <TaskPanel problems={activeProblems} onMarkComplete={handleMarkComplete} />
+              <TaskPanel
+                problems={activeProblems}
+                onMarkComplete={handleMarkComplete}
+                teacherSuggestions={teacherSuggestions}
+                onSkipSuggestion={skipTeacherSuggestion}
+              />
             </View>
           )}
           <MessageList
@@ -420,6 +440,7 @@ export default function ChatPage() {
               await submitPractice(currentSessionId, content);
               await setSubphase('FEEDBACK');
               await sendMessage(content, (result) => usePracticeStore.getState().setTrainingResult(result));
+              loadTeacherSuggestions(currentSessionId);
             }}
             onSkipPractice={async () => { await skipPractice(); await setSubphase('DIAGNOSIS'); }}
             onSetTrainingResult={setTrainingResult} onSetSubphase={setSubphase}

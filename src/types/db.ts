@@ -178,6 +178,43 @@ export interface ActiveProblem {
   resolved_at: number | null;
 }
 
+// ---------- 12. teacher_suggestion ----------
+/** teacher_suggestion 表原始行（JSON 字段为字符串） */
+export interface TeacherSuggestionRow {
+  id: string;
+  session_id: string;
+  message_id: string;
+  source: 'editor' | 'diagnosis';
+  teaching_decision: 'guide' | 'train';
+  target_syndrome_id: string | null;
+  target_dimension: string | null;
+  task_type: 'rewrite' | 'analyze' | 'compare' | 'generate';
+  task_description: string;
+  difficulty: 'easy' | 'medium' | 'hard';
+  evaluation_criteria: string; // JSON string[]
+  status: 'active' | 'resolved';
+  created_at: number;
+  resolved_at: number | null;
+}
+
+/** 反序列化后的 TeacherSuggestion（业务层用） */
+export interface TeacherSuggestion {
+  id: string;
+  session_id: string;
+  message_id: string;
+  source: 'editor' | 'diagnosis';
+  teaching_decision: 'guide' | 'train';
+  target_syndrome_id: string | null;
+  target_dimension: string | null;
+  task_type: 'rewrite' | 'analyze' | 'compare' | 'generate';
+  task_description: string;
+  difficulty: 'easy' | 'medium' | 'hard';
+  evaluation_criteria: string[];
+  status: 'active' | 'resolved';
+  created_at: number;
+  resolved_at: number | null;
+}
+
 // ---------- 8. student_model ----------
 export interface StudentModelRow {
   id: string;

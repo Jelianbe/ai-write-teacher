@@ -10,16 +10,25 @@ import {
   listMessages,
   createBlankSession,
   listSessions,
+  getChapter,
 } from '../db/dao/basic-dao';
 import { getTeachingState, persistAttitudeTx, updateSubphase } from '../db/dao/teaching-state-dao';
 import { listActiveProblems } from '../db/dao/diagnosis-dao';
+import { listReferencesOfSession, getPrimaryReference } from '../db/dao/reference-dao';
 import { buildStudentContext } from './student-profile';
 import { validateDiagnosisOutput, formatValidationErrors } from './diagnosis-validator';
 import { commitDiagnosisWithHistory } from './diagnosis-service';
+import { callReviewer } from './reviewer-service';
+import { callEditorStream } from './editor-service';
+// P4-008 批 5：Teacher 路由接入主流程
+import { callTeacherStream } from './teacher-service';
+// P4-008 批 6a：Teacher suggestion 持久化
+import { insertTeacherSuggestion } from '../db/dao/teacher-suggestion-dao';
+import type { EditorResult } from './editor-validator';
 // T-011: attitude-rhythm-validator 已从 import 链移除（过度工程，DEV-only 节奏校验）
 // T-011: syndrome-scheduler 已从 import 链移除（FSRS 间隔重复，P1 阶段不必要）
 import type { AttitudeLevel, Message, Severity, TeachingPhase, TeachingSubphase } from '../types/db';
-import { CONTEXT_BUDGET } from '@/config/shared-constants';
+import { CONTEXT_BUDGET, REVIEWER_GATE, TEACHER_GATE } from '@/config/shared-constants';
 
 export interface SendMessageCallbacks {
   onStream: (delta: string) => void;
@@ -69,6 +78,51 @@ export async function persistAttitude(
   attitude: AttitudeLevel,
 ): Promise<void> {
   await persistAttitudeTx(sessionId, attitude);
+}
+
+// ========== P4-008 批 5：Teacher 触发条件判断（方案 A：代码层条件触发） ==========
+
+/**
+ * 判断 Editor observation 是否满足 Teacher 触发条件（方案 A）。
+ * - pronounced visibility 观察数 >= EDITOR_PRONOUNCED_THRESHOLD
+ * - 或 against alignment 观察数 >= EDITOR_AGAINST_THRESHOLD
+ *
+ * 前置失败保护：observation 为 null 时由调用方短路（本函数不接受 null）。
+ */
+function shouldTriggerTeacherForEditor(observation: EditorResult): boolean {
+  if (!TEACHER_GATE.ENABLED) return false;
+  const pronouncedCount = observation.observations.filter(
+    (o) => o.observation_visibility === 'pronounced',
+  ).length;
+  const againstCount = observation.observations.filter(
+    (o) => o.intent_alignment === 'against',
+  ).length;
+  return (
+    pronouncedCount >= TEACHER_GATE.EDITOR_PRONOUNCED_THRESHOLD ||
+    againstCount >= TEACHER_GATE.EDITOR_AGAINST_THRESHOLD
+  );
+}
+
+/**
+ * 判断 Diagnosis syndromes 是否满足 Teacher 触发条件（方案 A）。
+ * - 命中 L2 或 L3 严重度
+ * - 或症候总数 >= DIAGNOSIS_SYNDROME_COUNT_THRESHOLD
+ *
+ * 前置失败保护：syndromes 为空数组时不触发（length 0 < 阈值 3，且 some 返回 false）。
+ * 注：severity 用枚举检查（=== 'L2' || === 'L3'）而非字典序（>= 'L2'），
+ * 避免未来新增 L4 时语义歧义。
+ */
+function shouldTriggerTeacherForDiagnosis(
+  diagnosis: { syndromes: Array<{ severity: Severity }> },
+): boolean {
+  if (!TEACHER_GATE.ENABLED) return false;
+  const hasL2Plus = diagnosis.syndromes.some(
+    (s) => s.severity === 'L2' || s.severity === 'L3',
+  );
+  return (
+    hasL2Plus ||
+    diagnosis.syndromes.length >= TEACHER_GATE.DIAGNOSIS_SYNDROME_COUNT_THRESHOLD
+  );
 }
 
 /**
@@ -148,7 +202,6 @@ export async function sendMessage(
 
     // 4.2 引用内容注入
     try {
-      const { listReferencesOfSession } = await import('../db/dao/reference-dao');
       const refs = await listReferencesOfSession(sessionId);
       if (refs.length > 0) {
         const refContent = await buildReferencesContext(refs);
@@ -169,10 +222,58 @@ export async function sendMessage(
     // 4.2.5 获取主引用（供后续文件注入 + 诊断关联使用）
     let primaryRef: { ref_type: 'manuscript' | 'chapter' | 'file'; ref_id: string } | null = null;
     try {
-      const { getPrimaryReference } = await import('../db/dao/reference-dao');
       primaryRef = await getPrimaryReference(sessionId);
     } catch (e) {
       if (__DEV__) console.warn('[References] 获取主引用失败', e);
+    }
+
+    // P4-007 批 1：Reviewer 门控阶段
+    // 触发条件：ENABLED + 主引用是 chapter + 章节内容长度 >= MIN_TEXT_LENGTH
+    // FAIL → 在 messages 中追加 matched_signals 提示（批 1）
+    // PASS + needs_editor=true → 调 Editor LLM（批 2）
+    // PASS + needs_editor=false / 降级 → 走现有流程
+    let reviewerMatchedSignals: string[] | null = null;
+    let reviewerPassed = false;
+    let reviewerNeedsEditor = false;
+    let chapterContent: string | null = null;
+    if (REVIEWER_GATE.ENABLED && primaryRef?.ref_type === 'chapter') {
+      try {
+        const chapter = await getChapter(primaryRef.ref_id);
+        if (chapter && chapter.content.length >= REVIEWER_GATE.MIN_TEXT_LENGTH) {
+          chapterContent = chapter.content;
+          const review = await callReviewer(chapter.content);
+          if (review) {
+            if (review.verdict === 'FAIL') {
+              reviewerMatchedSignals = review.matched_signals;
+              if (__DEV__) {
+                console.log('[ReviewerGate] FAIL, 命中信号:', review.matched_signals);
+              }
+            } else {
+              // PASS：批 2 接入 Editor 路由
+              reviewerPassed = true;
+              reviewerNeedsEditor = review.needs_editor;
+              if (__DEV__) {
+                console.log('[ReviewerGate] PASS, needs_editor=', review.needs_editor);
+              }
+            }
+          } else if (__DEV__) {
+            console.warn('[ReviewerGate] Reviewer 返回 null, 降级走现有流程');
+          }
+        }
+      } catch (e) {
+        if (__DEV__) console.warn('[ReviewerGate] 失败, 降级走现有流程', e);
+      }
+    }
+
+    // P4-007 批 1：Reviewer FAIL 时追加命中信号提示（不破坏 buildSystemPromptV2 输出）
+    if (reviewerMatchedSignals) {
+      messages.push({
+        role: 'system',
+        content: `# 审稿人门控提示\n\n审稿人已判定此文本"存在写作技术问题"（FAIL）。\n**命中信号**: ${reviewerMatchedSignals.join('；')}\n\n请基于这些信号识别具体写作问题。`,
+      });
+      if (__DEV__) {
+        console.log('[ReviewerGate] 已注入命中信号提示 system message');
+      }
     }
 
     // 4.2.6 附属文件上下文注入（V3：AI 可读取书籍下所有文件）
@@ -181,7 +282,6 @@ export async function sendMessage(
       if (primaryRef?.ref_type === 'manuscript') {
         manuscriptId = primaryRef.ref_id;
       } else if (primaryRef?.ref_type === 'chapter') {
-        const { getChapter } = await import('../db/dao/basic-dao');
         const chapter = await getChapter(primaryRef.ref_id);
         manuscriptId = chapter?.manuscript_id ?? null;
       }
@@ -237,6 +337,98 @@ export async function sendMessage(
     messages.push(
       ...history.map((m) => ({ role: m.role, content: m.content })),
     );
+
+    // P4-007 批 2：Reviewer PASS + needs_editor=true → 调 Editor LLM
+    // 用 Editor 独立 system prompt（editor-observation skill），不走现有 streamChat
+    // （避免双倍 LLM 调用）。observation 暂不入库，仅 DEV log。
+    // P4-008 批 5：Editor 完成后，条件触发 Teacher（追加教学反馈）
+    if (reviewerPassed && reviewerNeedsEditor && chapterContent) {
+      const editorResult = await callEditorStream(
+        chapterContent,
+        callbacks.onStream,
+        options.abortSignal,
+      );
+
+      // P4-008 批 5：Editor observation 满足条件时触发 Teacher
+      let teacherDisplayContent = '';
+      let teacherResult = null;
+      if (
+        editorResult.observation &&
+        shouldTriggerTeacherForEditor(editorResult.observation)
+      ) {
+        try {
+          const teacherStream = await callTeacherStream(
+            {
+              source: 'editor',
+              editorResult: editorResult.observation,
+              chapterContent,
+            },
+            callbacks.onStream, // Teacher 输出追加流式展示
+            options.abortSignal,
+          );
+          teacherDisplayContent = teacherStream.displayContent;
+          teacherResult = teacherStream.teacher;
+          if (teacherResult && __DEV__) {
+            console.log(
+              '[TeacherGate] Editor 分支触发教学:',
+              teacherResult.teaching_decision,
+            );
+          }
+        } catch (e) {
+          // Teacher 失败不影响 Editor 已有输出（降级：teacherDisplayContent 保持为空）
+          if (__DEV__) {
+            console.warn('[TeacherGate] Teacher 失败, 不影响 Editor 输出', e);
+          }
+        }
+      }
+
+      // 合并 Editor + Teacher 输出
+      const combinedContent =
+        editorResult.displayContent +
+        (teacherDisplayContent ? '\n\n' + teacherDisplayContent : '');
+
+      if (combinedContent.trim()) {
+        const messageId = await addMessage(sessionId, 'assistant', combinedContent);
+        // observation 暂不入库（批 2 不做 DB schema 变更），仅 DEV log
+        if (editorResult.observation && __DEV__) {
+          console.log(
+            '[EditorGate] 观察到',
+            editorResult.observation.observations.length,
+            '个维度',
+          );
+        }
+        // P4-008 批 6a：Teacher 完成后，guide/train 档位且有 training_task 时写入 DB
+        // DB 写入失败不影响 Teacher 输出（降级 + DEV warn）
+        if (
+          teacherResult &&
+          (teacherResult.teaching_decision === 'guide' ||
+            teacherResult.teaching_decision === 'train') &&
+          teacherResult.training_task
+        ) {
+          try {
+            await insertTeacherSuggestion({
+              session_id: sessionId,
+              message_id: messageId,
+              source: 'editor',
+              teaching_decision: teacherResult.teaching_decision,
+              target_syndrome_id: teacherResult.training_task.target_syndrome_id ?? null,
+              target_dimension: teacherResult.training_task.target_dimension ?? null,
+              task_type: teacherResult.training_task.task_type,
+              task_description: teacherResult.training_task.task_description,
+              difficulty: teacherResult.training_task.difficulty,
+              evaluation_criteria: teacherResult.training_task.evaluation_criteria,
+            });
+            if (__DEV__) console.log('[TeacherGate] suggestion 写入 DB');
+          } catch (e) {
+            if (__DEV__) console.warn('[TeacherGate] suggestion 写入 DB 失败', e);
+          }
+        }
+        await callbacks.onComplete(combinedContent, messageId);
+      } else {
+        callbacks.onError('AI 返回为空');
+      }
+      return; // 提前结束 sendMessage，不走现有 streamChat
+    }
 
     // 5. 流式调用 + 拦截诊断块
     let fullContent = '';
@@ -300,10 +492,45 @@ export async function sendMessage(
     // 现已移出 import 链
 
     if (displayContent.trim()) {
+      // P4-008 批 5：Diagnosis 完成后，条件触发 Teacher（追加教学反馈）
+      let teacherDisplayContent = '';
+      let teacherResult = null;
+      if (diagnosis && shouldTriggerTeacherForDiagnosis(diagnosis)) {
+        try {
+          const teacherStream = await callTeacherStream(
+            {
+              source: 'diagnosis',
+              diagnosis,
+              chapterContent: chapterContent ?? '',
+            },
+            callbacks.onStream, // Teacher 输出追加流式展示
+            options.abortSignal,
+          );
+          teacherDisplayContent = teacherStream.displayContent;
+          teacherResult = teacherStream.teacher;
+          if (teacherResult && __DEV__) {
+            console.log(
+              '[TeacherGate] Diagnosis 分支触发教学:',
+              teacherResult.teaching_decision,
+            );
+          }
+        } catch (e) {
+          // Teacher 失败不影响 Diagnosis 已有输出（降级：teacherDisplayContent 保持为空）
+          if (__DEV__) {
+            console.warn('[TeacherGate] Teacher 失败, 不影响 Diagnosis 输出', e);
+          }
+        }
+      }
+
+      // 合并 Diagnosis + Teacher 输出
+      const combinedContent =
+        displayContent +
+        (teacherDisplayContent ? '\n\n' + teacherDisplayContent : '');
+
       const messageId = await addMessage(
         sessionId,
         'assistant',
-        displayContent,
+        combinedContent,
       );
 
       if (diagnosis) {
@@ -312,6 +539,7 @@ export async function sendMessage(
           diagnosis.target_ref_type = primaryRef.ref_type;
           diagnosis.target_ref_id = primaryRef.ref_id;
         }
+        // commitDiagnosisWithHistory 基于原 diagnosis 对象（不含 Teacher 输出）
         await commitDiagnosisWithHistory(diagnosis, sessionId, messageId);
 
         // AUDIT-REF-5: 诊断完成后确定性插入诊断结果卡片
@@ -334,12 +562,40 @@ export async function sendMessage(
         }
       }
 
+      // P4-008 批 6a：Teacher 完成后，guide/train 档位且有 training_task 时写入 DB
+      // DB 写入失败不影响 Teacher 输出（降级 + DEV warn）
+      if (
+        teacherResult &&
+        (teacherResult.teaching_decision === 'guide' ||
+          teacherResult.teaching_decision === 'train') &&
+        teacherResult.training_task
+      ) {
+        try {
+          await insertTeacherSuggestion({
+            session_id: sessionId,
+            message_id: messageId,
+            source: 'diagnosis',
+            teaching_decision: teacherResult.teaching_decision,
+            target_syndrome_id: teacherResult.training_task.target_syndrome_id ?? null,
+            target_dimension: teacherResult.training_task.target_dimension ?? null,
+            task_type: teacherResult.training_task.task_type,
+            task_description: teacherResult.training_task.task_description,
+            difficulty: teacherResult.training_task.difficulty,
+            evaluation_criteria: teacherResult.training_task.evaluation_criteria,
+          });
+          if (__DEV__) console.log('[TeacherGate] suggestion 写入 DB');
+        } catch (e) {
+          if (__DEV__) console.warn('[TeacherGate] suggestion 写入 DB 失败', e);
+        }
+      }
+
+      // trainingResult 基于原 displayContent（不含 Teacher 反馈，避免误触发训练结果解析）
       const trainingResult = parseTrainingResult(displayContent);
       if (trainingResult && subphase === 'FEEDBACK') {
         onTrainingResult?.(trainingResult);
       }
 
-      await callbacks.onComplete(displayContent, messageId);
+      await callbacks.onComplete(combinedContent, messageId);
     } else {
       callbacks.onError('AI 返回为空');
     }

@@ -91,6 +91,31 @@ export const MIGRATIONS: Migration[] = [
       }
     },
   },
+  {
+    version: 8,
+    name: 'add_teacher_suggestion_table',
+    up: async (db) => {
+      await db.execAsync(`
+        CREATE TABLE IF NOT EXISTS teacher_suggestion (
+          id                   TEXT PRIMARY KEY,
+          session_id           TEXT NOT NULL REFERENCES sessions(id) ON DELETE CASCADE,
+          message_id           TEXT NOT NULL REFERENCES messages(id) ON DELETE CASCADE,
+          source               TEXT NOT NULL CHECK(source IN ('editor','diagnosis')),
+          teaching_decision    TEXT NOT NULL CHECK(teaching_decision IN ('guide','train')),
+          target_syndrome_id   TEXT DEFAULT NULL,
+          target_dimension     TEXT DEFAULT NULL,
+          task_type            TEXT NOT NULL CHECK(task_type IN ('rewrite','analyze','compare','generate')),
+          task_description     TEXT NOT NULL,
+          difficulty           TEXT NOT NULL CHECK(difficulty IN ('easy','medium','hard')),
+          evaluation_criteria  TEXT NOT NULL DEFAULT '[]',
+          status               TEXT NOT NULL DEFAULT 'active' CHECK(status IN ('active','resolved')),
+          created_at           INTEGER NOT NULL DEFAULT (unixepoch()),
+          resolved_at          INTEGER DEFAULT NULL
+        );
+        CREATE INDEX IF NOT EXISTS idx_teacher_suggestion_session ON teacher_suggestion(session_id, status);
+      `);
+    },
+  },
 ];
 
 /** 目标版本 = 迁移表里最大的 version */

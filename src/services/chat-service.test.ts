@@ -1,11 +1,142 @@
 /**
  * chat-service 单元测试
  *
- * 覆盖导出的纯函数 parseTrainingResult。
- * 需要 mock 外部依赖以阻止模块级的导入链失败。
+ * 覆盖：
+ * - 导出的纯函数 parseTrainingResult
+ * - sendMessage 的 Reviewer 门控阶段（P4-007 批 1 MVP）
  */
 
-import { parseTrainingResult } from './chat-service';
+// ========== Mock 外部依赖（jest.mock 会被 hoist 到文件顶部） ==========
+
+jest.mock('./reviewer-service', () => ({
+  callReviewer: jest.fn(),
+}));
+
+jest.mock('./editor-service', () => ({
+  callEditorStream: jest.fn(),
+}));
+
+// P4-008 批 5：mock Teacher service（路由测试关键依赖）
+jest.mock('./teacher-service', () => ({
+  callTeacherStream: jest.fn(),
+}));
+
+// P4-008 批 5：mock message-card-service（Diagnosis 分支动态 import，避免真实 DB 调用）
+jest.mock('./message-card-service', () => ({
+  insertDiagnosisResultCard: jest.fn(() => Promise.resolve()),
+}));
+
+jest.mock('./llm-client', () => ({
+  streamChat: jest.fn(),
+  chatCompletion: jest.fn(),
+}));
+
+jest.mock('./skill-dispatcher', () => ({
+  buildSystemPromptV2: jest.fn(() => ({
+    systemPrompt: 'mock-system-prompt',
+    l2Mode: 'off',
+    injectL3: () => null,
+  })),
+}));
+
+jest.mock('../db/dao/basic-dao', () => ({
+  addMessage: jest.fn(() => Promise.resolve('msg-id')),
+  listMessages: jest.fn(() => Promise.resolve([])),
+  createBlankSession: jest.fn(() => Promise.resolve('session-id')),
+  listSessions: jest.fn(() => Promise.resolve([])),
+  getChapter: jest.fn(() => Promise.resolve(null)),
+}));
+
+jest.mock('../db/dao/teaching-state-dao', () => ({
+  getTeachingState: jest.fn(() => Promise.resolve(null)),
+  persistAttitudeTx: jest.fn(() => Promise.resolve()),
+  updateSubphase: jest.fn(() => Promise.resolve()),
+}));
+
+jest.mock('../db/dao/diagnosis-dao', () => ({
+  listActiveProblems: jest.fn(() => Promise.resolve([])),
+}));
+
+jest.mock('../db/dao/reference-dao', () => ({
+  listReferencesOfSession: jest.fn(() => Promise.resolve([])),
+  getPrimaryReference: jest.fn(() => Promise.resolve(null)),
+}));
+
+jest.mock('../db/dao/file-dao', () => ({
+  listAttachedFiles: jest.fn(() => Promise.resolve([])),
+  getAttachedFile: jest.fn(() => Promise.resolve(null)),
+}));
+
+jest.mock('./student-profile', () => ({
+  buildStudentContext: jest.fn(() =>
+    Promise.resolve({
+      text: '',
+      profile: {
+        proficiency: 'beginner',
+        confidence: 0,
+        syndromeProfile: {},
+        totalSessions: 0,
+      },
+    }),
+  ),
+}));
+
+jest.mock('./diagnosis-validator', () => ({
+  validateDiagnosisOutput: jest.fn((display: string) => ({
+    passed: true,
+    displayContent: display,
+    diagnosis: null,
+    errors: [],
+  })),
+  formatValidationErrors: jest.fn(() => ''),
+}));
+
+jest.mock('./diagnosis-service', () => ({
+  commitDiagnosisWithHistory: jest.fn(() => Promise.resolve()),
+}));
+
+jest.mock('@/config/shared-constants', () => {
+  const actual = jest.requireActual('../config/shared-constants');
+  return {
+    ...actual,
+    REVIEWER_GATE: {
+      ENABLED: false,
+      MIN_TEXT_LENGTH: 500,
+      REVIEWER_TEMPERATURE: 0.2,
+      REVIEWER_MAX_TOKENS: 800,
+    },
+    // P4-008 批 5：TEACHER_GATE 单独覆盖（fresh 非 const 对象，便于运行时切换 ENABLED）
+    TEACHER_GATE: {
+      ENABLED: false,
+      TEACHER_TEMPERATURE: 0.2,
+      TEACHER_MAX_TOKENS: 1500,
+      EDITOR_PRONOUNCED_THRESHOLD: 1,
+      EDITOR_AGAINST_THRESHOLD: 2,
+      DIAGNOSIS_SYNDROME_COUNT_THRESHOLD: 3,
+    },
+  };
+});
+
+// ========== 导入（在 mock 之后，以便拿到 mock 实现） ==========
+
+import { parseTrainingResult, sendMessage } from './chat-service';
+import { callReviewer } from './reviewer-service';
+import { callEditorStream } from './editor-service';
+import { callTeacherStream } from './teacher-service';
+import { streamChat, type ChatMessage } from './llm-client';
+import { getPrimaryReference } from '../db/dao/reference-dao';
+import { getChapter } from '../db/dao/basic-dao';
+import { validateDiagnosisOutput } from './diagnosis-validator';
+import { REVIEWER_GATE, TEACHER_GATE } from '@/config/shared-constants';
+import type { Chapter } from '../types/db';
+
+const mockedCallReviewer = callReviewer as jest.Mock;
+const mockedCallEditorStream = callEditorStream as jest.Mock;
+const mockedCallTeacherStream = callTeacherStream as jest.Mock;
+const mockedStreamChat = streamChat as jest.Mock;
+const mockedGetPrimaryReference = getPrimaryReference as jest.Mock;
+const mockedGetChapter = getChapter as jest.Mock;
+const mockedValidateDiagnosisOutput = validateDiagnosisOutput as jest.Mock;
 
 // ========== 测试 parseTrainingResult（纯函数，无外部依赖） ==========
 
@@ -79,5 +210,844 @@ describe('parseTrainingResult', () => {
 
   it('should handle emoji in content', () => {
     expect(parseTrainingResult('✅ 训练完成！')).toBe('passed');
+  });
+});
+
+// ========== sendMessage - Reviewer 门控（P4-007 批 1 MVP） ==========
+
+function makeChapter(content: string): Chapter {
+  return {
+    id: 'ch-1',
+    manuscript_id: 'm1',
+    title: '测试章节',
+    content,
+    previous_content: null,
+    word_count: content.length,
+    sort_order: 1,
+    status: 'draft',
+    last_diagnosed_at: null,
+    created_at: 0,
+    updated_at: 0,
+  };
+}
+
+function setReviewerGateEnabled(enabled: boolean): void {
+  (REVIEWER_GATE as { ENABLED: boolean }).ENABLED = enabled;
+}
+
+// P4-008 批 5：Teacher 门控开关（运行时切换，便于测试触发条件）
+function setTeacherGateEnabled(enabled: boolean): void {
+  (TEACHER_GATE as { ENABLED: boolean }).ENABLED = enabled;
+}
+
+describe('sendMessage - Reviewer 门控 (P4-007 批 1)', () => {
+  let capturedMessages: ChatMessage[];
+
+  beforeEach(() => {
+    jest.clearAllMocks();
+    capturedMessages = [];
+    // streamChat 默认实现：捕获 messages 并模拟一次普通回复
+    mockedStreamChat.mockImplementation(
+      async (
+        messages: ChatMessage[],
+        callback: (r: { content: string; isDone: boolean }) => void,
+      ) => {
+        capturedMessages = messages;
+        callback({ content: 'AI 回复内容', isDone: false });
+        callback({ content: '', isDone: true });
+      },
+    );
+    // 默认状态：两道门控均关闭、无主引用、无章节
+    setReviewerGateEnabled(false);
+    setTeacherGateEnabled(false);
+    mockedGetPrimaryReference.mockResolvedValue(null);
+    mockedGetChapter.mockResolvedValue(null);
+    mockedCallReviewer.mockResolvedValue(null);
+    // Editor 默认返回有效 displayContent，observation 为 null
+    mockedCallEditorStream.mockResolvedValue({
+      displayContent: '编辑观察正文',
+      observation: null,
+    });
+    // Teacher 默认返回空 displayContent + null teacher（不触发合并）
+    mockedCallTeacherStream.mockResolvedValue({
+      displayContent: '',
+      teacher: null,
+    });
+    // validateDiagnosisOutput 默认返回 null diagnosis（保持与原测试套件一致）
+    mockedValidateDiagnosisOutput.mockImplementation((display: string) => ({
+      passed: true,
+      displayContent: display,
+      diagnosis: null,
+      errors: [],
+    }));
+  });
+
+  async function runSendMessage() {
+    const callbacks = {
+      onStream: jest.fn(),
+      onComplete: jest.fn().mockResolvedValue(undefined),
+      onError: jest.fn(),
+    };
+    await sendMessage('session-1', '用户消息', callbacks, {
+      phase: 'P0_ENGAGE',
+      attitude: 'doubao',
+    });
+    return { callbacks, capturedMessages };
+  }
+
+  // -- 触发判断 --
+
+  it('ENABLED=false 时不调用 Reviewer（零回归）', async () => {
+    setReviewerGateEnabled(false);
+    mockedGetPrimaryReference.mockResolvedValue({
+      ref_type: 'chapter',
+      ref_id: 'ch-1',
+    });
+    mockedGetChapter.mockResolvedValue(makeChapter('A'.repeat(600)));
+
+    await runSendMessage();
+
+    expect(mockedCallReviewer).not.toHaveBeenCalled();
+    expect(
+      capturedMessages.some((m) => m.content.includes('审稿人门控提示')),
+    ).toBe(false);
+  });
+
+  it('ENABLED=true + chapter + 内容 > 500 时调用 Reviewer', async () => {
+    setReviewerGateEnabled(true);
+    mockedGetPrimaryReference.mockResolvedValue({
+      ref_type: 'chapter',
+      ref_id: 'ch-1',
+    });
+    const longContent = 'A'.repeat(600);
+    mockedGetChapter.mockResolvedValue(makeChapter(longContent));
+    mockedCallReviewer.mockResolvedValue({
+      genre: '言情',
+      verdict: 'PASS',
+      matched_signals: [],
+      reason: 'OK',
+      needs_editor: true,
+    });
+
+    await runSendMessage();
+
+    expect(mockedCallReviewer).toHaveBeenCalledTimes(1);
+    expect(mockedCallReviewer).toHaveBeenCalledWith(longContent);
+  });
+
+  it('ENABLED=true 但非 chapter 引用时不调用 Reviewer', async () => {
+    setReviewerGateEnabled(true);
+    mockedGetPrimaryReference.mockResolvedValue({
+      ref_type: 'manuscript',
+      ref_id: 'm-1',
+    });
+
+    await runSendMessage();
+
+    expect(mockedCallReviewer).not.toHaveBeenCalled();
+  });
+
+  it('ENABLED=true + chapter 但内容 < 500 时不调用 Reviewer', async () => {
+    setReviewerGateEnabled(true);
+    mockedGetPrimaryReference.mockResolvedValue({
+      ref_type: 'chapter',
+      ref_id: 'ch-1',
+    });
+    mockedGetChapter.mockResolvedValue(makeChapter('短文本'));
+
+    await runSendMessage();
+
+    expect(mockedCallReviewer).not.toHaveBeenCalled();
+  });
+
+  // -- FAIL 路由：matched_signals 注入 --
+
+  it('Reviewer FAIL 时注入 matched_signals 提示 system message', async () => {
+    setReviewerGateEnabled(true);
+    mockedGetPrimaryReference.mockResolvedValue({
+      ref_type: 'chapter',
+      ref_id: 'ch-1',
+    });
+    mockedGetChapter.mockResolvedValue(makeChapter('A'.repeat(600)));
+    mockedCallReviewer.mockResolvedValue({
+      genre: '玄幻',
+      verdict: 'FAIL',
+      matched_signals: ['开篇前 300 字纯设定说明', '视角越界'],
+      reason: '命中两个信号',
+      needs_editor: false,
+    });
+
+    const { capturedMessages: messages } = await runSendMessage();
+
+    const signalMsg = messages.find((m) =>
+      m.content.includes('审稿人门控提示'),
+    );
+    expect(signalMsg).toBeDefined();
+    expect(signalMsg!.role).toBe('system');
+    expect(signalMsg!.content).toContain('FAIL');
+    expect(signalMsg!.content).toContain('开篇前 300 字纯设定说明');
+    expect(signalMsg!.content).toContain('视角越界');
+  });
+
+  // -- PASS 路由：needs_editor=false 走现有流程（批 2：needs_editor=true 走 Editor） --
+
+  it('Reviewer PASS + needs_editor=false 时不注入命中信号提示，走现有流程', async () => {
+    setReviewerGateEnabled(true);
+    mockedGetPrimaryReference.mockResolvedValue({
+      ref_type: 'chapter',
+      ref_id: 'ch-1',
+    });
+    mockedGetChapter.mockResolvedValue(makeChapter('A'.repeat(600)));
+    mockedCallReviewer.mockResolvedValue({
+      genre: '言情',
+      verdict: 'PASS',
+      matched_signals: [],
+      reason: 'OK',
+      needs_editor: false,
+    });
+
+    const { callbacks } = await runSendMessage();
+
+    expect(mockedCallReviewer).toHaveBeenCalledTimes(1);
+    expect(
+      capturedMessages.some((m) => m.content.includes('审稿人门控提示')),
+    ).toBe(false);
+    expect(mockedCallEditorStream).not.toHaveBeenCalled();
+    expect(mockedStreamChat).toHaveBeenCalledTimes(1);
+    expect(callbacks.onError).not.toHaveBeenCalled();
+    expect(callbacks.onComplete).toHaveBeenCalledTimes(1);
+  });
+
+  // -- 降级路径 --
+
+  it('Reviewer 返回 null（失败/解析失败）时降级走现有流程', async () => {
+    setReviewerGateEnabled(true);
+    mockedGetPrimaryReference.mockResolvedValue({
+      ref_type: 'chapter',
+      ref_id: 'ch-1',
+    });
+    mockedGetChapter.mockResolvedValue(makeChapter('A'.repeat(600)));
+    mockedCallReviewer.mockResolvedValue(null);
+
+    const { callbacks } = await runSendMessage();
+
+    expect(mockedCallReviewer).toHaveBeenCalledTimes(1);
+    expect(
+      capturedMessages.some((m) => m.content.includes('审稿人门控提示')),
+    ).toBe(false);
+    expect(mockedStreamChat).toHaveBeenCalledTimes(1);
+    expect(callbacks.onError).not.toHaveBeenCalled();
+  });
+
+  it('Reviewer 抛错时降级走现有流程，不抛出', async () => {
+    setReviewerGateEnabled(true);
+    mockedGetPrimaryReference.mockResolvedValue({
+      ref_type: 'chapter',
+      ref_id: 'ch-1',
+    });
+    mockedGetChapter.mockResolvedValue(makeChapter('A'.repeat(600)));
+    mockedCallReviewer.mockRejectedValue(new Error('网络错误'));
+
+    const callbacks = {
+      onStream: jest.fn(),
+      onComplete: jest.fn().mockResolvedValue(undefined),
+      onError: jest.fn(),
+    };
+
+    await expect(
+      sendMessage('session-1', '用户消息', callbacks, {
+        phase: 'P0_ENGAGE',
+        attitude: 'doubao',
+      }),
+    ).resolves.toBeUndefined();
+
+    expect(mockedStreamChat).toHaveBeenCalledTimes(1);
+    expect(
+      capturedMessages.some((m) => m.content.includes('审稿人门控提示')),
+    ).toBe(false);
+    expect(callbacks.onError).not.toHaveBeenCalled();
+  });
+
+  // -- P4-007 批 2：Editor 路由 --
+
+  it('Reviewer PASS + needs_editor=true 时调 callEditorStream，不调现有 streamChat', async () => {
+    setReviewerGateEnabled(true);
+    mockedGetPrimaryReference.mockResolvedValue({
+      ref_type: 'chapter',
+      ref_id: 'ch-1',
+    });
+    const longContent = 'A'.repeat(600);
+    mockedGetChapter.mockResolvedValue(makeChapter(longContent));
+    mockedCallReviewer.mockResolvedValue({
+      genre: '言情',
+      verdict: 'PASS',
+      matched_signals: [],
+      reason: 'OK',
+      needs_editor: true,
+    });
+    mockedCallEditorStream.mockResolvedValue({
+      displayContent: '编辑观察正文',
+      observation: null,
+    });
+
+    const { callbacks } = await runSendMessage();
+
+    expect(mockedCallReviewer).toHaveBeenCalledTimes(1);
+    expect(mockedCallEditorStream).toHaveBeenCalledTimes(1);
+    expect(mockedCallEditorStream).toHaveBeenCalledWith(
+      longContent,
+      expect.any(Function),
+      undefined,
+    );
+    // 不调现有 streamChat（避免双倍 LLM 调用）
+    expect(mockedStreamChat).not.toHaveBeenCalled();
+    expect(callbacks.onComplete).toHaveBeenCalledTimes(1);
+    expect(callbacks.onComplete).toHaveBeenCalledWith('编辑观察正文', 'msg-id');
+    expect(callbacks.onError).not.toHaveBeenCalled();
+  });
+
+  it('Reviewer FAIL 时不调 callEditorStream，走批 1 路由', async () => {
+    setReviewerGateEnabled(true);
+    mockedGetPrimaryReference.mockResolvedValue({
+      ref_type: 'chapter',
+      ref_id: 'ch-1',
+    });
+    mockedGetChapter.mockResolvedValue(makeChapter('A'.repeat(600)));
+    mockedCallReviewer.mockResolvedValue({
+      genre: '玄幻',
+      verdict: 'FAIL',
+      matched_signals: ['开篇前 300 字纯设定说明'],
+      reason: '命中信号',
+      needs_editor: false,
+    });
+
+    const { callbacks } = await runSendMessage();
+
+    expect(mockedCallEditorStream).not.toHaveBeenCalled();
+    // 走现有 streamChat（批 1 路由：matched_signals 注入 + 现有流程）
+    expect(mockedStreamChat).toHaveBeenCalledTimes(1);
+    expect(callbacks.onComplete).toHaveBeenCalledTimes(1);
+    expect(callbacks.onError).not.toHaveBeenCalled();
+  });
+
+  it('Editor 返回空 displayContent 时降级 onError，不抛错', async () => {
+    setReviewerGateEnabled(true);
+    mockedGetPrimaryReference.mockResolvedValue({
+      ref_type: 'chapter',
+      ref_id: 'ch-1',
+    });
+    mockedGetChapter.mockResolvedValue(makeChapter('A'.repeat(600)));
+    mockedCallReviewer.mockResolvedValue({
+      genre: '言情',
+      verdict: 'PASS',
+      matched_signals: [],
+      reason: 'OK',
+      needs_editor: true,
+    });
+    mockedCallEditorStream.mockResolvedValue({
+      displayContent: '   ',
+      observation: null,
+    });
+
+    const { callbacks } = await runSendMessage();
+
+    expect(mockedCallEditorStream).toHaveBeenCalledTimes(1);
+    expect(mockedStreamChat).not.toHaveBeenCalled();
+    expect(callbacks.onError).toHaveBeenCalledWith('AI 返回为空');
+    expect(callbacks.onComplete).not.toHaveBeenCalled();
+  });
+
+  it('Editor 调用抛错时降级 onError，不抛出', async () => {
+    setReviewerGateEnabled(true);
+    mockedGetPrimaryReference.mockResolvedValue({
+      ref_type: 'chapter',
+      ref_id: 'ch-1',
+    });
+    mockedGetChapter.mockResolvedValue(makeChapter('A'.repeat(600)));
+    mockedCallReviewer.mockResolvedValue({
+      genre: '言情',
+      verdict: 'PASS',
+      matched_signals: [],
+      reason: 'OK',
+      needs_editor: true,
+    });
+    mockedCallEditorStream.mockRejectedValue(new Error('网络错误'));
+
+    const callbacks = {
+      onStream: jest.fn(),
+      onComplete: jest.fn().mockResolvedValue(undefined),
+      onError: jest.fn(),
+    };
+
+    await expect(
+      sendMessage('session-1', '用户消息', callbacks, {
+        phase: 'P0_ENGAGE',
+        attitude: 'doubao',
+      }),
+    ).resolves.toBeUndefined();
+
+    expect(mockedCallEditorStream).toHaveBeenCalledTimes(1);
+    expect(mockedStreamChat).not.toHaveBeenCalled();
+    expect(callbacks.onError).toHaveBeenCalledWith('网络错误');
+    expect(callbacks.onComplete).not.toHaveBeenCalled();
+  });
+
+  it('Editor 返回有效 observation 时 onComplete 触发', async () => {
+    setReviewerGateEnabled(true);
+    mockedGetPrimaryReference.mockResolvedValue({
+      ref_type: 'chapter',
+      ref_id: 'ch-1',
+    });
+    mockedGetChapter.mockResolvedValue(makeChapter('A'.repeat(600)));
+    mockedCallReviewer.mockResolvedValue({
+      genre: '言情',
+      verdict: 'PASS',
+      matched_signals: [],
+      reason: 'OK',
+      needs_editor: true,
+    });
+    const mockObservation = {
+      possible_intent: '测试意图',
+      intent_confidence: 'moderate',
+      observations: [
+        {
+          dimension: 'character_agency',
+          dimension_name: '角色主动性',
+          phenomenon: '主角主动选择场景较少',
+          evidence: ['片段1'],
+          reader_impact: '读者可能感到角色被动',
+          observation_visibility: 'moderate',
+          intent_alignment: 'aligned',
+        },
+      ],
+      overall_impression: '整体印象',
+      strengths: ['优点1'],
+    };
+    mockedCallEditorStream.mockResolvedValue({
+      displayContent: '编辑观察正文',
+      observation: mockObservation,
+    });
+
+    const { callbacks } = await runSendMessage();
+
+    expect(mockedCallEditorStream).toHaveBeenCalledTimes(1);
+    expect(mockedStreamChat).not.toHaveBeenCalled();
+    expect(callbacks.onComplete).toHaveBeenCalledTimes(1);
+    expect(callbacks.onComplete).toHaveBeenCalledWith('编辑观察正文', 'msg-id');
+    expect(callbacks.onError).not.toHaveBeenCalled();
+  });
+});
+
+// ========== sendMessage - Teacher 门控（P4-008 批 5） ==========
+
+/**
+ * Teacher 路由测试覆盖（≥ 5 用例，对应交接文档步骤 4）：
+ * 1. TEACHER_GATE.ENABLED=false 零回归：Teacher 不触发
+ * 2. Editor 分支 + 触发条件满足（pronounced observation）→ 调 callTeacherStream
+ * 3. Editor 分支 + 触发条件不满足（全 subtle observation）→ 不调 callTeacherStream
+ * 4. Diagnosis 分支 + 触发条件满足（L2 症候）→ 调 callTeacherStream
+ * 5. Teacher 失败降级：mock callTeacherStream 抛错，验证 Editor 输出不受影响
+ * 6. Editor 分支 + 触发条件满足（against >= 2）→ 调 callTeacherStream（补充 against 阈值分支）
+ */
+describe('sendMessage - Teacher 门控 (P4-008 批 5)', () => {
+  let capturedMessages: ChatMessage[];
+
+  beforeEach(() => {
+    jest.clearAllMocks();
+    capturedMessages = [];
+    // streamChat 默认实现：捕获 messages 并模拟一次普通回复
+    mockedStreamChat.mockImplementation(
+      async (
+        messages: ChatMessage[],
+        callback: (r: { content: string; isDone: boolean }) => void,
+      ) => {
+        capturedMessages = messages;
+        callback({ content: 'AI 回复内容', isDone: false });
+        callback({ content: '', isDone: true });
+      },
+    );
+    // 默认状态：两道门控均关闭
+    setReviewerGateEnabled(false);
+    setTeacherGateEnabled(false);
+    mockedGetPrimaryReference.mockResolvedValue(null);
+    mockedGetChapter.mockResolvedValue(null);
+    mockedCallReviewer.mockResolvedValue(null);
+    mockedCallEditorStream.mockResolvedValue({
+      displayContent: '编辑观察正文',
+      observation: null,
+    });
+    mockedCallTeacherStream.mockResolvedValue({
+      displayContent: '',
+      teacher: null,
+    });
+    mockedValidateDiagnosisOutput.mockImplementation((display: string) => ({
+      passed: true,
+      displayContent: display,
+      diagnosis: null,
+      errors: [],
+    }));
+  });
+
+  async function runSendMessage() {
+    const callbacks = {
+      onStream: jest.fn(),
+      onComplete: jest.fn().mockResolvedValue(undefined),
+      onError: jest.fn(),
+    };
+    await sendMessage('session-1', '用户消息', callbacks, {
+      phase: 'P0_ENGAGE',
+      attitude: 'doubao',
+    });
+    return { callbacks, capturedMessages };
+  }
+
+  /** 构造 Editor observation（默认全 subtle + aligned，不触发 Teacher） */
+  function makeObservation(opts: {
+    visibility?: string;
+    alignment?: string;
+  }): unknown {
+    return {
+      possible_intent: '测试意图',
+      intent_confidence: 'moderate',
+      observations: [
+        {
+          dimension: 'character_agency',
+          dimension_name: '角色主动性',
+          phenomenon: '现象描述',
+          evidence: ['片段1'],
+          reader_impact: '读者影响',
+          observation_visibility: opts.visibility ?? 'subtle',
+          intent_alignment: opts.alignment ?? 'aligned',
+        },
+        {
+          dimension: 'character_depth',
+          dimension_name: '角色深度',
+          phenomenon: '现象描述2',
+          evidence: ['片段2'],
+          reader_impact: '读者影响2',
+          observation_visibility: 'subtle',
+          intent_alignment: 'aligned',
+        },
+        {
+          dimension: 'pacing_control',
+          dimension_name: '节奏控制',
+          phenomenon: '现象描述3',
+          evidence: ['片段3'],
+          reader_impact: '读者影响3',
+          observation_visibility: 'subtle',
+          intent_alignment: 'aligned',
+        },
+      ],
+      overall_impression: '整体印象',
+      strengths: ['优点1'],
+    };
+  }
+
+  /** 触发 Reviewer PASS + needs_editor=true 路由到 Editor 分支 */
+  function routeToEditorBranch(longContent: string): void {
+    setReviewerGateEnabled(true);
+    mockedGetPrimaryReference.mockResolvedValue({
+      ref_type: 'chapter',
+      ref_id: 'ch-1',
+    });
+    mockedGetChapter.mockResolvedValue(makeChapter(longContent));
+    mockedCallReviewer.mockResolvedValue({
+      genre: '言情',
+      verdict: 'PASS',
+      matched_signals: [],
+      reason: 'OK',
+      needs_editor: true,
+    });
+  }
+
+  // -- 用例 1：ENABLED=false 零回归（即使 observation 满足 pronounced 条件，Teacher 不触发） --
+
+  it('TEACHER_GATE.ENABLED=false 时即使 Editor observation 含 pronounced 也不触发 Teacher', async () => {
+    routeToEditorBranch('A'.repeat(600));
+    setTeacherGateEnabled(false); // 显式关闭 Teacher 门控
+    mockedCallEditorStream.mockResolvedValue({
+      displayContent: '编辑观察正文',
+      observation: makeObservation({ visibility: 'pronounced' }),
+    });
+
+    const { callbacks } = await runSendMessage();
+
+    expect(mockedCallEditorStream).toHaveBeenCalledTimes(1);
+    expect(mockedCallTeacherStream).not.toHaveBeenCalled();
+    // 走原 Editor 流程，输出不含 Teacher 段
+    expect(callbacks.onComplete).toHaveBeenCalledWith('编辑观察正文', 'msg-id');
+    expect(callbacks.onError).not.toHaveBeenCalled();
+  });
+
+  // -- 用例 2：Editor 分支 + pronounced 触发条件满足 → 调 callTeacherStream --
+
+  it('Editor 分支 + pronounced observation 满足阈值 → 调 callTeacherStream 并合并输出', async () => {
+    routeToEditorBranch('A'.repeat(600));
+    setTeacherGateEnabled(true);
+    mockedCallEditorStream.mockResolvedValue({
+      displayContent: '编辑观察正文',
+      observation: makeObservation({ visibility: 'pronounced' }),
+    });
+    mockedCallTeacherStream.mockResolvedValue({
+      displayContent: '教学反馈内容',
+      teacher: {
+        teaching_decision: 'guide',
+        teaching_reason: '理由',
+        natural_language: '反馈',
+      },
+    });
+
+    const { callbacks } = await runSendMessage();
+
+    expect(mockedCallEditorStream).toHaveBeenCalledTimes(1);
+    expect(mockedCallTeacherStream).toHaveBeenCalledTimes(1);
+    // 验证 Teacher 入参：source='editor'，chapterContent 为章节内容
+    const teacherCallArgs = mockedCallTeacherStream.mock.calls[0];
+    expect(teacherCallArgs[0]).toMatchObject({
+      source: 'editor',
+      chapterContent: 'A'.repeat(600),
+    });
+    expect(teacherCallArgs[0].editorResult.observations[0].observation_visibility).toBe('pronounced');
+    // 验证 onStream 用于 Teacher 输出追加流式
+    expect(teacherCallArgs[1]).toBe(callbacks.onStream);
+    // 合并后 onComplete 收到 Editor + Teacher
+    expect(callbacks.onComplete).toHaveBeenCalledTimes(1);
+    expect(callbacks.onComplete).toHaveBeenCalledWith(
+      '编辑观察正文\n\n教学反馈内容',
+      'msg-id',
+    );
+    expect(callbacks.onError).not.toHaveBeenCalled();
+  });
+
+  // -- 用例 3：Editor 分支 + 全 subtle 观察不满足触发条件 → 不调 callTeacherStream --
+
+  it('Editor 分支 + 全 subtle observation 不满足阈值 → 不调 callTeacherStream', async () => {
+    routeToEditorBranch('A'.repeat(600));
+    setTeacherGateEnabled(true);
+    mockedCallEditorStream.mockResolvedValue({
+      displayContent: '编辑观察正文',
+      observation: makeObservation({ visibility: 'subtle', alignment: 'aligned' }),
+    });
+
+    const { callbacks } = await runSendMessage();
+
+    expect(mockedCallEditorStream).toHaveBeenCalledTimes(1);
+    expect(mockedCallTeacherStream).not.toHaveBeenCalled();
+    // 走原 Editor 流程，输出不含 Teacher 段
+    expect(callbacks.onComplete).toHaveBeenCalledWith('编辑观察正文', 'msg-id');
+    expect(callbacks.onError).not.toHaveBeenCalled();
+  });
+
+  // -- 用例 4：Diagnosis 分支 + L2 症候触发条件满足 → 调 callTeacherStream --
+
+  it('Diagnosis 分支 + 命中 L2 症候 → 调 callTeacherStream 并合并输出', async () => {
+    // 走 Diagnosis 分支：Reviewer 门控关闭（不走 Editor 路由），走默认 streamChat
+    setReviewerGateEnabled(false);
+    setTeacherGateEnabled(true);
+
+    // mock streamChat 产出含 [YS_DIAGNOSIS] 的内容，触发 parseDiagnosis 返回非 null
+    // 注：parseDiagnosis 不剥离 markdown 代码块标记，需输出原始 JSON
+    mockedStreamChat.mockImplementation(
+      async (
+        messages: ChatMessage[],
+        callback: (r: { content: string; isDone: boolean }) => void,
+      ) => {
+        capturedMessages = messages;
+        callback({ content: '诊断正文', isDone: false });
+        callback({
+          content:
+            '[YS_DIAGNOSIS]\n{"syndromes":[{"syndrome_id":"P003","name":"情绪标签化","severity":"L2","evidence":["片段"],"explanation":"解释"}],"suggested_actions":["A001"],"confidence":0.85}\n[/YS_DIAGNOSIS]',
+          isDone: false,
+        });
+        callback({ content: '', isDone: true });
+      },
+    );
+
+    // mock validateDiagnosisOutput 返回含 L2 症候的 diagnosis 对象
+    const l2Diagnosis = {
+      syndromes: [
+        {
+          syndrome_id: 'P003',
+          name: '情绪标签化',
+          severity: 'L2',
+          evidence: ['片段'],
+          explanation: '解释',
+        },
+      ],
+      suggested_actions: ['A001'],
+      confidence: 0.85,
+      feedback_summary: '摘要',
+    };
+    mockedValidateDiagnosisOutput.mockReturnValue({
+      passed: true,
+      displayContent: '诊断正文',
+      diagnosis: l2Diagnosis,
+      errors: [],
+    });
+
+    mockedCallTeacherStream.mockResolvedValue({
+      displayContent: '教学反馈',
+      teacher: null,
+    });
+
+    const { callbacks } = await runSendMessage();
+
+    expect(mockedStreamChat).toHaveBeenCalledTimes(1);
+    expect(mockedCallTeacherStream).toHaveBeenCalledTimes(1);
+    // 验证 Teacher 入参：source='diagnosis'，diagnosis 为 L2 diagnosis
+    const teacherCallArgs = mockedCallTeacherStream.mock.calls[0];
+    expect(teacherCallArgs[0]).toMatchObject({
+      source: 'diagnosis',
+      diagnosis: l2Diagnosis,
+    });
+    expect(teacherCallArgs[1]).toBe(callbacks.onStream);
+    // 合并后 onComplete 收到 Diagnosis + Teacher
+    expect(callbacks.onComplete).toHaveBeenCalledTimes(1);
+    expect(callbacks.onComplete).toHaveBeenCalledWith(
+      '诊断正文\n\n教学反馈',
+      'msg-id',
+    );
+    expect(callbacks.onError).not.toHaveBeenCalled();
+  });
+
+  // -- 用例 5：Teacher 失败降级（mock callTeacherStream 抛错），Editor 输出不受影响 --
+
+  it('Teacher 抛错时降级，Editor 输出不受影响（onComplete 收到原 Editor 内容）', async () => {
+    routeToEditorBranch('A'.repeat(600));
+    setTeacherGateEnabled(true);
+    mockedCallEditorStream.mockResolvedValue({
+      displayContent: '编辑观察正文',
+      observation: makeObservation({ visibility: 'pronounced' }),
+    });
+    // Teacher 抛错（不应被调用方抛出，但 chat-service 内有 try/catch 兜底）
+    mockedCallTeacherStream.mockRejectedValue(new Error('Teacher 网络错误'));
+
+    const { callbacks } = await runSendMessage();
+
+    expect(mockedCallEditorStream).toHaveBeenCalledTimes(1);
+    expect(mockedCallTeacherStream).toHaveBeenCalledTimes(1);
+    // 降级：teacherDisplayContent = ''，combinedContent = editorResult.displayContent
+    expect(callbacks.onComplete).toHaveBeenCalledTimes(1);
+    expect(callbacks.onComplete).toHaveBeenCalledWith('编辑观察正文', 'msg-id');
+    expect(callbacks.onError).not.toHaveBeenCalled();
+  });
+
+  // -- 用例 6（补充 against 阈值分支）：Editor 分支 + 2 个 against 观察满足触发条件 --
+
+  it('Editor 分支 + 2 个 against observation 满足阈值 → 调 callTeacherStream', async () => {
+    routeToEditorBranch('A'.repeat(600));
+    setTeacherGateEnabled(true);
+    // 构造 2 个 against 观察的 observation（visibility 全 subtle，仅 against 满足）
+    const againstObservation = {
+      possible_intent: '测试意图',
+      intent_confidence: 'moderate',
+      observations: [
+        {
+          dimension: 'character_agency',
+          dimension_name: '角色主动性',
+          phenomenon: '现象1',
+          evidence: ['片段1'],
+          reader_impact: '影响1',
+          observation_visibility: 'subtle',
+          intent_alignment: 'against',
+        },
+        {
+          dimension: 'character_depth',
+          dimension_name: '角色深度',
+          phenomenon: '现象2',
+          evidence: ['片段2'],
+          reader_impact: '影响2',
+          observation_visibility: 'subtle',
+          intent_alignment: 'against',
+        },
+        {
+          dimension: 'pacing_control',
+          dimension_name: '节奏控制',
+          phenomenon: '现象3',
+          evidence: ['片段3'],
+          reader_impact: '影响3',
+          observation_visibility: 'subtle',
+          intent_alignment: 'aligned',
+        },
+      ],
+      overall_impression: '整体印象',
+      strengths: ['优点1'],
+    };
+    mockedCallEditorStream.mockResolvedValue({
+      displayContent: '编辑观察正文',
+      observation: againstObservation,
+    });
+    mockedCallTeacherStream.mockResolvedValue({
+      displayContent: '教学反馈',
+      teacher: null,
+    });
+
+    const { callbacks } = await runSendMessage();
+
+    expect(mockedCallEditorStream).toHaveBeenCalledTimes(1);
+    expect(mockedCallTeacherStream).toHaveBeenCalledTimes(1);
+    expect(mockedCallTeacherStream.mock.calls[0][0]).toMatchObject({
+      source: 'editor',
+    });
+    expect(callbacks.onComplete).toHaveBeenCalledWith(
+      '编辑观察正文\n\n教学反馈',
+      'msg-id',
+    );
+    expect(callbacks.onError).not.toHaveBeenCalled();
+  });
+
+  // -- 用例 7（Diagnosis 失败降级）：Diagnosis 分支 Teacher 抛错，Diagnosis 输出不受影响 --
+
+  it('Diagnosis 分支 Teacher 抛错时降级，Diagnosis 输出不受影响', async () => {
+    setReviewerGateEnabled(false);
+    setTeacherGateEnabled(true);
+
+    mockedStreamChat.mockImplementation(
+      async (
+        messages: ChatMessage[],
+        callback: (r: { content: string; isDone: boolean }) => void,
+      ) => {
+        capturedMessages = messages;
+        callback({ content: '诊断正文', isDone: false });
+        callback({
+          content:
+            '[YS_DIAGNOSIS]\n{"syndromes":[{"syndrome_id":"P003","name":"情绪标签化","severity":"L2","evidence":["片段"],"explanation":"解释"}],"suggested_actions":["A001"],"confidence":0.85}\n[/YS_DIAGNOSIS]',
+          isDone: false,
+        });
+        callback({ content: '', isDone: true });
+      },
+    );
+
+    const l2Diagnosis = {
+      syndromes: [
+        {
+          syndrome_id: 'P003',
+          name: '情绪标签化',
+          severity: 'L2',
+          evidence: ['片段'],
+          explanation: '解释',
+        },
+      ],
+      suggested_actions: ['A001'],
+      confidence: 0.85,
+      feedback_summary: '摘要',
+    };
+    mockedValidateDiagnosisOutput.mockReturnValue({
+      passed: true,
+      displayContent: '诊断正文',
+      diagnosis: l2Diagnosis,
+      errors: [],
+    });
+
+    mockedCallTeacherStream.mockRejectedValue(new Error('Teacher 网络错误'));
+
+    const { callbacks } = await runSendMessage();
+
+    expect(mockedStreamChat).toHaveBeenCalledTimes(1);
+    expect(mockedCallTeacherStream).toHaveBeenCalledTimes(1);
+    // 降级：teacherDisplayContent = ''，combinedContent = displayContent
+    expect(callbacks.onComplete).toHaveBeenCalledTimes(1);
+    expect(callbacks.onComplete).toHaveBeenCalledWith('诊断正文', 'msg-id');
+    expect(callbacks.onError).not.toHaveBeenCalled();
   });
 });

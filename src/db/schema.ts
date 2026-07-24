@@ -1,6 +1,6 @@
 /**
- * 建表语句（11 张表）— 严格对应 PRD-V2.1-数据模型规格.md（含 V2.1.1 增补 session_reference、V2.1.2 app_state/error_logs）。
- * 第 12 张表 attached_files 在 migrations.ts v5 中通过 ALTER 增量建。
+ * 建表语句（12 张表）— 严格对应 PRD-V2.1-数据模型规格.md（含 V2.1.1 增补 session_reference、V2.1.2 app_state/error_logs、P4-008 批 6a teacher_suggestion）。
+ * 第 13 张表 attached_files 在 migrations.ts v5 中通过 ALTER 增量建（总表数 13）。
  * 用 TS 字符串常量而非 .sql 文件：RN/Metro 默认不打包 .sql，字符串最省事。
  * 所有 CREATE 都带 IF NOT EXISTS，作为迁移 v1 的内容执行。
  */
@@ -98,6 +98,26 @@ CREATE TABLE IF NOT EXISTS active_problem (
 CREATE INDEX IF NOT EXISTS idx_active_problem_session ON active_problem(session_id, status);
 CREATE UNIQUE INDEX IF NOT EXISTS uq_active_problem_session_syndrome
   ON active_problem(session_id, syndrome_id);
+
+-- 12. teacher_suggestion：教学建议（任务级，与 active_problem 症候级正交）
+-- 只有 guide/train 档位（有 training_task）才写入；encourage/defer 不入库
+CREATE TABLE IF NOT EXISTS teacher_suggestion (
+  id                   TEXT PRIMARY KEY,
+  session_id           TEXT NOT NULL REFERENCES sessions(id) ON DELETE CASCADE,
+  message_id           TEXT NOT NULL REFERENCES messages(id) ON DELETE CASCADE,
+  source               TEXT NOT NULL CHECK(source IN ('editor','diagnosis')),
+  teaching_decision    TEXT NOT NULL CHECK(teaching_decision IN ('guide','train')),
+  target_syndrome_id   TEXT DEFAULT NULL,
+  target_dimension     TEXT DEFAULT NULL,
+  task_type            TEXT NOT NULL CHECK(task_type IN ('rewrite','analyze','compare','generate')),
+  task_description     TEXT NOT NULL,
+  difficulty           TEXT NOT NULL CHECK(difficulty IN ('easy','medium','hard')),
+  evaluation_criteria  TEXT NOT NULL DEFAULT '[]',
+  status               TEXT NOT NULL DEFAULT 'active' CHECK(status IN ('active','resolved')),
+  created_at           INTEGER NOT NULL DEFAULT (unixepoch()),
+  resolved_at          INTEGER DEFAULT NULL
+);
+CREATE INDEX IF NOT EXISTS idx_teacher_suggestion_session ON teacher_suggestion(session_id, status);
 
 CREATE TABLE IF NOT EXISTS student_model (
   id                  TEXT PRIMARY KEY,

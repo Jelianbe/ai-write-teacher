@@ -376,3 +376,37 @@ export const CHAT_DELAYS = {
   /** 态度建议检查延迟 */
   ATTITUDE_CHECK_MS: 500,
 } as const;
+
+// ════════════════════════════════════════════════════════════
+// ── Reviewer 门控配置（chat-service 批 1 MVP） ──
+// ════════════════════════════════════════════════════════════
+
+export const REVIEWER_GATE = {
+  /** 是否启用 Reviewer 门控（默认 false，确保零回归） */
+  ENABLED: false,
+  /** 章节内容最短长度（字），低于此值不触发审稿 */
+  MIN_TEXT_LENGTH: 500,
+  /** Reviewer 阶段温度（低，求稳定） */
+  REVIEWER_TEMPERATURE: 0.2,
+  /** Reviewer 输出 token 上限 */
+  REVIEWER_MAX_TOKENS: 800,
+} as const;
+
+// ════════════════════════════════════════════════════════════
+// ── Teacher 门控配置（chat-service 批 5 MVP） ──
+// ════════════════════════════════════════════════════════════
+
+export const TEACHER_GATE = {
+  /** 是否启用 Teacher 门控（默认 false，确保零回归） */
+  ENABLED: false,
+  /** Teacher 阶段温度（低，求稳定） */
+  TEACHER_TEMPERATURE: 0.2,
+  /** Teacher 输出 token 上限 */
+  TEACHER_MAX_TOKENS: 1500,
+  /** Editor 分支触发：pronounced visibility 观察数阈值 */
+  EDITOR_PRONOUNCED_THRESHOLD: 1,
+  /** Editor 分支触发：against alignment 观察数阈值 */
+  EDITOR_AGAINST_THRESHOLD: 2,
+  /** Diagnosis 分支触发：症候总数阈值 */
+  DIAGNOSIS_SYNDROME_COUNT_THRESHOLD: 3,
+} as const;

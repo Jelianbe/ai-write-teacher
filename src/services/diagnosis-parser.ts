@@ -1,4 +1,5 @@
 import type { DiagnosisResult, Severity, Syndrome, TeachingMode, TeachingPhase } from '../types/db';
+import { parseJsonLenient } from './json-parser-utils';
 
 /** 诊断块分隔符 */
 export const DIAGNOSIS_START = '[YS_DIAGNOSIS]';
@@ -42,7 +43,7 @@ export function parseDiagnosis(rawText: string): ParseResult {
 
   let parsed: unknown;
   try {
-    parsed = JSON.parse(jsonStr);
+    parsed = parseJsonLenient(jsonStr);
   } catch (e) {
     if (__DEV__) console.warn('[parseDiagnosis] JSON 解析失败', e);
     return { displayContent, diagnosis: null };

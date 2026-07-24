@@ -65,6 +65,21 @@ describe('parseDiagnosis', () => {
     expect(result.diagnosis).toBeNull();
   });
 
+  it('parses JSON with Chinese full-width quotes (LLM 偶发输出容错)', () => {
+    // 模拟 DeepSeek 偶发输出中文引号（U+201C/U+201D）导致原生 JSON.parse 失败
+    // 来源: P4-008 四层 smoke test 文本1 的真实失败案例
+    const chineseQuoteJson =
+      '{\u201Csyndromes\u201D:[{\u201Csyndrome_id\u201D:\u201CP001\u201D,\u201Cname\u201D:\u201C开篇平淡\u201D,\u201Cseverity\u201D:\u201CL2\u201D,\u201Cevidence\u201D:[\u201C缺钩子\u201D],\u201Cexplanation\u201D:\u201C开头没抓住注意力\u201D}],\u201Csuggested_actions\u201D:[\u201C加悬念\u201D],\u201Cconfidence\u201D:0.85}';
+    const raw = wrap('display', chineseQuoteJson);
+    const result = parseDiagnosis(raw);
+
+    expect(result.diagnosis).not.toBeNull();
+    expect(result.diagnosis!.syndromes).toHaveLength(1);
+    expect(result.diagnosis!.syndromes[0].syndrome_id).toBe('P001');
+    expect(result.diagnosis!.syndromes[0].severity).toBe('L2');
+    expect(result.diagnosis!.confidence).toBe(0.85);
+  });
+
   it('returns null when JSON is valid but missing required fields', () => {
     const raw = 'display\n[YS_DIAGNOSIS]\n{"hello": "world"}\n[/YS_DIAGNOSIS]';
     const result = parseDiagnosis(raw);
