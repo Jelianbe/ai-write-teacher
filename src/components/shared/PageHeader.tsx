@@ -49,6 +49,7 @@ export function PageHeader({
             onPress={handleBack}
             style={styles.backBtn}
             activeOpacity={0.7}
+            hitSlop={{ top: 10, bottom: 10, left: 10, right: 10 }}
           >
             <Ionicons name="chevron-back" size={iconSize.lg} color={colors.textPrimary} />
           </TouchableOpacity>

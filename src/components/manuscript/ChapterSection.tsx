@@ -135,6 +135,7 @@ export function ChapterSection({
             key={f}
             style={[styles.filterChip, activeFilter === f && styles.filterChipActive]}
             onPress={() => setActiveFilter(f)}
+            hitSlop={{ top: 6, bottom: 6, left: 2, right: 2 }}
           >
             <Text style={[styles.filterChipText, activeFilter === f && styles.filterChipTextActive]}>
               {f}
@@ -168,6 +169,7 @@ export function ChapterSection({
               pathname: '/import-confirm',
               params: { manuscriptId, manuscriptTitle },
             })}
+            hitSlop={{ top: 10, bottom: 10, left: 4, right: 4 }}
           >
             <Text style={styles.importButtonText}>导入</Text>
           </TouchableOpacity>
@@ -176,6 +178,7 @@ export function ChapterSection({
             accessibilityHint="创建一个新章节"
             style={styles.addButton}
             onPress={() => setShowCreateModal(true)}
+            hitSlop={{ top: 6, bottom: 6, left: 2, right: 2 }}
           >
             <Text style={styles.addButtonText}>+ 新建</Text>
           </TouchableOpacity>
@@ -213,6 +216,7 @@ export function ChapterSection({
               key={chapter.id}
               style={styles.chapterCard}
               onPress={() => handleChapterPress(chapter)}
+              hitSlop={{ top: 2, bottom: 2, left: 0, right: 0 }}
             >
               <View style={styles.chapterInfo}>
                 <View style={styles.chapterIndex}>
@@ -268,6 +272,7 @@ export function ChapterSection({
               <TouchableOpacity accessibilityRole="button"
                 style={styles.analyzeButton}
                 onPress={() => onStartAnalysis?.(chapter.id)}
+                hitSlop={{ top: 6, bottom: 6, left: 2, right: 2 }}
               >
                 <Text style={styles.analyzeButtonText}>分析</Text>
               </TouchableOpacity>
@@ -275,7 +280,7 @@ export function ChapterSection({
           );
         })}
         {hasMore && (
-          <TouchableOpacity accessibilityRole="button" style={styles.loadMoreBtn} onPress={handleLoadMore} activeOpacity={0.7}>
+          <TouchableOpacity accessibilityRole="button" style={styles.loadMoreBtn} onPress={handleLoadMore} activeOpacity={0.7} hitSlop={{ top: 4, bottom: 4, left: 2, right: 2 }}>
             <Text style={styles.loadMoreText}>
               加载更多（剩余 {filteredChapters.length - visibleCount} 章）
             </Text>
@@ -308,12 +313,14 @@ export function ChapterSection({
               <TouchableOpacity accessibilityRole="button"
                 style={[styles.modalBtn, styles.modalBtnCancel]}
                 onPress={() => setShowCreateModal(false)}
+                hitSlop={{ top: 4, bottom: 4, left: 2, right: 2 }}
               >
                 <Text style={styles.modalBtnCancelText}>取消</Text>
               </TouchableOpacity>
               <TouchableOpacity accessibilityRole="button"
                 style={[styles.modalBtn, styles.modalBtnConfirm]}
                 onPress={handleCreateChapter}
+                hitSlop={{ top: 4, bottom: 4, left: 2, right: 2 }}
               >
                 <Text style={styles.modalBtnConfirmText}>创建</Text>
               </TouchableOpacity>

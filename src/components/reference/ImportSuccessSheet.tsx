@@ -100,6 +100,7 @@ export function ImportSuccessSheet({
             style={styles.diagnosisBtn}
             onPress={handleDiagnosis}
             activeOpacity={0.8}
+            hitSlop={{ top: 4, bottom: 4, left: 2, right: 2 }}
           >
             <Text style={styles.diagnosisBtnText}>立即诊断</Text>
           </TouchableOpacity>
@@ -110,6 +111,7 @@ export function ImportSuccessSheet({
             style={styles.laterBtn}
             onPress={handleLater}
             activeOpacity={0.8}
+            hitSlop={{ top: 4, bottom: 4, left: 2, right: 2 }}
           >
             <Text style={styles.laterBtnText}>稍后再说</Text>
           </TouchableOpacity>

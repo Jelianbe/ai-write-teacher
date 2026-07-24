@@ -95,6 +95,7 @@ export default function CreateProjectPage() {
               style={[styles.chip, genre === g && styles.chipActive]}
               onPress={() => setGenre(g)}
               activeOpacity={0.7}
+              hitSlop={{ top: 6, bottom: 6, left: 2, right: 2 }}
             >
               <Text style={[styles.chipText, genre === g && styles.chipTextActive]}>
                 {g}
@@ -130,6 +131,7 @@ export default function CreateProjectPage() {
               style={[styles.chip, language === l && styles.chipActive]}
               onPress={() => setLanguage(l)}
               activeOpacity={0.7}
+              hitSlop={{ top: 6, bottom: 6, left: 2, right: 2 }}
             >
               <Text style={[styles.chipText, language === l && styles.chipTextActive]}>
                 {l}
@@ -141,10 +143,10 @@ export default function CreateProjectPage() {
 
       {/* Bottom buttons */}
       <View style={styles.bottomButtons}>
-        <TouchableOpacity accessibilityRole="button" style={styles.cancelBtn} onPress={handleCancel}>
+        <TouchableOpacity accessibilityRole="button" style={styles.cancelBtn} onPress={handleCancel} hitSlop={{ top: 4, bottom: 4, left: 2, right: 2 }}>
           <Text style={styles.cancelBtnText}>取 消</Text>
         </TouchableOpacity>
-        <TouchableOpacity accessibilityRole="button" style={styles.createBtn} onPress={handleCreate}>
+        <TouchableOpacity accessibilityRole="button" style={styles.createBtn} onPress={handleCreate} hitSlop={{ top: 4, bottom: 4, left: 2, right: 2 }}>
           <Text style={styles.createBtnText}>创建作品</Text>
         </TouchableOpacity>
       </View>

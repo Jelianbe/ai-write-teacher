@@ -29,7 +29,7 @@ export function ManuscriptHeader({
   return (
     <>
       <View style={styles.navbar}>
-        <TouchableOpacity accessibilityRole="button" accessibilityLabel="返回书架" accessibilityHint="返回到书架页面" onPress={() => router.back()} style={styles.navBackBtn}>
+        <TouchableOpacity accessibilityRole="button" accessibilityLabel="返回书架" accessibilityHint="返回到书架页面" onPress={() => router.back()} style={styles.navBackBtn} hitSlop={{ top: 10, bottom: 10, left: 10, right: 10 }}>
           <Ionicons name="chevron-back" size={iconSize.lg} color={colors.textPrimary} />
           <Text style={styles.navBackText}>书架</Text>
         </TouchableOpacity>
@@ -49,6 +49,7 @@ export function ManuscriptHeader({
             key={tab}
             style={[styles.subTab, activeTab === tab && styles.subTabActive]}
             onPress={() => onTabPress(tab)}
+            hitSlop={{ top: 2, bottom: 2, left: 0, right: 0 }}
           >
             <Text style={[styles.subTabText, activeTab === tab && styles.subTabTextActive]}>
               {tab}

@@ -621,12 +621,14 @@ export default function ChapterEditorPage() {
               <TouchableOpacity accessibilityRole="button"
                 style={[styles.modalBtn, styles.modalBtnCancel]}
                 onPress={() => setShowDiagnoseModal(false)}
+                hitSlop={{ top: 4, bottom: 4, left: 2, right: 2 }}
               >
                 <Text style={styles.modalBtnCancelText}>取消</Text>
               </TouchableOpacity>
               <TouchableOpacity accessibilityRole="button"
                 style={[styles.modalBtn, styles.modalBtnConfirm]}
                 onPress={handleConfirmDiagnose}
+                hitSlop={{ top: 4, bottom: 4, left: 2, right: 2 }}
               >
                 <Text style={styles.modalBtnConfirmText}>开始诊断</Text>
               </TouchableOpacity>

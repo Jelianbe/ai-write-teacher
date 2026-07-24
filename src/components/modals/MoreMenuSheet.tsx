@@ -69,6 +69,7 @@ export function MoreMenuSheet({
             style={styles.menuItem}
             onPress={() => handleWip(MENU_TEXT.exportWip)}
             activeOpacity={0.5}
+            hitSlop={{ top: 2, bottom: 2, left: 0, right: 0 }}
           >
             <View style={[styles.menuIcon, styles.wipIcon]}>
               <Icon name="share" size={20} color={colors.textDisabled} />
@@ -83,6 +84,7 @@ export function MoreMenuSheet({
             style={styles.menuItem}
             onPress={() => handleWip(MENU_TEXT.shareWip)}
             activeOpacity={0.5}
+            hitSlop={{ top: 2, bottom: 2, left: 0, right: 0 }}
           >
             <View style={[styles.menuIcon, styles.wipIcon]}>
               <Icon name="link" size={20} color={colors.textDisabled} />
@@ -93,7 +95,7 @@ export function MoreMenuSheet({
             </View>
           </TouchableOpacity>
 
-          <TouchableOpacity accessibilityRole="button" style={styles.menuItem} onPress={handleSettings}>
+          <TouchableOpacity accessibilityRole="button" style={styles.menuItem} onPress={handleSettings} hitSlop={{ top: 2, bottom: 2, left: 0, right: 0 }}>
             <View style={styles.menuIcon}>
               <Icon name="cog" size={20} color={colors.textPrimary} />
             </View>
@@ -102,7 +104,7 @@ export function MoreMenuSheet({
 
           <View style={styles.divider} />
 
-          <TouchableOpacity accessibilityRole="button" style={styles.menuItem} onPress={handleDelete}>
+          <TouchableOpacity accessibilityRole="button" style={styles.menuItem} onPress={handleDelete} hitSlop={{ top: 2, bottom: 2, left: 0, right: 0 }}>
             <View style={[styles.menuIcon, styles.dangerIcon]}>
               <Icon name="trash" size={20} color={colors.danger} />
             </View>

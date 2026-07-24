@@ -104,6 +104,7 @@ export function PracticeTaskCard({
           onPress={onSkip}
           disabled={submitting}
           activeOpacity={0.7}
+          hitSlop={{ top: 6, bottom: 6, left: 2, right: 2 }}
         >
           <Text style={styles.skipButtonText}>跳过</Text>
         </TouchableOpacity>
@@ -115,6 +116,7 @@ export function PracticeTaskCard({
           onPress={handleSubmit}
           disabled={!answer.trim() || submitting}
           activeOpacity={0.7}
+          hitSlop={{ top: 6, bottom: 6, left: 2, right: 2 }}
         >
           <Text style={styles.submitButtonText}>
             提交作答

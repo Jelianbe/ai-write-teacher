@@ -41,6 +41,7 @@ export function AbandonPracticeModal({
               style={styles.continueButton}
               onPress={onContinue}
               activeOpacity={0.8}
+              hitSlop={{ top: 6, bottom: 6, left: 2, right: 2 }}
             >
               <Text style={styles.continueButtonText}>继续练习</Text>
             </TouchableOpacity>
@@ -49,6 +50,7 @@ export function AbandonPracticeModal({
               style={styles.skipButton}
               onPress={onConfirmSkip}
               activeOpacity={0.8}
+              hitSlop={{ top: 6, bottom: 6, left: 2, right: 2 }}
             >
               <Text style={styles.skipButtonText}>确认跳过</Text>
             </TouchableOpacity>

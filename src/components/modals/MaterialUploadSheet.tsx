@@ -191,6 +191,7 @@ export function MaterialUploadSheet({ visible, onClose, bookId, bookTitle }: Mat
                     style={styles.optionButton}
                     onPress={handlePickFile}
                     activeOpacity={UPLOAD_TEXT.activeOpacity}
+                    hitSlop={{ top: 2, bottom: 2, left: 0, right: 0 }}
                   >
                     <Icon name={UPLOAD_TEXT.options.pickFile.icon} size={typography.title.fontSize} color={colors.textPrimary} />
                     <View style={styles.optionContent}>
@@ -205,6 +206,7 @@ export function MaterialUploadSheet({ visible, onClose, bookId, bookTitle }: Mat
                     style={styles.optionButton}
                     onPress={handlePasteText}
                     activeOpacity={UPLOAD_TEXT.activeOpacity}
+                    hitSlop={{ top: 2, bottom: 2, left: 0, right: 0 }}
                   >
                     <Icon name={UPLOAD_TEXT.options.pasteText.icon} size={typography.title.fontSize} color={colors.textPrimary} />
                     <View style={styles.optionContent}>
@@ -229,6 +231,7 @@ export function MaterialUploadSheet({ visible, onClose, bookId, bookTitle }: Mat
                           ]}
                           onPress={() => setFileRole(role.key)}
                           activeOpacity={0.7}
+                          hitSlop={{ top: 6, bottom: 6, left: 2, right: 2 }}
                         >
                           <Text
                             style={[

@@ -211,6 +211,7 @@ export function ReferencePicker({ visible, onClose, onSelect, onSelectMention, m
               style={[styles.tabBtn, activeTab === 'works' && styles.tabBtnActive]}
               onPress={() => setActiveTab('works')}
               activeOpacity={0.8}
+              hitSlop={{ top: 4, bottom: 4, left: 0, right: 0 }}
             >
               <Text style={[styles.tabText, activeTab === 'works' && styles.tabTextActive]}>作品</Text>
             </TouchableOpacity>
@@ -222,6 +223,7 @@ export function ReferencePicker({ visible, onClose, onSelect, onSelectMention, m
               style={[styles.tabBtn, activeTab === 'files' && styles.tabBtnActive]}
               onPress={() => setActiveTab('files')}
               activeOpacity={0.8}
+              hitSlop={{ top: 4, bottom: 4, left: 0, right: 0 }}
             >
               <Text style={[styles.tabText, activeTab === 'files' && styles.tabTextActive]}>素材</Text>
             </TouchableOpacity>
@@ -263,6 +265,7 @@ export function ReferencePicker({ visible, onClose, onSelect, onSelectMention, m
                     <TouchableOpacity accessibilityRole="button"
                       style={styles.manuscriptRow}
                       onPress={() => handleToggleWorksExpand(m.id)}
+                      hitSlop={{ top: 4, bottom: 4, left: 2, right: 2 }}
                     >
                       <View style={styles.manuscriptInfo}>
                         <Text style={styles.manuscriptTitle}>{m.title}</Text>
@@ -281,6 +284,7 @@ export function ReferencePicker({ visible, onClose, onSelect, onSelectMention, m
                     <TouchableOpacity accessibilityRole="button"
                       style={styles.selectAllBtn}
                       onPress={() => handleSelectManuscript(m)}
+                      hitSlop={{ top: 4, bottom: 4, left: 2, right: 2 }}
                     >
                       <Text style={styles.selectAllText}>引用整本书</Text>
                     </TouchableOpacity>
@@ -318,6 +322,7 @@ export function ReferencePicker({ visible, onClose, onSelect, onSelectMention, m
                                       key={ch.id}
                                       style={styles.chapterRow}
                                       onPress={() => handleSelectChapter(m, ch)}
+                                      hitSlop={{ top: 4, bottom: 4, left: 2, right: 2 }}
                                     >
                                       <View style={styles.chapterInfo}>
                                         <Text style={styles.chapterTitle} numberOfLines={1}>{ch.title}</Text>
@@ -332,6 +337,7 @@ export function ReferencePicker({ visible, onClose, onSelect, onSelectMention, m
                                     <TouchableOpacity accessibilityRole="button"
                                       style={styles.loadMoreBtn}
                                       onPress={() => handleLoadMore(m.id)}
+                                      hitSlop={{ top: 4, bottom: 4, left: 2, right: 2 }}
                                     >
                                       <Text style={styles.loadMoreText}>
                                         加载更多（{allChapters.length - visibleCount} 章未显示）
@@ -373,6 +379,7 @@ export function ReferencePicker({ visible, onClose, onSelect, onSelectMention, m
                         style={styles.manuscriptRow}
                         onPress={() => handleToggleFilesExpand(m.id)}
                         activeOpacity={0.8}
+                        hitSlop={{ top: 4, bottom: 4, left: 2, right: 2 }}
                       >
                         <View style={styles.manuscriptInfo}>
                           <Text style={styles.manuscriptTitle}>{m.title}</Text>
@@ -391,6 +398,7 @@ export function ReferencePicker({ visible, onClose, onSelect, onSelectMention, m
                           key={f.id}
                           style={styles.chapterRow}
                           onPress={() => handleSelectFile(f)}
+                          hitSlop={{ top: 4, bottom: 4, left: 2, right: 2 }}
                         >
                           <View style={styles.chapterInfo}>
                             <Text style={styles.chapterTitle} numberOfLines={1}>{f.file_name}</Text>
@@ -408,7 +416,7 @@ export function ReferencePicker({ visible, onClose, onSelect, onSelectMention, m
             )
           )}
 
-          <TouchableOpacity accessibilityRole="button" style={styles.cancelBtn} onPress={onClose}>
+          <TouchableOpacity accessibilityRole="button" style={styles.cancelBtn} onPress={onClose} hitSlop={{ top: 4, bottom: 4, left: 2, right: 2 }}>
             <Text style={styles.cancelText}>取消</Text>
           </TouchableOpacity>
         </TouchableOpacity>

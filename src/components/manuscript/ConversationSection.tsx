@@ -67,6 +67,7 @@ export function ConversationSection({
           style={styles.conversationCard}
           onPress={() => onNavigateToConversation(conv.session_id)}
           activeOpacity={0.7}
+          hitSlop={{ top: 2, bottom: 2, left: 0, right: 0 }}
         >
           <View
             style={[styles.convAvatar, { backgroundColor: AVATAR_COLORS[index % AVATAR_COLORS.length] }]}

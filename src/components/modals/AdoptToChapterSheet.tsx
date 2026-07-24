@@ -120,6 +120,7 @@ export function AdoptToChapterSheet({
                   selectedChapterId === ch.id && styles.chapterItemActive,
                 ]}
                 onPress={() => handleSelectChapter(ch.id)}
+                hitSlop={{ top: 6, bottom: 6, left: 2, right: 2 }}
               >
                 <Text
                   style={[
@@ -142,6 +143,7 @@ export function AdoptToChapterSheet({
               accessibilityState={{ checked: insertMode === 'replace' }}
               style={[styles.modeChip, insertMode === 'replace' && styles.modeChipActive]}
               onPress={() => setInsertMode('replace')}
+              hitSlop={{ top: 6, bottom: 6, left: 2, right: 2 }}
             >
               <Text
                 style={[
@@ -158,6 +160,7 @@ export function AdoptToChapterSheet({
               accessibilityState={{ checked: insertMode === 'append' }}
               style={[styles.modeChip, insertMode === 'append' && styles.modeChipActive]}
               onPress={() => setInsertMode('append')}
+              hitSlop={{ top: 6, bottom: 6, left: 2, right: 2 }}
             >
               <Text
                 style={[

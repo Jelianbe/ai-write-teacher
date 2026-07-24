@@ -116,6 +116,7 @@ export function SaveToFileSheet({
                 ]}
                 onPress={() => setFileRole(role.key)}
                 activeOpacity={0.7}
+                hitSlop={{ top: 6, bottom: 6, left: 2, right: 2 }}
               >
                 <Text
                   style={[

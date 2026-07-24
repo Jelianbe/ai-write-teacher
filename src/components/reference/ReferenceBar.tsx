@@ -97,6 +97,7 @@ export function ReferenceBar({ sessionId, onPressPicker, onReferencesChanged }: 
         style={styles.mainRow}
         onPress={() => setExpanded(!expanded)}
         activeOpacity={REF_BAR_TEXT.activeOpacity}
+        hitSlop={{ top: 4, bottom: 4, left: 0, right: 0 }}
       >
         <Icon name={REF_BAR_TEXT.icon} size={typography.xl.fontSize} color={colors.textPrimary} />
         {primaryRef ? (
@@ -167,6 +168,7 @@ export function ReferenceBar({ sessionId, onPressPicker, onReferencesChanged }: 
                   style={styles.refInfo}
                   onPress={isSelectMode ? () => handleToggleSelect(ref) : () => handleSetPrimary(ref.ref_type, ref.ref_id)}
                   activeOpacity={REF_BAR_TEXT.activeOpacity}
+                  hitSlop={{ top: 4, bottom: 4, left: 0, right: 0 }}
                 >
                   <Text style={styles.refTypeTag}>
                     {REF_BAR_TEXT.refTypeLabels[ref.ref_type] || ref.ref_type}
@@ -200,6 +202,7 @@ export function ReferenceBar({ sessionId, onPressPicker, onReferencesChanged }: 
               style={styles.selectAllBtn}
               onPress={handleSelectAll}
               activeOpacity={REF_BAR_TEXT.activeOpacity}
+              hitSlop={{ top: 4, bottom: 4, left: 2, right: 2 }}
             >
               <Text style={styles.selectAllText}>{REF_BAR_TEXT.selectAll}</Text>
             </TouchableOpacity>
@@ -210,6 +213,7 @@ export function ReferenceBar({ sessionId, onPressPicker, onReferencesChanged }: 
             style={styles.addRefBtn}
             onPress={onPressPicker}
             activeOpacity={REF_BAR_TEXT.activeOpacity}
+            hitSlop={{ top: 4, bottom: 4, left: 2, right: 2 }}
           >
             <Text style={styles.addRefText}>{REF_BAR_TEXT.addRef}</Text>
           </TouchableOpacity>

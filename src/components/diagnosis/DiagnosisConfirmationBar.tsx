@@ -106,6 +106,7 @@ export function DiagnosisConfirmationBar({
           onPress={() => onConfirm('confirmed')}
           disabled={disabled}
           activeOpacity={CONFIRM_TEXT.activeOpacity}
+          hitSlop={{ top: 6, bottom: 6, left: 2, right: 2 }}
         >
           {disabled ? (
             <ActivityIndicator size="small" color={colors.textOnBrand} />
@@ -118,6 +119,7 @@ export function DiagnosisConfirmationBar({
           onPress={() => onConfirm('partial')}
           disabled={disabled}
           activeOpacity={CONFIRM_TEXT.activeOpacity}
+          hitSlop={{ top: 6, bottom: 6, left: 2, right: 2 }}
         >
           <Text style={[styles.buttonText, styles.partialButtonText]}>{CONFIRM_TEXT.buttons.partial}</Text>
         </TouchableOpacity>
@@ -126,6 +128,7 @@ export function DiagnosisConfirmationBar({
           onPress={onDispute}
           disabled={disabled}
           activeOpacity={CONFIRM_TEXT.activeOpacity}
+          hitSlop={{ top: 6, bottom: 6, left: 2, right: 2 }}
         >
           <Text style={[styles.buttonText, styles.disputeButtonText]}>{CONFIRM_TEXT.buttons.dispute}</Text>
         </TouchableOpacity>

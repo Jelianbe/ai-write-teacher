@@ -226,6 +226,7 @@ export function WorkImportModal({ visible, onClose, onUploadComplete }: WorkImpo
                   style={styles.optionButton}
                   onPress={handlePickFile}
                   activeOpacity={UPLOAD_TEXT.activeOpacity}
+                  hitSlop={{ top: 2, bottom: 2, left: 0, right: 0 }}
                 >
                   <Icon name={UPLOAD_TEXT.options.pickFile.icon} size={typography.title.fontSize} color={colors.textPrimary} />
                   <View style={styles.optionContent}>
@@ -239,6 +240,7 @@ export function WorkImportModal({ visible, onClose, onUploadComplete }: WorkImpo
                   style={styles.optionButton}
                   onPress={handlePasteText}
                   activeOpacity={UPLOAD_TEXT.activeOpacity}
+                  hitSlop={{ top: 2, bottom: 2, left: 0, right: 0 }}
                 >
                   <Icon name={UPLOAD_TEXT.options.pasteText.icon} size={typography.title.fontSize} color={colors.textPrimary} />
                   <View style={styles.optionContent}>
@@ -257,7 +259,7 @@ export function WorkImportModal({ visible, onClose, onUploadComplete }: WorkImpo
             )}
 
             {!uploading && (
-              <TouchableOpacity accessibilityRole="button" style={styles.cancelBtn} onPress={onClose}>
+              <TouchableOpacity accessibilityRole="button" style={styles.cancelBtn} onPress={onClose} hitSlop={{ top: 4, bottom: 4, left: 2, right: 2 }}>
                 <Text style={styles.cancelText}>{UPLOAD_TEXT.cancel}</Text>
               </TouchableOpacity>
             )}
@@ -298,10 +300,11 @@ export function WorkImportModal({ visible, onClose, onUploadComplete }: WorkImpo
               <TouchableOpacity accessibilityRole="button"
                 style={styles.cancelBtn}
                 onPress={() => { setPasteContent(''); setShowPasteModal(false); }}
+                hitSlop={{ top: 4, bottom: 4, left: 2, right: 2 }}
               >
                 <Text style={styles.cancelText}>{UPLOAD_TEXT.cancel}</Text>
               </TouchableOpacity>
-              <TouchableOpacity accessibilityRole="button" style={styles.pasteConfirmBtn} onPress={handlePasteConfirm}>
+              <TouchableOpacity accessibilityRole="button" style={styles.pasteConfirmBtn} onPress={handlePasteConfirm} hitSlop={{ top: 4, bottom: 4, left: 2, right: 2 }}>
                 <Text style={styles.pasteConfirmText}>{UPLOAD_TEXT.pasteConfirm}</Text>
               </TouchableOpacity>
             </View>

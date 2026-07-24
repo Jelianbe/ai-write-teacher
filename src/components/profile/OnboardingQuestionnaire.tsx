@@ -159,6 +159,7 @@ export function OnboardingQuestionnaire({
                       style={[styles.radioCard, selected && styles.radioCardActive]}
                       onPress={() => setProficiency(opt.value)}
                       activeOpacity={0.7}
+                      hitSlop={{ top: 4, bottom: 4, left: 2, right: 2 }}
                     >
                       <View style={[styles.radioCircle, selected && styles.radioCircleActive]}>
                         {selected && <View style={styles.radioCircleInner} />}
@@ -185,6 +186,7 @@ export function OnboardingQuestionnaire({
                       style={[styles.checkCard, selected && styles.checkCardActive]}
                       onPress={() => toggleFocusArea(opt)}
                       activeOpacity={0.7}
+                      hitSlop={{ top: 4, bottom: 4, left: 2, right: 2 }}
                     >
                       <View style={[styles.checkBox, selected && styles.checkBoxActive]}>
                         {selected && <Icon name="checkmark" size={14} color={colors.bgCard} />}
@@ -211,6 +213,7 @@ export function OnboardingQuestionnaire({
                       style={[styles.radioCard, selected && styles.radioCardActive]}
                       onPress={() => setCognitiveStyle(opt.value)}
                       activeOpacity={0.7}
+                      hitSlop={{ top: 4, bottom: 4, left: 2, right: 2 }}
                     >
                       <View style={[styles.radioCircle, selected && styles.radioCircleActive]}>
                         {selected && <View style={styles.radioCircleInner} />}
@@ -237,6 +240,7 @@ export function OnboardingQuestionnaire({
                       style={[styles.radioCard, selected && styles.radioCardActive]}
                       onPress={() => setWritingGoal(opt)}
                       activeOpacity={0.7}
+                      hitSlop={{ top: 4, bottom: 4, left: 2, right: 2 }}
                     >
                       <View style={[styles.radioCircle, selected && styles.radioCircleActive]}>
                         {selected && <View style={styles.radioCircleInner} />}
@@ -254,7 +258,7 @@ export function OnboardingQuestionnaire({
           {/* Footer Navigation */}
           <View style={styles.footer}>
             {step > 0 ? (
-              <TouchableOpacity accessibilityRole="button" style={styles.navButtonSecondary} onPress={handlePrev} activeOpacity={0.7}>
+              <TouchableOpacity accessibilityRole="button" style={styles.navButtonSecondary} onPress={handlePrev} activeOpacity={0.7} hitSlop={{ top: 4, bottom: 4, left: 2, right: 2 }}>
                 <Text style={styles.navButtonSecondaryText}>上一题</Text>
               </TouchableOpacity>
             ) : (
@@ -267,6 +271,7 @@ export function OnboardingQuestionnaire({
                 onPress={handleComplete}
                 disabled={!canProceed(step)}
                 activeOpacity={0.7}
+                hitSlop={{ top: 4, bottom: 4, left: 2, right: 2 }}
               >
                 <Text style={styles.navButtonPrimaryText}>开始写作之旅</Text>
               </TouchableOpacity>
@@ -276,6 +281,7 @@ export function OnboardingQuestionnaire({
                 onPress={handleNext}
                 disabled={!canProceed(step)}
                 activeOpacity={0.7}
+                hitSlop={{ top: 4, bottom: 4, left: 2, right: 2 }}
               >
                 <Text style={styles.navButtonPrimaryText}>下一题</Text>
               </TouchableOpacity>

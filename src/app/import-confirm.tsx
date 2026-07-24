@@ -151,6 +151,7 @@ export default function ImportConfirmPage() {
             style={styles.fileBtn}
             onPress={handlePickFile}
             disabled={loading}
+            hitSlop={{ top: 4, bottom: 4, left: 2, right: 2 }}
           >
             {loading ? (
               <ActivityIndicator color={colors.brand} />
@@ -237,6 +238,7 @@ export default function ImportConfirmPage() {
             style={[styles.confirmBtn, selectedChapters.size === 0 && styles.confirmBtnDisabled]}
             onPress={handleConfirm}
             disabled={selectedChapters.size === 0 || loading}
+            hitSlop={{ top: 4, bottom: 4, left: 2, right: 2 }}
           >
             <Text style={styles.confirmBtnText}>确认导入</Text>
           </TouchableOpacity>

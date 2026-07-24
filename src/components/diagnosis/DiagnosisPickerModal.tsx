@@ -158,6 +158,7 @@ export default function DiagnosisPickerModal({ visible, onClose }: DiagnosisPick
                                   key={ch.id}
                                   style={styles.modalChapterRow}
                                   onPress={() => handleStartDiagnosis(m.id, ch)}
+                                  hitSlop={{ top: 2, bottom: 2, left: 0, right: 0 }}
                                 >
                                   <View style={styles.modalChapterInfo}>
                                     <Text style={styles.modalChapterTitle} numberOfLines={1}>{ch.title}</Text>
@@ -187,7 +188,7 @@ export default function DiagnosisPickerModal({ visible, onClose }: DiagnosisPick
             </ScrollView>
           )}
 
-          <TouchableOpacity accessibilityRole="button" style={styles.modalCancelBtn} onPress={onClose}>
+          <TouchableOpacity accessibilityRole="button" style={styles.modalCancelBtn} onPress={onClose} hitSlop={{ top: 2, bottom: 2, left: 0, right: 0 }}>
             <Text style={styles.modalCancelText}>{PICKER_TEXT.cancel}</Text>
           </TouchableOpacity>
         </TouchableOpacity>

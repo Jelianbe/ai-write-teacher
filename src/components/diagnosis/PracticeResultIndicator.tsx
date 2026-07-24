@@ -84,6 +84,7 @@ export function PracticeResultIndicator({
             style={[styles.button, styles.retryButton]}
             onPress={onRetry}
             activeOpacity={RESULT_TEXT.activeOpacity}
+            hitSlop={{ top: 6, bottom: 6, left: 2, right: 2 }}
           >
             <Text style={styles.retryButtonText}>{RESULT_TEXT.retry}</Text>
           </TouchableOpacity>
@@ -93,6 +94,7 @@ export function PracticeResultIndicator({
             style={styles.dismissButton}
             onPress={onDismiss}
             activeOpacity={RESULT_TEXT.activeOpacity}
+            hitSlop={{ top: 6, bottom: 6, left: 2, right: 2 }}
           >
             <Text style={styles.dismissButtonText}>{RESULT_TEXT.dismiss}</Text>
           </TouchableOpacity>

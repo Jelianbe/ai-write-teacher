@@ -174,6 +174,7 @@ export default function ProjectSettingsPage() {
               style={[styles.chip, genre === g && styles.chipActive]}
               onPress={() => setGenre(g)}
               activeOpacity={0.7}
+              hitSlop={{ top: 6, bottom: 6, left: 2, right: 2 }}
             >
               <Text style={[styles.chipText, genre === g && styles.chipTextActive]}>
                 {g}
@@ -230,7 +231,7 @@ export default function ProjectSettingsPage() {
       {/* 危险区 */}
       <View style={styles.section}>
         <Text style={[styles.sectionTitle, styles.dangerSectionTitle]}>危险区</Text>
-        <TouchableOpacity accessibilityRole="button" style={styles.deleteBtn} onPress={handleDelete}>
+        <TouchableOpacity accessibilityRole="button" style={styles.deleteBtn} onPress={handleDelete} hitSlop={{ top: 4, bottom: 4, left: 2, right: 2 }}>
           <Text style={styles.deleteBtnText}>删除项目</Text>
         </TouchableOpacity>
         <Text style={styles.deleteWarning}>

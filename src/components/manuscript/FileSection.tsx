@@ -90,6 +90,7 @@ export function FileSection({ manuscriptId, manuscriptTitle }: FileSectionProps)
       onPress={() => setViewingFileId(item.id)}
       onLongPress={() => handleDelete(item)}
       activeOpacity={0.7}
+      hitSlop={{ top: 2, bottom: 2, left: 0, right: 0 }}
     >
       <Icon name={ROLE_ICON[item.file_role]} size={28} color={colors.textTertiary} />
       <View style={styles.fileInfo}>
@@ -118,6 +119,7 @@ export function FileSection({ manuscriptId, manuscriptTitle }: FileSectionProps)
           style={styles.uploadBtn}
           onPress={() => setShowUploadSheet(true)}
           activeOpacity={0.7}
+          hitSlop={{ top: 6, bottom: 6, left: 2, right: 2 }}
         >
           <View style={styles.uploadBtnContent}>
             <Icon name="attach" size={typography.md.fontSize} color={colors.brand} />
