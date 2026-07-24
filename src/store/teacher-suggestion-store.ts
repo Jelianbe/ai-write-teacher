@@ -44,7 +44,10 @@ export const useTeacherSuggestionStore = create<TeacherSuggestionState & Teacher
         set({ activeSuggestions: suggestions, isLoading: false });
       } catch (e) {
         // 降级：加载失败不 crash，保持空列表（避免脏数据残留）
-        console.warn('[teacher-suggestion-store] loadSuggestions 失败', e);
+        // R8：包裹 __DEV__，生产环境静默降级（与 teacher-service/editor-service 一致）
+        if (__DEV__) {
+          console.warn('[teacher-suggestion-store] loadSuggestions 失败', e);
+        }
         set({ activeSuggestions: [], isLoading: false });
       }
     },
@@ -57,7 +60,10 @@ export const useTeacherSuggestionStore = create<TeacherSuggestionState & Teacher
         }));
       } catch (e) {
         // 降级：resolve 失败不影响 UI，列表保持现状
-        console.warn('[teacher-suggestion-store] skipSuggestion 失败', e);
+        // R8：包裹 __DEV__，生产环境静默降级
+        if (__DEV__) {
+          console.warn('[teacher-suggestion-store] skipSuggestion 失败', e);
+        }
       }
     },
 

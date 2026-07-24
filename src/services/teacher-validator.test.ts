@@ -374,4 +374,12 @@ describe('detectSyndromeIdLeak', () => {
   it('detects syndrome ID like P003', () => {
     expect(detectSyndromeIdLeak('这里出现了 P003 问题。')).toContain('P003');
   });
+
+  it('R7: 不误匹配 P10 章节/P100 等非症候 ID（原 /P\\d{2,3}/ 会误报）', () => {
+    // P10/P100 是自然语言中的章节/百分比表达，不是症候 ID（症候 ID 范围 P003-P021）
+    expect(detectSyndromeIdLeak('请参考 P10 章节的写法')).toEqual([]);
+    expect(detectSyndromeIdLeak('进度达到 P100 预期')).toEqual([]);
+    // 但 P003/P021 等真正的症候 ID 仍应被检测到
+    expect(detectSyndromeIdLeak('命中 P021')).toContain('P021');
+  });
 });

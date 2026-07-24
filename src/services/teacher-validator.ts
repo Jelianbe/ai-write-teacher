@@ -123,10 +123,12 @@ const TEACHER_DANGEROUS_WORDS = [
 ];
 
 /**
- * 症候 ID 泄漏检测正则：P 后跟 2-3 位数字（覆盖 P003-P013 等症候 ID）。
+ * 症候 ID 泄漏检测正则：P0 后跟 2 位数字（覆盖 P003-P099，当前症候 ID 范围 P003-P021）。
+ * R7 修复：原 /P\d{2,3}/ 会误匹配"P10 章节"等自然语言；收紧为 /P0\d{2}/ 与 config/skill-ids.ts 的
+ * SYNDROME_CODE_RE 一致，避免误报。
  * natural_language 中不应出现症候 ID，避免把技术层概念暴露给学员。
  */
-const SYNDROME_ID_PATTERN = /P\d{2,3}/;
+const SYNDROME_ID_PATTERN = /P0\d{2}/;
 
 /**
  * 检测 natural_language 中的判决词。返回命中的判决词数组（空 = 无命中）。
