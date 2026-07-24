@@ -6,7 +6,7 @@
 
 ---
 
-> **文档结构说明**：正文 §1-8 列前 8 张主表，附录 V2.1.1（§11 session_reference）、V2.1.2（app_state、error_logs）、V2.1.3（attached_files）列后 4 张扩展表，§11.5 teacher_suggestion（P4-008 批 6a 增补）、§11.6 editor_observation（R1 增补），共 14 张。schema.ts 含前 13 张，第 14 张 attached_files 由 migrations.ts v5 增量建。
+> **文档结构说明**：正文 §1-8 列前 8 张主表，附录 V2.1.1（§11 session_reference）、V2.1.2（app_state、error_logs）、V2.1.3（attached_files）列后 4 张扩展表，§11.5 teacher_suggestion（P4-008 批 6a 增补）、§11.6 editor_observation（R1 增补），共 14 张。schema.ts SCHEMA_V1 含前 11 张（含 session_reference/app_state/error_logs），第 12 张 attached_files 由 migrations.ts v5 增量建，第 13 张 teacher_suggestion 由 migrations v8 增量建，第 14 张 editor_observation 由 migrations v9 增量建（R2 修正：后加表只放 migration，与 attached_files 模式一致）。
 
 ## 0. 通用约定（14 张表统一遵守）
 
@@ -345,6 +345,7 @@ CREATE INDEX IF NOT EXISTS idx_attached_files_role ON attached_files(book_id, fi
 
 > 变更缘由：Teacher Agent 输出教学建议（guide/train 档位），需持久化任务级建议供 UI 展示与状态跟踪。与 `active_problem`（症候级）正交：一条 active_problem 可能对应多条 teacher_suggestion（不同维度/任务类型）。
 > 只有 guide/train 档位（有 training_task）才写入；encourage/defer 不入库。
+> **由 migrations v8 增量建，不在 SCHEMA_V1 中**（R2 修正：与 attached_files 模式一致）。
 > DAO：`src/db/dao/teacher-suggestion-dao.ts`。Store：`src/store/teacher-suggestion-store.ts`。
 
 ```sql
@@ -380,6 +381,7 @@ CREATE INDEX IF NOT EXISTS idx_teacher_suggestion_session ON teacher_suggestion(
 
 > 变更缘由：P4-007/008 三层架构接入后，Editor observation（叙事层 9 维度观察）仅在内存中使用，Teacher 触发条件依赖 observation 的 pronouncedCount/againstCount，触发后无法事后审计。R1 新增此表，Editor 返回 observation 后总是写入（即使 Teacher 未触发），记录触发判断中间状态（pronounced_count/against_count/teacher_triggered），便于审计阈值与数据校准。
 > 与 `diagnosis_results`（技术层诊断）正交：diagnosis_results 记"文本有什么症候"，editor_observation 记"叙事层观察到什么"。
+> **由 migrations v9 增量建，不在 SCHEMA_V1 中**（R2 修正：与 attached_files 模式一致）。
 > DAO：`src/db/dao/editor-observation-dao.ts`。
 
 ```sql
