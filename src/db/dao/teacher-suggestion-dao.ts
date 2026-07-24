@@ -27,6 +27,9 @@ const MAX_ACTIVE_PER_SESSION = 3;
  * 插入一条 teacher_suggestion。
  * 如果同 session 的 active 数已达 MAX_ACTIVE_PER_SESSION，
  * 自动将最旧的 active 标记为 resolved（FIFO 淘汰）。
+ *
+ * R3 修复：COUNT + 淘汰 UPDATE + INSERT 三步用 withTransactionAsync 包裹，
+ * 防止并发场景下出现"淘汰成功但 INSERT 失败"或"两个并发写入都看到 COUNT=3"的不一致。
  */
 export async function insertTeacherSuggestion(params: {
   session_id: string;
@@ -44,45 +47,49 @@ export async function insertTeacherSuggestion(params: {
   const id = uuid();
   const now = nowSec();
 
-  // FIFO 淘汰：如果 active 数已达上限，将最旧的 resolved
-  const activeCount = await db.getFirstAsync<{ count: number }>(
-    `SELECT COUNT(*) as count FROM teacher_suggestion WHERE session_id = ? AND status = 'active'`,
-    [params.session_id],
-  );
-  if (activeCount && activeCount.count >= MAX_ACTIVE_PER_SESSION) {
-    const oldest = await db.getFirstAsync<{ id: string }>(
-      `SELECT id FROM teacher_suggestion WHERE session_id = ? AND status = 'active' ORDER BY created_at ASC LIMIT 1`,
+  // R3：事务包裹，保证 FIFO 淘汰 + INSERT 的原子性
+  await db.withTransactionAsync(async () => {
+    // FIFO 淘汰：如果 active 数已达上限，将最旧的 resolved
+    const activeCount = await db.getFirstAsync<{ count: number }>(
+      `SELECT COUNT(*) as count FROM teacher_suggestion WHERE session_id = ? AND status = 'active'`,
       [params.session_id],
     );
-    if (oldest) {
-      await db.runAsync(
-        `UPDATE teacher_suggestion SET status = 'resolved', resolved_at = ? WHERE id = ?`,
-        [now, oldest.id],
+    if (activeCount && activeCount.count >= MAX_ACTIVE_PER_SESSION) {
+      const oldest = await db.getFirstAsync<{ id: string }>(
+        `SELECT id FROM teacher_suggestion WHERE session_id = ? AND status = 'active' ORDER BY created_at ASC LIMIT 1`,
+        [params.session_id],
       );
+      if (oldest) {
+        await db.runAsync(
+          `UPDATE teacher_suggestion SET status = 'resolved', resolved_at = ? WHERE id = ?`,
+          [now, oldest.id],
+        );
+      }
     }
-  }
 
-  await db.runAsync(
-    `INSERT INTO teacher_suggestion
-       (id, session_id, message_id, source, teaching_decision,
-        target_syndrome_id, target_dimension, task_type, task_description,
-        difficulty, evaluation_criteria, status, created_at, resolved_at)
-     VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, 'active', ?, NULL)`,
-    [
-      id,
-      params.session_id,
-      params.message_id,
-      params.source,
-      params.teaching_decision,
-      params.target_syndrome_id ?? null,
-      params.target_dimension ?? null,
-      params.task_type,
-      params.task_description,
-      params.difficulty,
-      stringifyJson(params.evaluation_criteria),
-      now,
-    ],
-  );
+    await db.runAsync(
+      `INSERT INTO teacher_suggestion
+         (id, session_id, message_id, source, teaching_decision,
+          target_syndrome_id, target_dimension, task_type, task_description,
+          difficulty, evaluation_criteria, status, created_at, resolved_at)
+       VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, 'active', ?, NULL)`,
+      [
+        id,
+        params.session_id,
+        params.message_id,
+        params.source,
+        params.teaching_decision,
+        params.target_syndrome_id ?? null,
+        params.target_dimension ?? null,
+        params.task_type,
+        params.task_description,
+        params.difficulty,
+        stringifyJson(params.evaluation_criteria),
+        now,
+      ],
+    );
+  });
+
   return id;
 }
 

@@ -219,5 +219,34 @@ describe('teacher-suggestion-dao', () => {
       // params[5] = target_syndrome_id（Diagnosis 分支填）
       expect(params[5]).toBe('P001');
     });
+
+    test('10. R3 事务包裹：不触发淘汰时仍调用 withTransactionAsync', async () => {
+      // active 数为 0，不触发淘汰，但核心逻辑应在事务内执行
+      mockDb.getFirstAsync.mockResolvedValueOnce({ count: 0 });
+
+      await insertTeacherSuggestion(editorParams);
+
+      // 事务被调用 1 次
+      expect(mockDb.withTransactionAsync).toHaveBeenCalledTimes(1);
+      // 事务内仍执行 COUNT 查询 + INSERT
+      expect(mockDb.getFirstAsync).toHaveBeenCalledTimes(1);
+      expect(mockDb.runAsync).toHaveBeenCalledTimes(1);
+      expect(mockDb.runAsync.mock.calls[0][0]).toContain('INSERT INTO teacher_suggestion');
+    });
+
+    test('11. R3 事务包裹：触发淘汰时 COUNT + UPDATE + INSERT 全在事务内', async () => {
+      // active 数达上限 → 触发淘汰
+      mockDb.getFirstAsync
+        .mockResolvedValueOnce({ count: 3 })   // COUNT 查询
+        .mockResolvedValueOnce({ id: 'oldest' }); // 最旧 active id
+
+      await insertTeacherSuggestion(editorParams);
+
+      // 事务被调用 1 次（整个 COUNT + UPDATE + INSERT 原子化）
+      expect(mockDb.withTransactionAsync).toHaveBeenCalledTimes(1);
+      // 事务内执行：2 次 getFirstAsync（COUNT + oldest）+ 2 次 runAsync（UPDATE + INSERT）
+      expect(mockDb.getFirstAsync).toHaveBeenCalledTimes(2);
+      expect(mockDb.runAsync).toHaveBeenCalledTimes(2);
+    });
   });
 });
