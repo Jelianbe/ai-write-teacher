@@ -163,7 +163,7 @@ Reviewer Agent（reviewer.ts）—— 审稿门控
 | 组件 | 状态 | 路径 |
 |------|------|------|
 | 态度档位（doubao/yuesheng/sensei） | ✅ 完整 | [assets/skills/attitude-*.ts](file:///d:/teacher/yuesheng-android/src/assets/skills/) |
-| 五阶段状态机（P0-P4） | ✅ 完整 | [services/phase-manager.ts](file:///d:/teacher/yuesheng-android/src/services/phase-manager.ts) |
+| 五阶段状态机（P0-P4） | ✅ 完整 | [assets/skills/teaching-strategy.ts](file:///d:/teacher/yuesheng-android/src/assets/skills/teaching-strategy.ts)（`suggested_phase` 决策）+ [services/training-evaluator.ts](file:///d:/teacher/yuesheng-android/src/services/training-evaluator.ts)（教学状态迁移）|
 | Skill 装载系统（shouldLoadSkill） | ✅ 完整 | [services/skill-dispatcher.ts](file:///d:/teacher/yuesheng-android/src/services/skill-dispatcher.ts) |
 | 核心铁三角 | ✅ 已精简 | [assets/skills/core-iron-triangle.ts](file:///d:/teacher/yuesheng-android/src/assets/skills/core-iron-triangle.ts)（仅教练定位+找根因）|
 | 教练行动（A001-A011） | ✅ 已精简 | [assets/skills/coaching-actions.ts](file:///d:/teacher/yuesheng-android/src/assets/skills/coaching-actions.ts)（A012 已移至教学策略§8 认知冲突模板）|
@@ -183,7 +183,7 @@ Reviewer Agent（reviewer.ts）—— 审稿门控
 | 验证规则 | ✅ 完整 | [assets/skills/validation-rules.ts](file:///d:/teacher/yuesheng-android/src/assets/skills/validation-rules.ts) |
 | 场景规则 | ✅ 完整 | [assets/skills/scenario-rules.ts](file:///d:/teacher/yuesheng-android/src/assets/skills/scenario-rules.ts) |
 | 高级阶段 | ✅ **已增强** | [assets/skills/advanced-phases.ts](file:///d:/teacher/yuesheng-android/src/assets/skills/advanced-phases.ts)（新增 P3 FSRS 复习调度指引）|
-| 参考抽屉 | ✅ 完整 | [assets/skills/reference-drawer.ts](file:///d:/teacher/yuesheng-android/src/assets/skills/reference-drawer.ts) |
+| 参考抽屉 | ❌ 已删除 | P4-001 批 1 已合并进 coaching-actions.ts，reference-drawer.ts 移除 |
 
 ### 待补全
 | 事项 | 优先级 | 说明 |
@@ -227,8 +227,8 @@ Reviewer Agent（reviewer.ts）—— 审稿门控
 ### 当前已有
 | 组件 | 状态 | 路径 |
 |------|------|------|
-| 训练阶段（P3_TRAINING） | ✅ 状态机定义完整 | phase-manager.ts |
-| FSRS 间隔复习调度 | ✅ **已完成** | [fsrs-scheduler.ts](file:///d:/teacher/yuesheng-android/src/services/fsrs-scheduler.ts)（核心算法）+ [syndrome-scheduler.ts](file:///d:/teacher/yuesheng-android/src/services/syndrome-scheduler.ts)（调度服务）|
+| 训练阶段（P3_TRAINING） | ✅ 部分实现 | [services/training-evaluator.ts](file:///d:/teacher/yuesheng-android/src/services/training-evaluator.ts)（教学状态迁移 + 练习选择四层决策）|
+| FSRS 间隔复习调度 | ❌ 已移除 | T-011 + T-051 已移除（死代码清理，见整改清单 §5.2.5）|
 | P3 复习调度指引 | ✅ **已完成** | [advanced-phases.ts](file:///d:/teacher/yuesheng-android/src/assets/skills/advanced-phases.ts) FSRS 指引段落 |
 
 ### 待补全
