@@ -397,8 +397,8 @@ export const REVIEWER_GATE = {
 // ════════════════════════════════════════════════════════════
 
 export const TEACHER_GATE = {
-  /** 是否启用 Teacher 门控（默认 false，确保零回归） */
-  ENABLED: false,
+  /** 是否启用 Teacher 门控（已启用，三层架构默认上线） */
+  ENABLED: true,
   /** Teacher 阶段温度（低，求稳定） */
   TEACHER_TEMPERATURE: 0.2,
   /** Teacher 输出 token 上限 */
