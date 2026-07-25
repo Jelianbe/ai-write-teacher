@@ -29,7 +29,7 @@ const HEADER_TEXT = {
 } as const;
 
 const HEADER_LAYOUT = {
-  height: 44,
+  height: 56,
   buttonPaddingV: spacing.sm + spacing.xs, /* 6 */
 } as const;
 
@@ -119,17 +119,29 @@ export function ChatHeader({
           </View>
         </View>
 
-        {/* 右：更多 */}
-        <TouchableOpacity
-          accessibilityRole="button"
-          accessibilityLabel={HEADER_TEXT.more}
-          accessibilityHint="打开更多菜单"
-          onPress={() => setMenuVisible(true)}
-          style={styles.moreButton}
-          activeOpacity={0.7}
-        >
-          <MaterialIcons name="more-horiz" size={iconSize.lg} color={colors.textPrimary} />
-        </TouchableOpacity>
+        {/* 右：会话列表 + 更多 */}
+        <View style={styles.rightActions}>
+          <TouchableOpacity
+            accessibilityRole="button"
+            accessibilityLabel={HEADER_TEXT.sessionList}
+            accessibilityHint="查看所有会话"
+            onPress={handleSessionList}
+            style={styles.iconButton}
+            activeOpacity={0.7}
+          >
+            <MaterialIcons name="list" size={iconSize.lg} color={colors.textPrimary} />
+          </TouchableOpacity>
+          <TouchableOpacity
+            accessibilityRole="button"
+            accessibilityLabel={HEADER_TEXT.more}
+            accessibilityHint="打开更多菜单"
+            onPress={() => setMenuVisible(true)}
+            style={styles.iconButton}
+            activeOpacity={0.7}
+          >
+            <MaterialIcons name="more-horiz" size={iconSize.lg} color={colors.textPrimary} />
+          </TouchableOpacity>
+        </View>
       </View>
 
       {/* 更多菜单 Modal */}
@@ -200,17 +212,6 @@ export function ChatHeader({
                 <MaterialIcons name="person-outline" size={iconSize.lg} color={colors.textPrimary} />
                 <Text style={styles.menuActionText}>{HEADER_TEXT.profile}</Text>
               </TouchableOpacity>
-
-              {/* 会话列表 */}
-              <TouchableOpacity
-                accessibilityRole="button"
-                style={styles.menuAction}
-                onPress={handleSessionList}
-                activeOpacity={0.7}
-              >
-                <MaterialIcons name="list" size={iconSize.lg} color={colors.textPrimary} />
-                <Text style={styles.menuActionText}>{HEADER_TEXT.sessionList}</Text>
-              </TouchableOpacity>
             </ScrollView>
           </Pressable>
         </Pressable>
@@ -270,7 +271,12 @@ function getStyles(colors: ThemeColors) {
     entryBadgeTextManuscript: {
       color: colors.severity.L2,
     },
-    moreButton: {
+    rightActions: {
+      flexDirection: 'row',
+      alignItems: 'center',
+      gap: spacing.xs,
+    },
+    iconButton: {
       width: 44,
       height: 44,
       alignItems: 'center',

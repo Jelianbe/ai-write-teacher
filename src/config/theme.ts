@@ -395,9 +395,11 @@ export const shadows = {
 } as const;
 
 export const fontFamily = {
-  default: '"SF Pro Text", "PingFang SC", system-ui, -apple-system, sans-serif',
-  heading: '"SF Pro", "PingFang SC", system-ui, -apple-system, sans-serif',
-  mono: '"JetBrains Mono", ui-monospace, "SF Mono", Menlo, monospace',
+  // Android: Roboto / Noto Sans SC（系统默认中文字体）
+  // iOS 通过 Expo 自动回退到 SF Pro / PingFang SC
+  default: '"Roboto", "Noto Sans SC", system-ui, sans-serif',
+  heading: '"Roboto", "Noto Sans SC", system-ui, sans-serif',
+  mono: '"Roboto Mono", "JetBrains Mono", ui-monospace, monospace',
 };
 
 export const iconSize = {

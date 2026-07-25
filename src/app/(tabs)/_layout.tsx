@@ -9,9 +9,9 @@ export default function TabLayout() {
         tabBarActiveTintColor: colors.brand,
         tabBarInactiveTintColor: colors.textTertiary,
         tabBarStyle: {
-          paddingBottom: 10,
-          paddingTop: 10,
-          height: 65,
+          paddingBottom: 16,
+          paddingTop: 8,
+          height: 80,
           borderTopWidth: 1,
           borderTopColor: colors.divider,
           backgroundColor: colors.bgApp,
@@ -46,7 +46,7 @@ export default function TabLayout() {
         }}
       />
       <Tabs.Screen
-        name="apps"
+        name="growth"
         options={{
           title: '成长',
           tabBarIcon: ({ color }) => (

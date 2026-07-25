@@ -8,6 +8,7 @@ import {
   Animated,
 } from 'react-native';
 import { MessageBubble } from './MessageBubble';
+import { ThinkingIndicator } from './ThinkingIndicator';
 import type { Message, DiagnosisResult, TeachingSubphase, ReferencedItem } from '@/types/db';
 import type { PracticeTask } from '@/store/practice-store';
 import type { TeachingState } from '@/types/profile';
@@ -175,6 +176,9 @@ export function MessageList({
         renderItem={renderMessage}
         keyExtractor={(item) => item.id}
         contentContainerStyle={styles.list}
+        ListFooterComponent={
+          isStreaming && !streamingContent ? <ThinkingIndicator mode="default" /> : null
+        }
         onContentSizeChange={() =>
           flatListRef.current?.scrollToEnd({ animated: true })
         }
