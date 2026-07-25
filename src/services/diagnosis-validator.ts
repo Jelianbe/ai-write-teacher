@@ -52,9 +52,19 @@ export function validateDiagnosisSchema(raw: unknown): DiagnosisValidationResult
   return { valid: false, errors };
 }
 
+// T-052 设计说明：
+// - V-01 (REWRITE_THRESHOLD) 与 V-02 (DECISION_RE) 保持「记录不拦截」模式：
+//   V-01 正则不区分「连续改写」vs「教学解释长段」，全拦截会误伤正常教学输出
+//   V-02 正则不区分「命令」vs「建议」，"你可以试着调整"会被误判为决策句
+// - V-04 (sensei 档糖水词) 改真拦截：sensei 档定义就是严师风格，糖水词是合规违规
+//   见 BLOCKING_FIX_TYPES 常量定义
 const REWRITE_THRESHOLD = 80;
 const SUGARY_WORDS = ['加油', '真棒', '你可以的', '已经很好了', '没关系', '别灰心', '继续努力'];
 const DECISION_RE = /你(应该|务必|必须|要|可以试着)/;
+
+// 真拦截类型集合：V-03 (代码泄漏) + V-04 (sensei 档糖水词)
+// V-01/V-02 保持装饰品模式（仅记录到 fixes，不影响 valid 判定）
+const BLOCKING_FIX_TYPES = new Set(['V-03', 'V-04']);
 
 export interface NLValidationResult {
   valid: boolean;
@@ -87,21 +97,23 @@ export function validateNaturalLanguage(raw: string, attitude?: 'doubao' | 'yues
     }
   }
 
-  // V-04: sensei 档禁止情绪词（doubao/yuesheng 档允许）
+  // V-04: sensei 档禁止情绪词（doubao/yuesheng 档允许）— T-052 改真拦截
   if (attitude === 'sensei') {
     for (const word of SUGARY_WORDS) {
       if (cleaned.includes(word)) {
-        fixes.push({ type: 'V-04', original: word, replacement: '（已记录）' });
+        fixes.push({ type: 'V-04', original: word, replacement: '（sensei 档禁止糖水词，已拦截）' });
       }
     }
   }
 
+  // V-02: 决策句检测（保持装饰品，仅记录不拦截）
   const decisionMatch = cleaned.match(DECISION_RE);
   if (decisionMatch) {
     fixes.push({ type: 'V-02', original: decisionMatch[0], replacement: '（已记录）' });
   }
 
-  return { valid: fixes.filter(f => f.type === 'V-03').length === 0, fixes, cleaned };
+  // T-052: V-04 加入真拦截集合 BLOCKING_FIX_TYPES
+  return { valid: !fixes.some(f => BLOCKING_FIX_TYPES.has(f.type)), fixes, cleaned };
 }
 
 export interface FullValidationResult {

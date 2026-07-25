@@ -276,9 +276,51 @@ describe('validateDiagnosisOutput', () => {
       'sensei',
     );
     expect(result.nlValidation.fixes.some((f) => f.type === 'V-04')).toBe(true);
-    // passed = false because V-04 fixes make nlValidation.valid check only V-03
-    // Actually, looking at the code, `valid` only checks V-03 codes.
-    // So V-04 doesn't affect passed. Let me verify.
+    // T-052: V-04 改真拦截后，sensei 档糖水词应让 valid=false 和 passed=false
+    expect(result.nlValidation.valid).toBe(false);
+    expect(result.passed).toBe(false);
+  });
+
+  // T-052 新增：V-04 在 sensei 档下真拦截，valid=false
+  it('returns valid=false when V-04 sugary words present in sensei mode', () => {
+    const result = validateNaturalLanguage('加油！', 'sensei');
+    expect(result.valid).toBe(false);
+    expect(result.fixes.some(f => f.type === 'V-04')).toBe(true);
+  });
+
+  // T-052 新增：V-04 在 doubao/yuesheng 档下不触发（保持允许糖水词）
+  it('returns valid=true when V-04 sugary words present in doubao mode', () => {
+    const result = validateNaturalLanguage('加油！真棒！', 'doubao');
+    expect(result.valid).toBe(true);
+    expect(result.fixes.filter(f => f.type === 'V-04')).toHaveLength(0);
+  });
+
+  it('returns valid=true when V-04 sugary words present in yuesheng mode', () => {
+    const result = validateNaturalLanguage('继续努力，你可以的', 'yuesheng');
+    expect(result.valid).toBe(true);
+    expect(result.fixes.filter(f => f.type === 'V-04')).toHaveLength(0);
+  });
+
+  // T-052 新增：V-04 与 V-03 同时存在时，valid=false（任一真拦截类型触发）
+  it('returns valid=false when both V-03 and V-04 violations present', () => {
+    const result = validateNaturalLanguage('P001 加油', 'sensei');
+    expect(result.valid).toBe(false);
+    expect(result.fixes.some(f => f.type === 'V-03')).toBe(true);
+    expect(result.fixes.some(f => f.type === 'V-04')).toBe(true);
+  });
+
+  // T-052 验证：V-01/V-02 仍是装饰品（只记录不拦截）
+  it('returns valid=true when only V-01 (long para) violation present', () => {
+    const longPara = 'A'.repeat(100);
+    const result = validateNaturalLanguage(longPara);
+    expect(result.fixes.some(f => f.type === 'V-01')).toBe(true);
+    expect(result.valid).toBe(true); // V-01 保持装饰品
+  });
+
+  it('returns valid=true when only V-02 (decision word) violation present', () => {
+    const result = validateNaturalLanguage('你应该在这里加入冲突');
+    expect(result.fixes.some(f => f.type === 'V-02')).toBe(true);
+    expect(result.valid).toBe(true); // V-02 保持装饰品
   });
 
   it('diagnosis is null when jsonValidation is invalid', () => {
