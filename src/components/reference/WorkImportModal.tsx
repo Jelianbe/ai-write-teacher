@@ -11,6 +11,7 @@ import {
 import { pickDocument, readFileContent, parseDocument, type ParsedFile } from '@/services/file-parser';
 import { createManuscript, createChapter } from '@/db/dao/basic-dao';
 import { addReference } from '@/db/dao/reference-dao';
+import { getDb } from '@/db/index';
 import { useChatStore } from '@/store/chat-store';
 import { spacing, radius, typography, useThemeColors, type ThemeColors } from '@/config/theme';
 import { Icon } from '@/components/shared/Icon';
@@ -107,41 +108,49 @@ export function WorkImportModal({ visible, onClose, onUploadComplete }: WorkImpo
       setProgressText(UPLOAD_TEXT.creatingWork(parsed.title));
       setProgress(50);
 
-      const manuscriptId = await createManuscript({
-        title: parsed.title,
-        description: `从文件导入的作品（${parsed.chapters.length}章）`,
-        genre: parsed.genre,
-      });
-
-      let firstChapterId: string | null = null;
-      for (let i = 0; i < parsed.chapters.length; i++) {
-        const chapter = parsed.chapters[i];
-        setProgressText(UPLOAD_TEXT.creatingChapter(i, parsed.chapters.length));
-        setProgress(50 + Math.floor((i / parsed.chapters.length) * 40));
-        
-        const chapterId = await createChapter(
-          manuscriptId,
-          chapter.title,
-          chapter.content,
-          i + 1
-        );
-        if (i === 0) {
-          firstChapterId = chapterId;
-        }
-      }
-
       let sessionId = currentSessionId;
       if (!sessionId) {
         await createAndSwitchSession();
         const sid = useChatStore.getState().currentSessionId;
+        if (!sid) {
+          throw new Error('创建会话失败');
+        }
         sessionId = sid;
       }
 
-      if (firstChapterId && sessionId) {
-        setProgressText(UPLOAD_TEXT.settingRef);
-        setProgress(95);
-        await addReference(sessionId, 'chapter', firstChapterId, { isPrimary: true });
-      }
+      let manuscriptId: string | null = null;
+      let firstChapterId: string | null = null;
+
+      const db = await getDb();
+      await db.withTransactionAsync(async () => {
+        manuscriptId = await createManuscript({
+          title: parsed.title,
+          description: `从文件导入的作品（${parsed.chapters.length}章）`,
+          genre: parsed.genre,
+        });
+
+        for (let i = 0; i < parsed.chapters.length; i++) {
+          const chapter = parsed.chapters[i];
+          setProgressText(UPLOAD_TEXT.creatingChapter(i, parsed.chapters.length));
+          setProgress(50 + Math.floor((i / parsed.chapters.length) * 40));
+
+          const chapterId = await createChapter(
+            manuscriptId,
+            chapter.title,
+            chapter.content,
+            i + 1
+          );
+          if (i === 0) {
+            firstChapterId = chapterId;
+          }
+        }
+
+        if (firstChapterId) {
+          setProgressText(UPLOAD_TEXT.settingRef);
+          setProgress(95);
+          await addReference(sessionId!, 'chapter', firstChapterId, { isPrimary: true });
+        }
+      });
 
       setProgress(100);
       setProgressText(UPLOAD_TEXT.uploadDone);
