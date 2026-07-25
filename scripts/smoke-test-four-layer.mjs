@@ -385,6 +385,18 @@ async function callLLM(systemPrompt, userPrompt, maxTokens = 2000) {
 }
 
 // ============ 解析函数 ============
+function parseJsonLenient(jsonStr) {
+  try {
+    return JSON.parse(jsonStr);
+  } catch (originalError) {
+    const fixed = jsonStr.replace(/[\u201C\u201D]/g, '"');
+    if (fixed === jsonStr) {
+      throw originalError;
+    }
+    return JSON.parse(fixed);
+  }
+}
+
 function parseTagged(content, tag) {
   const startTag = `[YS_${tag}]`;
   const endTag = `[/YS_${tag}]`;
@@ -398,7 +410,7 @@ function parseTagged(content, tag) {
   jsonStr = jsonStr.replace(/^```(?:json)?\s*\n?/, '').replace(/\n?```\s*$/, '');
 
   try {
-    return { parsed: true, json: JSON.parse(jsonStr), raw: content };
+    return { parsed: true, json: parseJsonLenient(jsonStr), raw: content };
   } catch (e) {
     return { parsed: false, error: e.message, raw: content };
   }
