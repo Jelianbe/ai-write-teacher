@@ -44,6 +44,12 @@ export async function createStudentModel(sessionId: string): Promise<string> {
   return id;
 }
 
+export async function ensureStudentModel(sessionId: string): Promise<string> {
+  const existing = await getStudentModel(sessionId);
+  if (existing) return existing.id;
+  return createStudentModel(sessionId);
+}
+
 export async function updateAttitudePreference(
   sessionId: string,
   attitude: AttitudeLevel,
@@ -86,10 +92,13 @@ export async function updateOnboardingData(
   data: OnboardingData,
 ): Promise<void> {
   const db = await getDb();
-  await db.runAsync(
-    `UPDATE student_model SET onboarding_data = ?, updated_at = ? WHERE session_id = ?`,
-    [stringifyJson(data), nowSec(), sessionId],
-  );
+  await db.withTransactionAsync(async () => {
+    await ensureStudentModel(sessionId);
+    await db.runAsync(
+      `UPDATE student_model SET onboarding_data = ?, updated_at = ? WHERE session_id = ?`,
+      [stringifyJson(data), nowSec(), sessionId],
+    );
+  });
 }
 
 export async function getOnboardingData(sessionId: string): Promise<OnboardingData | null> {

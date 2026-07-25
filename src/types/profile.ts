@@ -35,4 +35,5 @@ export interface OnboardingData {
   cognitiveStyle: 'analytical' | 'intuitive' | 'mixed';
   writingGoal: string;
   completedAt: number;
+  skipped?: boolean;
 }

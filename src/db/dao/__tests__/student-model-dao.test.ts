@@ -184,6 +184,47 @@ describe('student-model-dao', () => {
         [JSON.stringify(data), 1700000000, 's1'],
       );
     });
+
+    test('BUG-1 回归：student_model 行不存在时仍能写入数据', async () => {
+      // 模拟 getStudentModel 返回 null（行不存在）
+      (mockDb.getFirstAsync as jest.Mock).mockResolvedValueOnce(null);
+      // createStudentModel 返回新 id
+      const data = {
+        proficiency: 'beginner' as const,
+        focusAreas: ['composition'],
+        cognitiveStyle: 'analytical' as const,
+        writingGoal: 'improve',
+        completedAt: 1700000000,
+      };
+      await updateOnboardingData('s1', data);
+      // 验证调用了 INSERT（createStudentModel）和 UPDATE 两次写操作
+      expect(mockDb.runAsync).toHaveBeenCalledWith(
+        expect.stringContaining('INSERT INTO student_model'),
+        expect.any(Array),
+      );
+      expect(mockDb.runAsync).toHaveBeenCalledWith(
+        expect.stringContaining('UPDATE student_model SET onboarding_data'),
+        [JSON.stringify(data), expect.any(Number), 's1'],
+      );
+    });
+
+    test('BUG-2 回归：跳过哨兵数据能正常写入和读取', async () => {
+      const skippedData = {
+        proficiency: 'beginner' as const,
+        focusAreas: [],
+        cognitiveStyle: 'mixed' as const,
+        writingGoal: '',
+        completedAt: 1700000000,
+        skipped: true,
+      };
+      await updateOnboardingData('s1', skippedData);
+      // 模拟读取返回
+      (mockDb.getFirstAsync as jest.Mock).mockResolvedValueOnce({
+        onboarding_data: JSON.stringify(skippedData),
+      });
+      const result = await getOnboardingData('s1');
+      expect(result?.skipped).toBe(true);
+    });
   });
 
   describe('getOnboardingData', () => {

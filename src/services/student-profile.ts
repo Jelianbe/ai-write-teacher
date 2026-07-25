@@ -121,8 +121,9 @@ export async function buildStrategyEffectiveness(sessionId: string): Promise<str
 export async function buildStudentContext(sessionId?: string): Promise<ProfileTextResult> {
   const entries = await getAllDiagnoses(sessionId);
   const onboarding = sessionId ? await getOnboardingData(sessionId) : null;
+  const effectiveOnboarding = onboarding?.skipped ? null : onboarding;
 
-  if (entries.length === 0 && !onboarding) {
+  if (entries.length === 0 && !effectiveOnboarding) {
     return {
       text: '',
       profile: {
@@ -139,12 +140,12 @@ export async function buildStudentContext(sessionId?: string): Promise<ProfileTe
   const allSeverities = Object.values(syndromeProfile)
     .flatMap(agg => agg.severityHistory);
 
-  const proficiency = onboarding
-    ? { level: onboarding.proficiency, confidence: 0.5 }
+  const proficiency = effectiveOnboarding
+    ? { level: effectiveOnboarding.proficiency, confidence: 0.5 }
     : inferProficiency(allSeverities);
 
-  const cognitiveStyle = onboarding
-    ? { style: onboarding.cognitiveStyle, confidence: 0.5 }
+  const cognitiveStyle = effectiveOnboarding
+    ? { style: effectiveOnboarding.cognitiveStyle, confidence: 0.5 }
     : await inferCognitiveStyle();
 
   const allSessionIds = new Set(entries.map(e => e.sessionId));
@@ -165,7 +166,7 @@ export async function buildStudentContext(sessionId?: string): Promise<ProfileTe
     effectivenessText = sessionId ? await buildStrategyEffectiveness(sessionId) : undefined;
   } catch { /* 效果追踪非关键，失败不阻断 */ }
 
-  const text = formatProfileText(profile, stagnation, effectivenessText, onboarding);
+  const text = formatProfileText(profile, stagnation, effectivenessText, effectiveOnboarding);
 
   return { text, profile };
 }

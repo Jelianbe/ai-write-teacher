@@ -141,12 +141,25 @@ export function ChatModals({
       <OnboardingQuestionnaire
         visible={showOnboarding}
         onComplete={async (data) => {
+          if (!currentSessionId) {
+            return;
+          }
+          await updateOnboardingData(currentSessionId, data);
+          onCloseOnboarding();
+        }}
+        onSkip={() => {
           if (currentSessionId) {
-            await updateOnboardingData(currentSessionId, data);
+            void updateOnboardingData(currentSessionId, {
+              proficiency: 'beginner',
+              focusAreas: [],
+              cognitiveStyle: 'mixed',
+              writingGoal: '',
+              completedAt: Math.floor(Date.now() / 1000),
+              skipped: true,
+            });
           }
           onCloseOnboarding();
         }}
-        onSkip={onCloseOnboarding}
       />
 
       <SaveToFileSheet
