@@ -203,28 +203,6 @@ export const EVALUATION_THRESHOLDS = {
 } as const;
 
 // ════════════════════════════════════════════════════════════
-// ── FSRS 间隔重复算法参数 ──
-// ════════════════════════════════════════════════════════════
-
-export const FSRS_PARAMS = {
-  /** 评级因子：Hard / Good / Easy */
-  FACTOR_HARD: 1,
-  FACTOR_GOOD: 1.5,
-  FACTOR_EASY: 2.0,
-  /** 稳定度计算常数 */
-  STABILITY_FACTOR: 11,
-  /** 稳定度乘数下限 */
-  MIN_MULTIPLIER: 0.1,
-  /** 检索性等级阈值 */
-  RETRIEVABILITY_HIGH: 0.9,
-  RETRIEVABILITY_MEDIUM: 0.7,
-  /** 最高难度（与算法内部 MAX_DIFFICULTY 同步） */
-  MAX_DIFFICULTY: 10,
-  /** 初始稳定度（天） */
-  INITIAL_STABILITY_DAYS: 1,
-} as const;
-
-// ════════════════════════════════════════════════════════════
 // ── 诊断分块参数（progressive-diagnosis） ──
 // ════════════════════════════════════════════════════════════
 
