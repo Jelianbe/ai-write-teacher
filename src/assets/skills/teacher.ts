@@ -7,6 +7,11 @@ import type { SkillMeta } from './index';
  * 定位: 三层 Agent 架构第三层——教学决策
  * 姿态: 教练，不是评判器——根据 Editor/Diagnosis 输出决定教学动作
  * 触发: 代码层条件触发（不是默认动作）
+ *   - 代码层（chat-service.ts 的 shouldTriggerTeacherFor*）：基于 Editor observation
+ *     的 pronounced/against 计数或 Diagnosis syndromes 的 L2+ 严重度判断是否调用 Teacher LLM
+ *   - skill 内部（本 skill 内容）：Teacher LLM 被调用后，基于输入判断四档决策
+ *     （encourage/guide/train/defer），这是"教学动作判断"而非"是否调用"判断
+ *   - 边界：代码层决定"是否调用"，skill 内部决定"调用后做什么"
  * 输出: [YS_TEACHER]{teaching_decision, teaching_reason, natural_language, training_task?}[/YS_TEACHER]
  *
  * 与 Editor/Diagnosis 的关系：

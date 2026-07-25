@@ -15,6 +15,8 @@ interface TaskPanelProps {
   onMarkComplete?: (problemId: string) => void;
   // 教学建议（批 6b）：由 chat.tsx 注入，用户可手动跳过
   teacherSuggestions?: TeacherSuggestion[];
+  // R12：onSkipSuggestion 设为可选 prop 是为未来扩展（其他调用方可能不需要跳过功能），
+  // 但当前唯一调用方 chat.tsx 始终传入 skipTeacherSuggestion（从 useTeacherSuggestionStore 解构）。
   onSkipSuggestion?: (suggestionId: string) => void;
 }
 

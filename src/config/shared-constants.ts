@@ -410,3 +410,21 @@ export const TEACHER_GATE = {
   /** Diagnosis 分支触发：症候总数阈值 */
   DIAGNOSIS_SYNDROME_COUNT_THRESHOLD: 3,
 } as const;
+
+// ════════════════════════════════════════════════════════════
+// ── 判决词黑名单（R9：editor-validator / teacher-validator 共享） ──
+// ════════════════════════════════════════════════════════════
+
+/**
+ * 判决词黑名单（R9：从 editor-validator 和 teacher-validator 提取共享）
+ *
+ * 这些词几乎只出现在"评判/命令"语境，与"教练而非评判器"姿态冲突。
+ * editor-validator 用于检测 observation，teacher-validator 用于检测 natural_language。
+ * 不包含"不足"等上下文词（合法描述也可能用，避免误杀）。
+ */
+export const VERDICT_DANGEROUS_WORDS = [
+  '应该', '必须', '务必', '应当', '你要', '你可以试着',
+  '需要修改', '需要重写', '需要调整', '需要增加', '需要删除', '需要补充',
+  '重写', '不好', '失败', '糟糕', '拖沓', '平庸', '缺陷', '建议你',
+  '修改成', '改成',
+] as const;

@@ -192,6 +192,12 @@ export async function sendMessage(
     // FAIL → 在 messages 中追加 matched_signals 提示（批 1）
     // PASS + needs_editor=true → 调 Editor LLM（批 2）
     // PASS + needs_editor=false / 降级 → 走现有流程
+    //
+    // R11 设计意图说明：FAIL 路由不走 Editor 的原因——
+    // FAIL 表示文本已有明确写作技术问题，Diagnosis 技术层诊断会直接识别症候（P001-P021），
+    // 无需 Editor 叙事层再做 9 维度观察（会与 Diagnosis 重复且增加 token 成本）。
+    // PASS + needs_editor=true 时才走 Editor，因为文本整体合格但需叙事层优化建议。
+    // 这种不对称是设计决策，不是遗漏。
     let reviewerMatchedSignals: string[] | null = null;
     let reviewerPassed = false;
     let reviewerNeedsEditor = false;

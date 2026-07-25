@@ -11,6 +11,7 @@
  */
 
 import { z } from 'zod';
+import { VERDICT_DANGEROUS_WORDS } from '@/config/shared-constants';
 
 // ─── 维度常量 ─────────────────────────────────────────────────
 
@@ -110,13 +111,9 @@ export function validateEditorSchema(raw: unknown): EditorValidationResult {
  * Level 1: 危险词黑名单
  * 这些词几乎只出现在判决/命令语境，直接拒。
  * 注意：不包含"不足"等上下文词（合法描述也可能用，避免误杀）。
+ * R9：本常量已提取到 src/config/shared-constants.ts 的 VERDICT_DANGEROUS_WORDS，
+ *     与 teacher-validator 共享，确保判决词检测口径一致。
  */
-const DANGEROUS_WORDS = [
-  '应该', '必须', '务必', '应当', '你要', '你可以试着',
-  '需要修改', '需要重写', '需要调整', '需要增加', '需要删除', '需要补充',
-  '重写', '不好', '失败', '糟糕', '拖沓', '平庸', '缺陷', '建议你',
-  '修改成', '改成',
-];
 
 /**
  * 检查单条 observation 是否含判决词。
@@ -124,7 +121,7 @@ const DANGEROUS_WORDS = [
  */
 export function detectVerdictWords(text: string): string[] {
   const hits: string[] = [];
-  for (const word of DANGEROUS_WORDS) {
+  for (const word of VERDICT_DANGEROUS_WORDS) {
     if (text.includes(word)) {
       hits.push(word);
     }

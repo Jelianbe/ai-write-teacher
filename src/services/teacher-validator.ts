@@ -19,6 +19,7 @@
  */
 
 import { z } from 'zod';
+import { VERDICT_DANGEROUS_WORDS } from '@/config/shared-constants';
 
 // ─── 常量 ──────────────────────────────────────────────────────
 
@@ -111,16 +112,11 @@ export function validateTeacherSchema(raw: unknown): TeacherValidationResult {
 // ─── 业务一致性检查 ─────────────────────────────────────────────
 
 /**
- * Teacher 判决词黑名单
- * 参考 editor-validator DANGEROUS_WORDS，针对 Teacher natural_language 反馈场景。
+ * Teacher 判决词黑名单（R9：已提取到 src/config/shared-constants.ts 的 VERDICT_DANGEROUS_WORDS）
+ * 参考 editor-validator 判决词，针对 Teacher natural_language 反馈场景。
  * 这些词几乎只出现在"评判/命令"语境，与 Teacher"教练而非评判器"姿态冲突。
+ * R9 统一：原 teacher 版不含"你可以试着"，统一后包含（如误报后续调整）。
  */
-const TEACHER_DANGEROUS_WORDS = [
-  '应该', '必须', '务必', '应当', '你要',
-  '需要修改', '需要重写', '需要调整', '需要增加', '需要删除', '需要补充',
-  '重写', '不好', '失败', '糟糕', '拖沓', '平庸', '缺陷', '建议你',
-  '修改成', '改成',
-];
 
 /**
  * 症候 ID 泄漏检测正则：P0 后跟 2 位数字（覆盖 P003-P099，当前症候 ID 范围 P003-P021）。
@@ -135,7 +131,7 @@ const SYNDROME_ID_PATTERN = /P0\d{2}/;
  */
 export function detectTeacherVerdictWords(text: string): string[] {
   const hits: string[] = [];
-  for (const word of TEACHER_DANGEROUS_WORDS) {
+  for (const word of VERDICT_DANGEROUS_WORDS) {
     if (text.includes(word)) {
       hits.push(word);
     }
