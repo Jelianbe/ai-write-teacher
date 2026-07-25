@@ -22,15 +22,18 @@ import { callReviewer } from './reviewer-service';
 import { callEditorStream } from './editor-service';
 // P4-008 批 5：Teacher 路由接入主流程
 import { callTeacherStream } from './teacher-service';
-// P4-008 批 6a：Teacher suggestion 持久化
-import { insertTeacherSuggestion } from '../db/dao/teacher-suggestion-dao';
+// R4+R5+R6：Teacher 触发条件判断 + suggestion 写入抽到 chat-gates.ts
+import {
+  shouldTriggerTeacherForEditor,
+  shouldTriggerTeacherForDiagnosis,
+  persistTeacherSuggestion,
+} from './chat-gates';
 // R1：Editor observation 持久化（总是写入，便于审计 Teacher 触发阈值）
 import { insertEditorObservation } from '../db/dao/editor-observation-dao';
-import type { EditorResult } from './editor-validator';
 // T-011: attitude-rhythm-validator 已从 import 链移除（过度工程，DEV-only 节奏校验）
 // T-011: syndrome-scheduler 已从 import 链移除（FSRS 间隔重复，P1 阶段不必要）
 import type { AttitudeLevel, Message, Severity, TeachingPhase, TeachingSubphase } from '../types/db';
-import { CONTEXT_BUDGET, REVIEWER_GATE, TEACHER_GATE } from '@/config/shared-constants';
+import { CONTEXT_BUDGET, REVIEWER_GATE } from '@/config/shared-constants';
 
 export interface SendMessageCallbacks {
   onStream: (delta: string) => void;
@@ -80,51 +83,6 @@ export async function persistAttitude(
   attitude: AttitudeLevel,
 ): Promise<void> {
   await persistAttitudeTx(sessionId, attitude);
-}
-
-// ========== P4-008 批 5：Teacher 触发条件判断（方案 A：代码层条件触发） ==========
-
-/**
- * 判断 Editor observation 是否满足 Teacher 触发条件（方案 A）。
- * - pronounced visibility 观察数 >= EDITOR_PRONOUNCED_THRESHOLD
- * - 或 against alignment 观察数 >= EDITOR_AGAINST_THRESHOLD
- *
- * 前置失败保护：observation 为 null 时由调用方短路（本函数不接受 null）。
- */
-function shouldTriggerTeacherForEditor(observation: EditorResult): boolean {
-  if (!TEACHER_GATE.ENABLED) return false;
-  const pronouncedCount = observation.observations.filter(
-    (o) => o.observation_visibility === 'pronounced',
-  ).length;
-  const againstCount = observation.observations.filter(
-    (o) => o.intent_alignment === 'against',
-  ).length;
-  return (
-    pronouncedCount >= TEACHER_GATE.EDITOR_PRONOUNCED_THRESHOLD ||
-    againstCount >= TEACHER_GATE.EDITOR_AGAINST_THRESHOLD
-  );
-}
-
-/**
- * 判断 Diagnosis syndromes 是否满足 Teacher 触发条件（方案 A）。
- * - 命中 L2 或 L3 严重度
- * - 或症候总数 >= DIAGNOSIS_SYNDROME_COUNT_THRESHOLD
- *
- * 前置失败保护：syndromes 为空数组时不触发（length 0 < 阈值 3，且 some 返回 false）。
- * 注：severity 用枚举检查（=== 'L2' || === 'L3'）而非字典序（>= 'L2'），
- * 避免未来新增 L4 时语义歧义。
- */
-function shouldTriggerTeacherForDiagnosis(
-  diagnosis: { syndromes: Array<{ severity: Severity }> },
-): boolean {
-  if (!TEACHER_GATE.ENABLED) return false;
-  const hasL2Plus = diagnosis.syndromes.some(
-    (s) => s.severity === 'L2' || s.severity === 'L3',
-  );
-  return (
-    hasL2Plus ||
-    diagnosis.syndromes.length >= TEACHER_GATE.DIAGNOSIS_SYNDROME_COUNT_THRESHOLD
-  );
 }
 
 /**
@@ -430,31 +388,9 @@ export async function sendMessage(
           }
         }
 
-        // P4-008 批 6a：Teacher 完成后，guide/train 档位且有 training_task 时写入 DB
-        // DB 写入失败不影响 Teacher 输出（降级 + DEV warn）
-        if (
-          teacherResult &&
-          (teacherResult.teaching_decision === 'guide' ||
-            teacherResult.teaching_decision === 'train') &&
-          teacherResult.training_task
-        ) {
-          try {
-            await insertTeacherSuggestion({
-              session_id: sessionId,
-              message_id: messageId,
-              source: 'editor',
-              teaching_decision: teacherResult.teaching_decision,
-              target_syndrome_id: teacherResult.training_task.target_syndrome_id ?? null,
-              target_dimension: teacherResult.training_task.target_dimension ?? null,
-              task_type: teacherResult.training_task.task_type,
-              task_description: teacherResult.training_task.task_description,
-              difficulty: teacherResult.training_task.difficulty,
-              evaluation_criteria: teacherResult.training_task.evaluation_criteria,
-            });
-            if (__DEV__) console.log('[TeacherGate] suggestion 写入 DB');
-          } catch (e) {
-            if (__DEV__) console.warn('[TeacherGate] suggestion 写入 DB 失败', e);
-          }
+        // R6：Teacher suggestion 写入抽到 chat-gates.ts，消除两分支重复
+        if (teacherResult) {
+          await persistTeacherSuggestion(teacherResult, sessionId, messageId, 'editor');
         }
         await callbacks.onComplete(combinedContent, messageId);
       } else {
@@ -595,31 +531,9 @@ export async function sendMessage(
         }
       }
 
-      // P4-008 批 6a：Teacher 完成后，guide/train 档位且有 training_task 时写入 DB
-      // DB 写入失败不影响 Teacher 输出（降级 + DEV warn）
-      if (
-        teacherResult &&
-        (teacherResult.teaching_decision === 'guide' ||
-          teacherResult.teaching_decision === 'train') &&
-        teacherResult.training_task
-      ) {
-        try {
-          await insertTeacherSuggestion({
-            session_id: sessionId,
-            message_id: messageId,
-            source: 'diagnosis',
-            teaching_decision: teacherResult.teaching_decision,
-            target_syndrome_id: teacherResult.training_task.target_syndrome_id ?? null,
-            target_dimension: teacherResult.training_task.target_dimension ?? null,
-            task_type: teacherResult.training_task.task_type,
-            task_description: teacherResult.training_task.task_description,
-            difficulty: teacherResult.training_task.difficulty,
-            evaluation_criteria: teacherResult.training_task.evaluation_criteria,
-          });
-          if (__DEV__) console.log('[TeacherGate] suggestion 写入 DB');
-        } catch (e) {
-          if (__DEV__) console.warn('[TeacherGate] suggestion 写入 DB 失败', e);
-        }
+      // R6：Teacher suggestion 写入抽到 chat-gates.ts，消除两分支重复
+      if (teacherResult) {
+        await persistTeacherSuggestion(teacherResult, sessionId, messageId, 'diagnosis');
       }
 
       // trainingResult 基于原 displayContent（不含 Teacher 反馈，避免误触发训练结果解析）
