@@ -1,0 +1,150 @@
+/**
+ * DESIGN-002-B3b: training-input-builder
+ *
+ * 为指定活跃症候构建 training-evaluator 的输入参数。
+ *
+ * 数据源（B3b 阶段，无 TrainingRecord）：
+ * - DiagnosisRecord（teaching_history JSON）→ severityInput + occurrenceCount + gapDays + consecutiveLowSeverity
+ * - ConfirmationRecord（teaching_history JSON）→ wasResolvedToL1
+ * - active_problem 表（外部传入）→ currentSeverity
+ *
+ * 数据不足字段（待 3c 接入 TrainingRecord）：
+ * - passRateInput: { passCount: 0, totalCount: 0 }
+ * - fsrsStability: null
+ * - consecutiveFailures: 0
+ * - trainingCount: 0
+ *
+ * 真源引用：
+ * - training-evaluator.ts buildEvaluationSummary（输入字段定义）
+ * - context-injector.ts TrainingInjectionInput（类型）
+ * - student-model-dao.ts DiagnosisRecord / ConfirmationRecord（数据源）
+ *
+ * 实现说明（与交接文档 §4.2 的偏差）：
+ * 1. DiagnosisRecord 仅存储 `maxSeverity`（跨所有症候的最大严重度），
+ *    不存储 per-syndrome severity。因此 `previousSeverity` 取最近一次含该
+ *    syndromeId 的 DiagnosisRecord.maxSeverity 作为代理值（已在完成报告中记录）。
+ * 2. `activeProblemMeta.created_at` 标记为可选（listActiveProblems 不返回
+ *    created_at，且 diagnosis-dao.ts 不在本批次修改范围内；3c 扩展时可补全）。
+ */
+
+import type { TrainingInjectionInput } from './context-injector';
+import type { Severity } from '../types/db';
+import { getTeachingHistory } from '../db/dao/student-model-dao';
+import type { DiagnosisRecord, ConfirmationRecord } from '../db/dao/student-model-dao';
+
+/** 数据不足阈值：少于 2 条诊断无法判断趋势（无 previousSeverity 可比对） */
+const MIN_DIAGNOSIS_COUNT_FOR_TREND = 2;
+
+/** 一天的秒数（teaching_history 时间戳为秒级） */
+const SECONDS_PER_DAY = 86400;
+
+/**
+ * 构建活跃症候的 training-evaluator 输入。
+ *
+ * @returns TrainingInjectionInput 或 null（数据不足或解析失败时）
+ */
+export async function buildTrainingInputForActiveSyndrome(
+  sessionId: string,
+  syndromeId: string,
+  activeProblemMeta: {
+    currentSeverity: Severity;
+    /** active_problem.created_at；listActiveProblems 当前不返回该字段，标记为可选 */
+    created_at?: number;
+  },
+): Promise<TrainingInjectionInput | null> {
+  try {
+    const history = await getTeachingHistory(sessionId);
+
+    // 筛选含目标症候的 DiagnosisRecord，按时间倒序
+    const diagnosisRecords = history
+      .filter((r): r is DiagnosisRecord => r.type === 'diagnosis')
+      .filter(r => Array.isArray(r.syndromes) && r.syndromes.includes(syndromeId))
+      .sort((a, b) => b.timestamp - a.timestamp);
+
+    const diagnosisCount = diagnosisRecords.length;
+
+    // 数据不足时跳过注入（§4.3：diagnosisCount < 2）
+    if (diagnosisCount < MIN_DIAGNOSIS_COUNT_FOR_TREND) {
+      return null;
+    }
+
+    // previousSeverity：取倒数第二条 DiagnosisRecord.maxSeverity
+    // 真源说明：DiagnosisRecord 不存储 per-syndrome severity，maxSeverity 为
+    // 该次诊断中所有症候的最大严重度。作为 previousSeverity 的代理值。
+    const previousRecord = diagnosisRecords[1];
+    const previousSeverity = (previousRecord.maxSeverity as Severity) ?? 'L2';
+
+    // occurrenceCount：含该 syndromeId 的诊断记录数
+    const occurrenceCount = diagnosisCount;
+
+    // gapDays：最近两次诊断时间戳差值 / 86400
+    const gapDays = Math.floor(
+      (diagnosisRecords[0].timestamp - previousRecord.timestamp) / SECONDS_PER_DAY,
+    );
+
+    // wasResolvedToL1：检查是否存在 action='confirmed' 且 severity='L1' 的 ConfirmationRecord
+    const wasResolvedToL1 = history
+      .filter((r): r is ConfirmationRecord => r.type === 'confirmation')
+      .some(
+        r =>
+          r.action === 'confirmed' &&
+          r.severity === 'L1' &&
+          Array.isArray(r.syndromes) &&
+          r.syndromes.includes(syndromeId),
+      );
+
+    // consecutiveLowSeverity：从最近一次诊断往前数，连续 maxSeverity='L1' 的次数
+    let consecutiveLowSeverity = 0;
+    for (const r of diagnosisRecords) {
+      if (r.maxSeverity === 'L1') {
+        consecutiveLowSeverity++;
+      } else {
+        break;
+      }
+    }
+
+    return {
+      syndromeId,
+      severityInput: {
+        currentSeverity: activeProblemMeta.currentSeverity,
+        previousSeverity,
+        occurrenceCount,
+      },
+      // 待 3c 接入 TrainingRecord
+      passRateInput: { passCount: 0, totalCount: 0 },
+      fsrsStability: null,
+      deteriorationInput: {
+        syndromeId,
+        currentSeverity: activeProblemMeta.currentSeverity,
+        previousSeverity,
+        wasResolvedToL1,
+        // 待 3c 接入 TrainingRecord
+        consecutiveFailures: 0,
+        reboundPattern: false,
+        gapDays,
+        // 保守值，不主动计算（§4.2）
+        newConcurrentSyndromes: 0,
+      },
+      teachingState: 'identified',
+      stateTransitionInput: {
+        trainingStarted: false,
+        consecutiveLowSeverity,
+        // 待 3c 接入 TrainingRecord
+        consecutivePasses: 0,
+        fsrsIntervalDays: 0,
+        consolidationObservations: 0,
+        relapseDetected: false,
+        studentAbandoned: false,
+      },
+      minDataInput: {
+        diagnosisCount,
+        // 待 3c 接入 TrainingRecord
+        trainingCount: 0,
+        consolidationObservations: 0,
+      },
+    };
+  } catch {
+    // JSON 解析失败或其他异常 → 返回 null（容错，§5.2 D1 用例）
+    return null;
+  }
+}

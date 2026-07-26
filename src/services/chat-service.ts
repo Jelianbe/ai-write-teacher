@@ -45,6 +45,9 @@ import {
 } from './focus-resolver';
 // DESIGN-002 B3a：phase-mapper resolver 接线（4 条规则互斥校验）
 import { resolvePhaseMapper } from './phase-mapper-resolver';
+// DESIGN-002 B3b：training-evaluator 输出接入对话上下文
+import { buildTrainingInputForActiveSyndrome } from './training-input-builder';
+import { buildEvaluationSummary } from './training-evaluator';
 // re-export 保持向后兼容（测试从 ./chat-service import parseTrainingResult）
 export { parseTrainingResult };
 import type { AttitudeLevel, Message, TeachingPhase, TeachingSubphase } from '../types/db';
@@ -366,6 +369,47 @@ export async function sendMessage(
             'activated=',
             focusResult.activatedFocusId,
           );
+        }
+      }
+
+      // 4.2.7 训练评估注入（B3b：让 training-evaluator 输出进入上下文）
+      // 真源：src/services/training-evaluator.ts buildEvaluationSummary
+      // 数据不足时跳过（minDataInput.diagnosisCount < 2）
+      // 注入位置在 L3 结构化症候详情之前（先评估再注入详情）
+      const focusSyndromeId = focusResult.activatedFocusId ?? activeProblems[0].syndrome_id;
+      const focusProblem = activeProblems.find(p => p.syndrome_id === focusSyndromeId);
+      if (focusProblem) {
+        try {
+          const trainingInput = await buildTrainingInputForActiveSyndrome(
+            sessionId,
+            focusSyndromeId,
+            {
+              currentSeverity: focusProblem.severity,
+              // 注：listActiveProblems 当前不返回 created_at；3c 扩展时可补全
+            },
+          );
+          if (trainingInput) {
+            const summary = buildEvaluationSummary(focusSyndromeId, trainingInput);
+            if (summary.contextInjection) {
+              messages.push({
+                role: 'system',
+                content: summary.contextInjection,
+              });
+              if (__DEV__) {
+                console.log(
+                  '[TrainingEval] 训练评估已注入，症候:',
+                  focusSyndromeId,
+                  '判断:',
+                  summary.comprehensiveJudgment,
+                );
+              }
+            }
+          } else if (__DEV__) {
+            console.log('[TrainingEval] 数据不足，跳过注入，症候:', focusSyndromeId);
+          }
+        } catch (e) {
+          // 失败不阻断主流程（§4.4 关键约束）
+          if (__DEV__) console.warn('[TrainingEval] 注入失败', e);
         }
       }
 
