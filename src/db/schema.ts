@@ -83,6 +83,8 @@ CREATE TABLE IF NOT EXISTS teaching_state (
                      CHECK(current_phase IN ('P0_ENGAGE','P1_WORLD','P2_PRACTICE_LOOP','P3_TRAINING','P4_REVIEW')),
   current_subphase TEXT DEFAULT NULL,
   attitude_level   TEXT DEFAULT NULL,
+  beginner_level   TEXT DEFAULT NULL
+                     CHECK(beginner_level IN ('N0_ENGAGE','N1_ELEMENTS','N2_SCENE','N3_DIAGNOSE','N4_INDEPENDENT')),
   updated_at       INTEGER NOT NULL DEFAULT (unixepoch())
 );
 CREATE INDEX IF NOT EXISTS idx_teaching_state_session ON teaching_state(session_id);

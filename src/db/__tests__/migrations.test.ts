@@ -1,11 +1,13 @@
 /**
- * migrations v11 测试
+ * migrations v11 / v12 测试
  *
- * 覆盖 P2-v3 B1 批次：
- * - v11 migration 在空数据库上执行（SCHEMA_V1 + v2-v10 + v11）
- * - v11 migration 后表结构正确（新增列 + CHECK 约束扩展）
- * - v11 migration 数据完整性（teaching_state 数据不丢失）
- * - v11 migration 幂等性（连续执行两次不报错）
+ * 覆盖：
+ * - v11 (P2-v3 B1)：SCHEMA_V1 修复 + teaching_focus 列
+ * - v12 (DB-FIX-001)：teaching_state.beginner_level 列
+ * - migration 在空数据库上执行（SCHEMA_V1 + v2-v11 + v12）
+ * - migration 后表结构正确（新增列 + CHECK 约束扩展）
+ * - migration 数据完整性（teaching_state 数据不丢失）
+ * - migration 幂等性（连续执行两次不报错）
  */
 
 import type { SQLiteDatabase } from 'expo-sqlite';
@@ -260,6 +262,34 @@ class MigrationTestDb {
     this.userVersion = 10;
   }
 
+  /** 模拟 v11 执行后的数据库状态（用于测试 v12 升级） */
+  presetV11State(): void {
+    // teaching_state：v11 已扩展 CHECK 为 5 个 phase，但尚未添加 beginner_level 列
+    this.tables.set('teaching_state', {
+      columns: [
+        { name: 'id', type: 'TEXT' },
+        { name: 'session_id', type: 'TEXT' },
+        { name: 'current_phase', type: 'TEXT' },
+        { name: 'current_subphase', type: 'TEXT' },
+        { name: 'attitude_level', type: 'TEXT' },
+        { name: 'updated_at', type: 'INTEGER' },
+      ],
+      sql: "CREATE TABLE teaching_state (current_phase CHECK(current_phase IN ('P0_ENGAGE','P1_WORLD','P2_PRACTICE_LOOP','P3_TRAINING','P4_REVIEW')))",
+      rows: [
+        {
+          id: 'ts-1',
+          session_id: 's1',
+          current_phase: 'P0_ENGAGE',
+          current_subphase: null,
+          attitude_level: null,
+          updated_at: 1700000000,
+        },
+      ],
+    });
+
+    this.userVersion = 11;
+  }
+
   getTableColumns(tableName: string): string[] {
     const table = this.tables.get(tableName);
     return table ? table.columns.map((c) => c.name) : [];
@@ -286,21 +316,21 @@ class MigrationTestDb {
 import { MIGRATIONS, runMigrations, TARGET_VERSION } from '../migrations';
 import { SCHEMA_V1 } from '../schema';
 
-describe('migrations v11 (P2-v3 B1)', () => {
+describe('migrations v11 / v12', () => {
   let db: MigrationTestDb;
 
   beforeEach(() => {
     db = new MigrationTestDb();
   });
 
-  // 辅助：执行从 v1 到 v11 的所有 migration
+  // 辅助：执行从 v1 到 TARGET_VERSION 的所有 migration
   async function runAllMigrations(testDb: MigrationTestDb): Promise<void> {
     await runMigrations(testDb as unknown as SQLiteDatabase);
   }
 
   describe('B1.4 验收：v11 migration 基础功能', () => {
-    test('TARGET_VERSION 包含 v11', () => {
-      expect(TARGET_VERSION).toBe(11);
+    test('TARGET_VERSION 至少为 v12', () => {
+      expect(TARGET_VERSION).toBe(12);
     });
 
     test('v11 migration 存在于 MIGRATIONS 数组', () => {
@@ -484,12 +514,113 @@ describe('migrations v11 (P2-v3 B1)', () => {
   });
 
   describe('B1.4 验收：版本连续性', () => {
-    test('MIGRATIONS 版本号连续（1 到 11，无跳号）', () => {
+    test('MIGRATIONS 版本号连续（1 到 12，无跳号）', () => {
       const versions = MIGRATIONS.map((m) => m.version);
-      expect(versions).toHaveLength(11);
-      for (let i = 0; i < 11; i++) {
+      expect(versions).toHaveLength(12);
+      for (let i = 0; i < 12; i++) {
         expect(versions[i]).toBe(i + 1);
       }
+    });
+  });
+
+  describe('DB-FIX-001 验收：v12 migration 基础功能', () => {
+    test('v12 migration 存在于 MIGRATIONS 数组', () => {
+      const v12 = MIGRATIONS.find((m) => m.version === 12);
+      expect(v12).toBeDefined();
+      expect(v12?.name).toBe('add_beginner_level_to_teaching_state');
+    });
+
+    test('新装数据库执行全部 migration 后，teaching_state 有 beginner_level 列', async () => {
+      await runAllMigrations(db);
+      const cols = db.getTableColumns('teaching_state');
+      expect(cols).toContain('beginner_level');
+    });
+
+    test('已有 v11 数据库执行 v12 后，teaching_state 有 beginner_level 列', async () => {
+      db.presetV11State();
+      const v12 = MIGRATIONS.find((m) => m.version === 12);
+      expect(v12).toBeDefined();
+      await v12!.up(db as unknown as SQLiteDatabase);
+
+      const cols = db.getTableColumns('teaching_state');
+      expect(cols).toContain('beginner_level');
+    });
+
+    test('已有 v11 数据库执行 v12 后，teaching_state 原有数据完整', async () => {
+      db.presetV11State();
+      const v12 = MIGRATIONS.find((m) => m.version === 12);
+      await v12!.up(db as unknown as SQLiteDatabase);
+
+      expect(db.getTableRowCount('teaching_state')).toBe(1);
+      const row = db.getFirstTableRow('teaching_state');
+      expect(row).not.toBeNull();
+      expect(row?.id).toBe('ts-1');
+      expect(row?.session_id).toBe('s1');
+      expect(row?.current_phase).toBe('P0_ENGAGE');
+    });
+  });
+
+  describe('DB-FIX-001 验收：v12 migration 幂等性', () => {
+    test('v12 migration 幂等：连续执行两次不报错', async () => {
+      db.presetV11State();
+      const v12 = MIGRATIONS.find((m) => m.version === 12);
+      // 第一次执行
+      await v12!.up(db as unknown as SQLiteDatabase);
+      // 第二次执行（幂等）
+      await expect(
+        v12!.up(db as unknown as SQLiteDatabase),
+      ).resolves.not.toThrow();
+      // 数据仍然完整
+      expect(db.getTableRowCount('teaching_state')).toBe(1);
+    });
+
+    test('v12 migration 幂等：beginner_level 列不重复添加', async () => {
+      db.presetV11State();
+      const v12 = MIGRATIONS.find((m) => m.version === 12);
+      await v12!.up(db as unknown as SQLiteDatabase);
+      const colsAfterFirst = db
+        .getTableColumns('teaching_state')
+        .filter((c) => c === 'beginner_level');
+      expect(colsAfterFirst).toHaveLength(1);
+
+      // 第二次执行
+      await v12!.up(db as unknown as SQLiteDatabase);
+      const colsAfterSecond = db
+        .getTableColumns('teaching_state')
+        .filter((c) => c === 'beginner_level');
+      expect(colsAfterSecond).toHaveLength(1);
+    });
+  });
+
+  describe('DB-FIX-001 验收：SCHEMA_V1 一致性（beginner_level）', () => {
+    test('SCHEMA_V1 teaching_state 包含 beginner_level 列定义', () => {
+      expect(SCHEMA_V1).toContain('beginner_level');
+    });
+
+    test('SCHEMA_V1 beginner_level CHECK 约束包含 5 种 N 阶段', () => {
+      // 提取 beginner_level 的 CHECK 约束
+      const checkMatch = SCHEMA_V1.match(
+        /beginner_level[^]*?CHECK\(([^)]+)\)/,
+      );
+      expect(checkMatch).not.toBeNull();
+      const checkClause = checkMatch![1];
+      expect(checkClause).toContain('N0_ENGAGE');
+      expect(checkClause).toContain('N1_ELEMENTS');
+      expect(checkClause).toContain('N2_SCENE');
+      expect(checkClause).toContain('N3_DIAGNOSE');
+      expect(checkClause).toContain('N4_INDEPENDENT');
+    });
+
+    test('v12 migration ALTER 语句包含与 SCHEMA_V1 一致的 CHECK 约束', async () => {
+      // 通过执行 v12 migration 间接验证 SQL 文本（mock 不执行 CHECK，
+      // 但 ALTER 语句的 sql 字段会被记录到 table.sql 上）
+      db.presetV11State();
+      const v12 = MIGRATIONS.find((m) => m.version === 12);
+      await v12!.up(db as unknown as SQLiteDatabase);
+      const sql = db.getTableSql('teaching_state');
+      expect(sql).toContain('beginner_level');
+      expect(sql).toContain('N0_ENGAGE');
+      expect(sql).toContain('N4_INDEPENDENT');
     });
   });
 });

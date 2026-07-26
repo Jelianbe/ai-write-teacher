@@ -3,6 +3,7 @@ import {
   updatePhase,
   updateAttitude,
   updateSubphase,
+  updateBeginnerLevel,
   persistAttitudeTx,
 } from '../teaching-state-dao';
 
@@ -95,6 +96,44 @@ describe('teaching-state-dao', () => {
       expect(mockDb.runAsync).toHaveBeenCalledWith(
         expect.stringContaining('current_subphase = ?'),
         [null, 1700000000, 's1'],
+      );
+    });
+  });
+
+  describe('updateBeginnerLevel', () => {
+    test('更新零基础教学路径阶段为 N0_ENGAGE', async () => {
+      await updateBeginnerLevel('s1', 'N0_ENGAGE');
+
+      expect(mockDb.runAsync).toHaveBeenCalledWith(
+        expect.stringContaining('UPDATE teaching_state SET beginner_level'),
+        ['N0_ENGAGE', 1700000000, 's1'],
+      );
+    });
+
+    test('更新零基础教学路径阶段为 N4_INDEPENDENT', async () => {
+      await updateBeginnerLevel('s1', 'N4_INDEPENDENT');
+
+      expect(mockDb.runAsync).toHaveBeenCalledWith(
+        expect.stringContaining('UPDATE teaching_state SET beginner_level'),
+        ['N4_INDEPENDENT', 1700000000, 's1'],
+      );
+    });
+
+    test('UPDATE 语句同时刷新 updated_at', async () => {
+      await updateBeginnerLevel('s1', 'N2_SCENE');
+
+      expect(mockDb.runAsync).toHaveBeenCalledWith(
+        expect.stringContaining('updated_at = ?'),
+        ['N2_SCENE', 1700000000, 's1'],
+      );
+    });
+
+    test('WHERE 子句按 session_id 过滤', async () => {
+      await updateBeginnerLevel('session-xyz', 'N1_ELEMENTS');
+
+      expect(mockDb.runAsync).toHaveBeenCalledWith(
+        expect.stringContaining('WHERE session_id = ?'),
+        ['N1_ELEMENTS', 1700000000, 'session-xyz'],
       );
     });
   });

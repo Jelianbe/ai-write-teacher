@@ -1,5 +1,5 @@
 import { getDb, nowSec, uuid } from '../index';
-import type { TeachingState, TeachingPhase, AttitudeLevel } from '../../types/db';
+import type { TeachingState, TeachingPhase, AttitudeLevel, BeginnerLevel } from '../../types/db';
 
 export async function getTeachingState(sessionId: string): Promise<TeachingState | null> {
   const db = await getDb();
@@ -39,6 +39,21 @@ export async function updateSubphase(
   await db.runAsync(
     `UPDATE teaching_state SET current_subphase = ?, updated_at = ? WHERE session_id = ?`,
     [subphase, nowSec(), sessionId],
+  );
+}
+
+/**
+ * 更新学员零基础教学路径阶段（N0-N4）。
+ * 仅提供数据存储能力，实际触发场景由未来业务逻辑实现（属 DESIGN-002 范畴）。
+ */
+export async function updateBeginnerLevel(
+  sessionId: string,
+  level: BeginnerLevel,
+): Promise<void> {
+  const db = await getDb();
+  await db.runAsync(
+    `UPDATE teaching_state SET beginner_level = ?, updated_at = ? WHERE session_id = ?`,
+    [level, nowSec(), sessionId],
   );
 }
 

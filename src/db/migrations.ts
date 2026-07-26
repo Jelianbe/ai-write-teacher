@@ -218,6 +218,21 @@ export const MIGRATIONS: Migration[] = [
       }
     },
   },
+  {
+    version: 12,
+    name: 'add_beginner_level_to_teaching_state',
+    up: async (db) => {
+      // 幂等：仅当 beginner_level 列不存在时添加
+      const cols = await db.getAllAsync<{ name: string }>(`PRAGMA table_info(teaching_state)`);
+      const colNames = new Set(cols.map((r) => r.name));
+      if (!colNames.has('beginner_level')) {
+        await db.execAsync(
+          `ALTER TABLE teaching_state ADD COLUMN beginner_level TEXT DEFAULT NULL
+           CHECK(beginner_level IN ('N0_ENGAGE','N1_ELEMENTS','N2_SCENE','N3_DIAGNOSE','N4_INDEPENDENT'))`,
+        );
+      }
+    },
+  },
 ];
 
 /** 目标版本 = 迁移表里最大的 version */
