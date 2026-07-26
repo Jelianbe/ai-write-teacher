@@ -43,6 +43,8 @@ import {
   resolveTeachingFocus,
   FOCUS_SWITCH_THRESHOLD,
 } from './focus-resolver';
+// DESIGN-002 B3a：phase-mapper resolver 接线（4 条规则互斥校验）
+import { resolvePhaseMapper } from './phase-mapper-resolver';
 // re-export 保持向后兼容（测试从 ./chat-service import parseTrainingResult）
 export { parseTrainingResult };
 import type { AttitudeLevel, Message, TeachingPhase, TeachingSubphase } from '../types/db';
@@ -616,25 +618,40 @@ export async function sendMessage(
         // commitDiagnosisWithHistory 基于原 diagnosis 对象（不含 Teacher 输出）
         await commitDiagnosisWithHistory(diagnosis, sessionId, messageId);
 
-        // DESIGN-002 B1: 阶段迁移写入链路接通
-        // - suggested_phase: P0-P4 阶段迁移（仅白名单校验，不做单向递进校验，属批次 3）
-        // - suggested_beginner_level: N0-N4 零基础路径迁移（仅白名单校验，不做单向递进校验，属批次 3）
-        // 两者独立写入，互不干扰；phase-mapper 决策矩阵的代码侧落地属批次 3 范畴
-        if (diagnosis.suggested_phase) {
+        // DESIGN-002 B3a: resolver 已接入，互斥校验生效
+        // 真源：src/assets/skills/phase-mapper.ts 4 条决策规则
+        // 改造前（B1）：suggested_phase / suggested_beginner_level 各自独立写入，无互斥校验
+        // 改造后（B3a）：通过 resolvePhaseMapper 进行 4 条规则校验，再按 effective 字段写入
+        if (diagnosis.suggested_phase || diagnosis.suggested_beginner_level) {
           try {
-            await updatePhase(sessionId, diagnosis.suggested_phase);
-          } catch (e) {
-            if (__DEV__) {
-              console.warn('[PhaseMigration] updatePhase 失败', e);
+            // 重新读取当前 teaching_state（L174 的 ts 已离开作用域）
+            const currentState = await getTeachingState(sessionId);
+            const resolverResult = resolvePhaseMapper({
+              currentPhase: currentState?.current_phase ?? null,
+              currentBeginnerLevel: currentState?.beginner_level ?? null,
+              suggestedPhase: diagnosis.suggested_phase,
+              suggestedBeginnerLevel: diagnosis.suggested_beginner_level,
+            });
+
+            if (resolverResult.effectivePhase) {
+              await updatePhase(sessionId, resolverResult.effectivePhase);
             }
-          }
-        }
-        if (diagnosis.suggested_beginner_level) {
-          try {
-            await updateBeginnerLevel(sessionId, diagnosis.suggested_beginner_level);
+            if (resolverResult.effectiveBeginnerLevel) {
+              await updateBeginnerLevel(sessionId, resolverResult.effectiveBeginnerLevel);
+            }
+            if (resolverResult.ignoredFields.length > 0 && __DEV__) {
+              console.warn(
+                '[PhaseMapper] 忽略字段:',
+                resolverResult.ignoredFields.join(', '),
+                '原因:',
+                resolverResult.reason,
+                '规则:',
+                `R${resolverResult.appliedRule}`,
+              );
+            }
           } catch (e) {
             if (__DEV__) {
-              console.warn('[PhaseMigration] updateBeginnerLevel 失败', e);
+              console.warn('[PhaseMapper] resolver 执行失败', e);
             }
           }
         }
