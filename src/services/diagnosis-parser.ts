@@ -1,4 +1,4 @@
-import type { DiagnosisResult, Severity, Syndrome, TeachingMode, TeachingPhase } from '../types/db';
+import type { BeginnerLevel, DiagnosisResult, Severity, Syndrome, TeachingMode, TeachingPhase } from '../types/db';
 import { parseJsonLenient } from './json-parser-utils';
 
 /** 诊断块分隔符 */
@@ -7,6 +7,7 @@ export const DIAGNOSIS_END = '[/YS_DIAGNOSIS]';
 
 const VALID_SEVERITIES: Severity[] = ['L1', 'L2', 'L3'];
 const VALID_PHASES: TeachingPhase[] = ['P0_ENGAGE', 'P1_WORLD', 'P2_PRACTICE_LOOP', 'P3_TRAINING', 'P4_REVIEW'];
+const VALID_BEGINNER_LEVELS: BeginnerLevel[] = ['N0_ENGAGE', 'N1_ELEMENTS', 'N2_SCENE', 'N3_DIAGNOSE', 'N4_INDEPENDENT'];
 const VALID_TEACHING_MODES: TeachingMode[] = ['socratic', 'mirror', 'conflict', 'direct'];
 
 export interface ParseResult {
@@ -136,6 +137,14 @@ function validateDiagnosis(
       ? (obj.suggested_phase as TeachingPhase)
       : undefined;
 
+  // DESIGN-002 B1: 解析 AI 输出的 suggested_beginner_level（N0-N4）
+  // 仅做白名单校验，不做迁移合法性校验（属批次 3 phase-mapper-resolver 范畴）
+  const suggested_beginner_level =
+    typeof obj.suggested_beginner_level === 'string' &&
+    VALID_BEGINNER_LEVELS.includes(obj.suggested_beginner_level as BeginnerLevel)
+      ? (obj.suggested_beginner_level as BeginnerLevel)
+      : undefined;
+
   const teaching_mode =
     typeof obj.teaching_mode === 'string' &&
     VALID_TEACHING_MODES.includes(obj.teaching_mode as TeachingMode)
@@ -182,6 +191,7 @@ function validateDiagnosis(
     next_focus: finalNextFocus,
     feedback_summary,
     suggested_phase,
+    suggested_beginner_level,
     teaching_mode,
     current_teaching_focus_id,
     focus_reason,

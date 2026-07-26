@@ -99,6 +99,29 @@ describe('validateDiagnosisSchema', () => {
     expect(result.valid).toBe(true);
   });
 
+  // DESIGN-002 B1: suggested_beginner_level 校验
+  it('accepts valid suggested_beginner_level', () => {
+    const obj = { ...makeValidDiagnosisObj(), suggested_beginner_level: 'N0_ENGAGE' };
+    const result = validateDiagnosisSchema(obj);
+    expect(result.valid).toBe(true);
+    expect(result.data!.suggested_beginner_level).toBe('N0_ENGAGE');
+  });
+
+  it('rejects invalid suggested_beginner_level', () => {
+    const obj = { ...makeValidDiagnosisObj(), suggested_beginner_level: 'N5_INVALID' };
+    const result = validateDiagnosisSchema(obj);
+    expect(result.valid).toBe(false);
+    expect(result.errors.some((e) => e.field.includes('suggested_beginner_level'))).toBe(true);
+  });
+
+  it('accepts undefined suggested_beginner_level', () => {
+    const obj = makeValidDiagnosisObj();
+    delete (obj as any).suggested_beginner_level;
+    const result = validateDiagnosisSchema(obj);
+    expect(result.valid).toBe(true);
+    expect(result.data!.suggested_beginner_level).toBeUndefined();
+  });
+
   it('rejects non-object input', () => {
     expect(validateDiagnosisSchema(null).valid).toBe(false);
     expect(validateDiagnosisSchema('string').valid).toBe(false);
@@ -233,6 +256,22 @@ describe('validateNaturalLanguage', () => {
 // validateDiagnosisOutput
 // ============================================================
 describe('validateDiagnosisOutput', () => {
+  // DESIGN-002 B1: suggested_beginner_level 映射测试
+  it('maps suggested_beginner_level to diagnosis output', () => {
+    const obj = { ...makeValidDiagnosisObj(), suggested_beginner_level: 'N2_SCENE' };
+    const result = validateDiagnosisOutput('valid content', obj);
+    expect(result.passed).toBe(true);
+    expect(result.diagnosis!.suggested_beginner_level).toBe('N2_SCENE');
+  });
+
+  it('sets suggested_beginner_level to undefined when missing', () => {
+    const obj = makeValidDiagnosisObj();
+    delete (obj as any).suggested_beginner_level;
+    const result = validateDiagnosisOutput('valid content', obj);
+    expect(result.passed).toBe(true);
+    expect(result.diagnosis!.suggested_beginner_level).toBeUndefined();
+  });
+
   it('returns passed=true when both JSON and NL are valid', () => {
     const result = validateDiagnosisOutput(
       '这是一个很好的开头。',

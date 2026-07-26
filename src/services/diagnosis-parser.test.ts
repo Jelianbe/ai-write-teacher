@@ -167,6 +167,29 @@ describe('parseDiagnosis', () => {
     expect(result.diagnosis!.suggested_phase).toBeUndefined();
   });
 
+  // DESIGN-002 B1: suggested_beginner_level 解析
+  it('accepts optional suggested_beginner_level when valid', () => {
+    const json = makeValidDiagnosisJson({ suggested_beginner_level: 'N0_ENGAGE' });
+    const raw = wrap('display', json);
+    const result = parseDiagnosis(raw);
+    expect(result.diagnosis!.suggested_beginner_level).toBe('N0_ENGAGE');
+  });
+
+  it('rejects invalid suggested_beginner_level', () => {
+    const json = makeValidDiagnosisJson({ suggested_beginner_level: 'N5_INVALID' });
+    const raw = wrap('display', json);
+    const result = parseDiagnosis(raw);
+    expect(result.diagnosis).not.toBeNull();
+    expect(result.diagnosis!.suggested_beginner_level).toBeUndefined();
+  });
+
+  it('sets suggested_beginner_level to undefined when missing', () => {
+    const json = makeValidDiagnosisJson();
+    const raw = wrap('display', json);
+    const result = parseDiagnosis(raw);
+    expect(result.diagnosis!.suggested_beginner_level).toBeUndefined();
+  });
+
   it('accepts optional teaching_mode when valid', () => {
     const json = makeValidDiagnosisJson({ teaching_mode: 'socratic' });
     const raw = wrap('display', json);

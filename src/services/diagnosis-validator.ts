@@ -1,10 +1,11 @@
 import { z } from 'zod';
-import type { DiagnosisResult, TeachingMode, TeachingPhase } from '../types/db';
+import type { BeginnerLevel, DiagnosisResult, TeachingMode, TeachingPhase } from '../types/db';
 import { SYNDROME_CODE_RE, ACTION_CODE_RE } from '../config/skill-ids';
 import { DIAGNOSIS_LIMITS } from '@/config/shared-constants';
 
 const VALID_SEVERITIES = ['L1', 'L2', 'L3'] as const;
 const VALID_PHASES: TeachingPhase[] = ['P0_ENGAGE', 'P1_WORLD', 'P2_PRACTICE_LOOP', 'P3_TRAINING', 'P4_REVIEW'];
+const VALID_BEGINNER_LEVELS: BeginnerLevel[] = ['N0_ENGAGE', 'N1_ELEMENTS', 'N2_SCENE', 'N3_DIAGNOSE', 'N4_INDEPENDENT'];
 const VALID_TEACHING_MODES: TeachingMode[] = ['socratic', 'mirror', 'conflict', 'direct'];
 
 const SyndromeSchema = z.object({
@@ -30,6 +31,7 @@ const DiagnosisSchema = z.object({
   next_focus: z.string().optional().nullable(),
   feedback_summary: z.string().optional().nullable(),
   suggested_phase: z.enum(VALID_PHASES as [string, ...string[]]).optional().nullable(),
+  suggested_beginner_level: z.enum(VALID_BEGINNER_LEVELS as [string, ...string[]]).optional().nullable(),
   teaching_mode: z.enum(VALID_TEACHING_MODES as [string, ...string[]]).optional().nullable(),
   teaching_plan: teachingPlanSchema,
 });
@@ -165,6 +167,7 @@ export function validateDiagnosisOutput(
       next_focus: nextFocus,
       feedback_summary: jsonValidation.data.feedback_summary ?? null,
       suggested_phase: (jsonValidation.data.suggested_phase as TeachingPhase) ?? undefined,
+      suggested_beginner_level: (jsonValidation.data.suggested_beginner_level as BeginnerLevel) ?? undefined,
       teaching_mode: (jsonValidation.data.teaching_mode as TeachingMode) ?? undefined,
       current_teaching_focus_id: teachingPlan?.current_teaching_focus_id ?? null,
       focus_reason: teachingPlan?.focus_reason ?? null,

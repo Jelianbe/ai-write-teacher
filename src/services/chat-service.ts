@@ -12,7 +12,7 @@ import {
   listSessions,
   getChapter,
 } from '../db/dao/basic-dao';
-import { getTeachingState, persistAttitudeTx, updateSubphase } from '../db/dao/teaching-state-dao';
+import { getTeachingState, persistAttitudeTx, updateSubphase, updatePhase, updateBeginnerLevel } from '../db/dao/teaching-state-dao';
 import {
   listActiveProblems,
   getLatestEvidenceForSyndromes,
@@ -615,6 +615,29 @@ export async function sendMessage(
         }
         // commitDiagnosisWithHistory 基于原 diagnosis 对象（不含 Teacher 输出）
         await commitDiagnosisWithHistory(diagnosis, sessionId, messageId);
+
+        // DESIGN-002 B1: 阶段迁移写入链路接通
+        // - suggested_phase: P0-P4 阶段迁移（仅白名单校验，不做单向递进校验，属批次 3）
+        // - suggested_beginner_level: N0-N4 零基础路径迁移（仅白名单校验，不做单向递进校验，属批次 3）
+        // 两者独立写入，互不干扰；phase-mapper 决策矩阵的代码侧落地属批次 3 范畴
+        if (diagnosis.suggested_phase) {
+          try {
+            await updatePhase(sessionId, diagnosis.suggested_phase);
+          } catch (e) {
+            if (__DEV__) {
+              console.warn('[PhaseMigration] updatePhase 失败', e);
+            }
+          }
+        }
+        if (diagnosis.suggested_beginner_level) {
+          try {
+            await updateBeginnerLevel(sessionId, diagnosis.suggested_beginner_level);
+          } catch (e) {
+            if (__DEV__) {
+              console.warn('[PhaseMigration] updateBeginnerLevel 失败', e);
+            }
+          }
+        }
 
         // AUDIT-REF-5: 诊断完成后确定性插入诊断结果卡片
         try {

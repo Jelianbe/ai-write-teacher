@@ -150,6 +150,12 @@ export interface DiagnosisResult {
   feedback_summary?: string | null;
   /** LLM 结构化输出建议的阶段，用于驱动状态机迁移（PRD 决定 3） */
   suggested_phase?: TeachingPhase;
+  /**
+   * LLM 结构化输出建议的零基础教学路径阶段（N0-N4）。
+   * 用于驱动 beginner_level 写入（DESIGN-002 B1）。
+   * 仅在 N0-N2 阶段由 AI 输出；N3+ 阶段由 P 系 suggested_phase 驱动。
+   */
+  suggested_beginner_level?: BeginnerLevel;
   /** AI 自述本轮使用的教学方式（用于闭环教学循环策略效果追踪） */
   teaching_mode?: TeachingMode;
   /** 跨轮次锁定的症候 ID 列表。来自上一轮诊断已锁定但未解锁的症候，用于保持诊断一致性 */

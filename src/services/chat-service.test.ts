@@ -51,6 +51,8 @@ jest.mock('../db/dao/teaching-state-dao', () => ({
   getTeachingState: jest.fn(() => Promise.resolve(null)),
   persistAttitudeTx: jest.fn(() => Promise.resolve()),
   updateSubphase: jest.fn(() => Promise.resolve()),
+  updatePhase: jest.fn(() => Promise.resolve()),
+  updateBeginnerLevel: jest.fn(() => Promise.resolve()),
 }));
 
 jest.mock('../db/dao/diagnosis-dao', () => ({
@@ -139,6 +141,8 @@ import { getChapter } from '../db/dao/basic-dao';
 import { validateDiagnosisOutput } from './diagnosis-validator';
 // R1：导入 observation DAO 用于断言调用参数
 import { insertEditorObservation } from '../db/dao/editor-observation-dao';
+// DESIGN-002 B1：导入阶段迁移 DAO 用于断言调用参数
+import { updatePhase, updateBeginnerLevel } from '../db/dao/teaching-state-dao';
 import { REVIEWER_GATE, TEACHER_GATE } from '@/config/shared-constants';
 import type { Chapter } from '../types/db';
 
@@ -151,6 +155,9 @@ const mockedGetChapter = getChapter as jest.Mock;
 const mockedValidateDiagnosisOutput = validateDiagnosisOutput as jest.Mock;
 // R1：observation 持久化 mock 引用
 const mockedInsertEditorObservation = insertEditorObservation as jest.Mock;
+// DESIGN-002 B1：阶段迁移 mock 引用
+const mockedUpdatePhase = updatePhase as jest.Mock;
+const mockedUpdateBeginnerLevel = updateBeginnerLevel as jest.Mock;
 
 // ========== 测试 parseTrainingResult（纯函数，无外部依赖） ==========
 
@@ -648,6 +655,142 @@ describe('sendMessage - Reviewer 门控 (P4-007 批 1)', () => {
     expect(mockedStreamChat).not.toHaveBeenCalled();
     expect(callbacks.onComplete).toHaveBeenCalledTimes(1);
     expect(callbacks.onComplete).toHaveBeenCalledWith('编辑观察正文', 'msg-id');
+    expect(callbacks.onError).not.toHaveBeenCalled();
+  });
+});
+
+// ========== sendMessage - 阶段迁移写入链路（DESIGN-002 B1） ==========
+
+/**
+ * 阶段迁移写入链路测试覆盖：
+ * 1. diagnosis 含 suggested_phase 时调用 updatePhase
+ * 2. diagnosis 含 suggested_beginner_level 时调用 updateBeginnerLevel
+ * 3. diagnosis 不含阶段字段时不调用 updatePhase / updateBeginnerLevel
+ * 4. updatePhase 失败时不影响后续流程（诊断已 commit）
+ */
+describe('sendMessage - 阶段迁移写入链路 (DESIGN-002 B1)', () => {
+  let capturedMessages: ChatMessage[];
+
+  beforeEach(() => {
+    jest.clearAllMocks();
+    capturedMessages = [];
+    mockedStreamChat.mockImplementation(
+      async (
+        messages: ChatMessage[],
+        callback: (r: { content: string; isDone: boolean }) => void,
+      ) => {
+        capturedMessages = messages;
+        callback({ content: 'AI 回复内容', isDone: false });
+        callback({ content: '', isDone: true });
+      },
+    );
+    setReviewerGateEnabled(false);
+    setTeacherGateEnabled(false);
+    mockedGetPrimaryReference.mockResolvedValue(null);
+    mockedGetChapter.mockResolvedValue(null);
+    mockedCallReviewer.mockResolvedValue(null);
+    mockedCallEditorStream.mockResolvedValue({
+      displayContent: '编辑观察正文',
+      observation: null,
+    });
+    mockedCallTeacherStream.mockResolvedValue({
+      displayContent: '',
+      teacher: null,
+    });
+    // 默认不输出诊断（null diagnosis）
+    mockedValidateDiagnosisOutput.mockImplementation((display: string) => ({
+      passed: true,
+      displayContent: display,
+      diagnosis: null,
+      errors: [],
+    }));
+  });
+
+  async function runSendMessageWithDiagnosis(diagnosis: Record<string, unknown> | null) {
+    mockedValidateDiagnosisOutput.mockImplementation((display: string) => ({
+      passed: true,
+      displayContent: display,
+      diagnosis,
+      jsonValidation: { valid: true, errors: [] },
+      nlValidation: { valid: true, fixes: [], cleaned: display },
+    }));
+    // 让 streamChat 输出含 [YS_DIAGNOSIS] 标记的文本，触发 parseDiagnosis 路径
+    // 注：parseDiagnosis 要求 syndromes 是非空数组，否则返回 null；这里给一个占位症候
+    mockedStreamChat.mockImplementation(
+      async (
+        messages: ChatMessage[],
+        callback: (r: { content: string; isDone: boolean }) => void,
+      ) => {
+        capturedMessages = messages;
+        callback({ content: '诊断正文', isDone: false });
+        callback({
+          content:
+            '[YS_DIAGNOSIS]\n{"syndromes":[{"syndrome_id":"P003","name":"情绪标签化","severity":"L2","evidence":["片段"],"explanation":"解释"}],"suggested_actions":["A001"],"confidence":0.85}\n[/YS_DIAGNOSIS]',
+          isDone: false,
+        });
+        callback({ content: '', isDone: true });
+      },
+    );
+
+    const callbacks = {
+      onStream: jest.fn(),
+      onComplete: jest.fn().mockResolvedValue(undefined),
+      onError: jest.fn(),
+    };
+    await sendMessage('session-1', '用户消息', callbacks, {
+      phase: 'P0_ENGAGE',
+      attitude: 'doubao',
+    });
+    return { callbacks, capturedMessages };
+  }
+
+  it('diagnosis 含 suggested_phase 时调用 updatePhase', async () => {
+    await runSendMessageWithDiagnosis({
+      syndromes: [],
+      suggested_actions: [],
+      confidence: 0.8,
+      suggested_phase: 'P1_WORLD',
+    });
+
+    expect(mockedUpdatePhase).toHaveBeenCalledWith('session-1', 'P1_WORLD');
+  });
+
+  it('diagnosis 含 suggested_beginner_level 时调用 updateBeginnerLevel', async () => {
+    await runSendMessageWithDiagnosis({
+      syndromes: [],
+      suggested_actions: [],
+      confidence: 0.8,
+      suggested_beginner_level: 'N0_ENGAGE',
+    });
+
+    expect(mockedUpdateBeginnerLevel).toHaveBeenCalledWith('session-1', 'N0_ENGAGE');
+  });
+
+  it('diagnosis 不含阶段字段时不调用 updatePhase / updateBeginnerLevel', async () => {
+    await runSendMessageWithDiagnosis({
+      syndromes: [],
+      suggested_actions: [],
+      confidence: 0.8,
+    });
+
+    expect(mockedUpdatePhase).not.toHaveBeenCalled();
+    expect(mockedUpdateBeginnerLevel).not.toHaveBeenCalled();
+  });
+
+  it('updatePhase 失败时不影响后续流程（诊断已 commit）', async () => {
+    mockedUpdatePhase.mockRejectedValueOnce(new Error('DB error'));
+
+    const { callbacks } = await runSendMessageWithDiagnosis({
+      syndromes: [],
+      suggested_actions: [],
+      confidence: 0.8,
+      suggested_phase: 'P1_WORLD',
+    });
+
+    // updatePhase 被调用过
+    expect(mockedUpdatePhase).toHaveBeenCalledWith('session-1', 'P1_WORLD');
+    // onComplete 仍被调用（后续流程未中断）
+    expect(callbacks.onComplete).toHaveBeenCalledTimes(1);
     expect(callbacks.onError).not.toHaveBeenCalled();
   });
 });
