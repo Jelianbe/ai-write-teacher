@@ -3,7 +3,6 @@
  *
  * Wave 6 后原 diagnosis-lock.ts 已被 diagnosis-service.ts 吸收，本测试改为直接测 diagnosis-service。
  * 测试目标（CAL-5 诊断锁定边界系统化）：
- *  - validateLockPrecondition 锁定前提校验（纯函数）
  *  - formatDriftMetrics 漂移指标格式化（纯函数）
  *  - shouldUnlockSyndrome 解锁触发判断（依赖 DB）
  *  - computeDriftMetrics 漂移指标计算（依赖 DB）
@@ -12,7 +11,6 @@
  */
 
 import {
-  validateLockPrecondition,
   formatDriftMetrics,
   shouldUnlockSyndrome,
   computeDriftMetrics,
@@ -66,141 +64,6 @@ beforeEach(() => {
   // 重置 teaching history（用 splice 清空原数组引用，保持 mock 不变）
   mockTeachingHistory.splice(0, mockTeachingHistory.length);
   (getTeachingHistory as jest.Mock).mockReset().mockResolvedValue([]);
-});
-
-// ========== validateLockPrecondition ==========
-
-describe('validateLockPrecondition', () => {
-  it('置信度≥0.7 + 证据≥2 + 非 disputed → meetsThreshold=true', () => {
-    const result = validateLockPrecondition({
-      confidence: 0.8,
-      evidence: ['e1', 'e2'],
-      confirmationStatus: 'confirmed',
-    });
-
-    expect(result.meetsThreshold).toBe(true);
-    expect(result.confirmedByStudent).toBe(true);
-    expect(result.reason).toBe('满足锁定条件');
-    expect(result.confidence).toBe(0.8);
-    expect(result.evidenceCount).toBe(2);
-  });
-
-  it('置信度 < 0.7 → meetsThreshold=false 且 reason 包含置信度信息', () => {
-    const result = validateLockPrecondition({
-      confidence: 0.5,
-      evidence: ['e1', 'e2'],
-      confirmationStatus: 'confirmed',
-    });
-
-    expect(result.meetsThreshold).toBe(false);
-    expect(result.reason).toContain('置信度');
-    expect(result.reason).toContain('50%');
-    expect(result.reason).toContain('70%');
-  });
-
-  it('置信度恰好 0.7 → 满足阈值（边界）', () => {
-    const result = validateLockPrecondition({
-      confidence: 0.7,
-      evidence: ['e1', 'e2'],
-      confirmationStatus: 'confirmed',
-    });
-
-    expect(result.meetsThreshold).toBe(true);
-  });
-
-  it('证据 < 2 → meetsThreshold=false 且 reason 包含证据条数', () => {
-    const result = validateLockPrecondition({
-      confidence: 0.8,
-      evidence: ['only-one'],
-      confirmationStatus: 'confirmed',
-    });
-
-    expect(result.meetsThreshold).toBe(false);
-    expect(result.reason).toContain('证据条数');
-    expect(result.reason).toContain('1');
-    expect(result.reason).toContain('2');
-  });
-
-  it('证据恰好 2 条 → 满足证据阈值（边界）', () => {
-    const result = validateLockPrecondition({
-      confidence: 0.8,
-      evidence: ['e1', 'e2'],
-      confirmationStatus: 'confirmed',
-    });
-
-    expect(result.meetsThreshold).toBe(true);
-  });
-
-  it('evidence 为 undefined → 证据条数按 0 处理', () => {
-    const result = validateLockPrecondition({
-      confidence: 0.8,
-      evidence: undefined as unknown as string[],
-      confirmationStatus: 'confirmed',
-    });
-
-    expect(result.meetsThreshold).toBe(false);
-    expect(result.evidenceCount).toBe(0);
-    expect(result.reason).toContain('证据条数 0');
-  });
-
-  it("confirmationStatus='disputed' → meetsThreshold=false", () => {
-    const result = validateLockPrecondition({
-      confidence: 0.8,
-      evidence: ['e1', 'e2'],
-      confirmationStatus: 'disputed',
-    });
-
-    expect(result.meetsThreshold).toBe(false);
-    expect(result.confirmedByStudent).toBe(false);
-    expect(result.reason).toContain('质疑');
-  });
-
-  it("confirmationStatus='confirmed' → confirmedByStudent=true", () => {
-    const result = validateLockPrecondition({
-      confidence: 0.8,
-      evidence: ['e1', 'e2'],
-      confirmationStatus: 'confirmed',
-    });
-
-    expect(result.confirmedByStudent).toBe(true);
-  });
-
-  it("confirmationStatus='partial' → confirmedByStudent=true", () => {
-    const result = validateLockPrecondition({
-      confidence: 0.8,
-      evidence: ['e1', 'e2'],
-      confirmationStatus: 'partial',
-    });
-
-    expect(result.confirmedByStudent).toBe(true);
-  });
-
-  it("confirmationStatus='pending' → confirmedByStudent=false 且不阻断锁定", () => {
-    const result = validateLockPrecondition({
-      confidence: 0.8,
-      evidence: ['e1', 'e2'],
-      confirmationStatus: 'pending',
-    });
-
-    expect(result.confirmedByStudent).toBe(false);
-    expect(result.meetsThreshold).toBe(true);
-  });
-
-  it('多个条件不满足时 reason 用中文分号连接', () => {
-    const result = validateLockPrecondition({
-      confidence: 0.5,
-      evidence: [],
-      confirmationStatus: 'disputed',
-    });
-
-    expect(result.meetsThreshold).toBe(false);
-    expect(result.reason).toContain('；');
-    const parts = result.reason.split('；');
-    expect(parts.length).toBe(3);
-    expect(parts[0]).toContain('置信度');
-    expect(parts[1]).toContain('证据条数');
-    expect(parts[2]).toContain('质疑');
-  });
 });
 
 // ========== formatDriftMetrics ==========

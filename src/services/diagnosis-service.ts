@@ -36,14 +36,6 @@ import { DIAGNOSIS_LOCK, DIAGNOSIS_LIMITS } from '@/config/shared-constants';
 // 类型定义（原 diagnosis-lock.ts）
 // ════════════════════════════════════════════════════════════════════════
 
-export interface LockPrecondition {
-  confidence: number;
-  evidenceCount: number;
-  confirmedByStudent: boolean;
-  meetsThreshold: boolean;
-  reason: string;
-}
-
 export interface UnlockTrigger {
   shouldUnlock: boolean;
   reason: string;
@@ -64,48 +56,6 @@ export interface DriftMetrics {
   lockedCount: number;
   /** 本次会话中发生的质疑次数 */
   disputeCount: number;
-}
-
-// ════════════════════════════════════════════════════════════════════════
-// 锁定前提校验
-// ════════════════════════════════════════════════════════════════════════
-
-const MIN_CONFIDENCE = DIAGNOSIS_LOCK.MIN_CONFIDENCE;
-const MIN_EVIDENCE_COUNT = DIAGNOSIS_LOCK.MIN_EVIDENCE_COUNT;
-
-/**
- * 校验一个症候是否满足锁定前提。
- * 条件：置信度 ≥ 0.7 + 至少 2 条证据 + 学员已确认（非 disputed）。
- */
-export function validateLockPrecondition(params: {
-  confidence: number;
-  evidence: string[];
-  confirmationStatus: 'pending' | 'confirmed' | 'disputed' | 'partial';
-}): LockPrecondition {
-  const { confidence, evidence, confirmationStatus } = params;
-  const reasons: string[] = [];
-
-  if (confidence < MIN_CONFIDENCE) {
-    reasons.push(`置信度 ${(confidence * 100).toFixed(0)}% 低于阈值 ${(MIN_CONFIDENCE * 100).toFixed(0)}%`);
-  }
-
-  const evidenceCount = evidence?.length ?? 0;
-  if (evidenceCount < MIN_EVIDENCE_COUNT) {
-    reasons.push(`证据条数 ${evidenceCount} 不足 ${MIN_EVIDENCE_COUNT}`);
-  }
-
-  if (confirmationStatus === 'disputed') {
-    reasons.push('学员已质疑该诊断');
-  }
-
-  const meetsThreshold = reasons.length === 0;
-  return {
-    confidence,
-    evidenceCount,
-    confirmedByStudent: confirmationStatus === 'confirmed' || confirmationStatus === 'partial',
-    meetsThreshold,
-    reason: meetsThreshold ? '满足锁定条件' : reasons.join('；'),
-  };
 }
 
 // ════════════════════════════════════════════════════════════════════════
