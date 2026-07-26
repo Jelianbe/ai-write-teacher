@@ -241,7 +241,7 @@ export const DIAGNOSIS_LIMITS = {
   REPEAT_SYNDROME_THRESHOLD: 2,
   /** 改写检测预览长度 */
   REWRITE_PREVIEW_LENGTH: 60,
-  /** 双重拒绝阈值（confirmation-state） */
+  /** 双重拒绝阈值 */
   DOUBLE_REJECT_THRESHOLD: 2,
   /** 发现阶段追问数阈值（attitude-rhythm-validator） */
   DISCOVERY_QUESTION_THRESHOLD: 2,

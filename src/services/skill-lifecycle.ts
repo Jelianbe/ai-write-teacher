@@ -35,7 +35,7 @@ import { TOKEN_ESTIMATE } from '@/config/shared-constants';
 // ─── 类型 ────────────────────────────────────────────────────
 
 /** 注入块来源 */
-export type InjectionSource = 'training-evaluator' | 'confirmation-state' | 'gap-analyzer' | 'manual';
+export type InjectionSource = 'training-evaluator' | 'gap-analyzer' | 'manual';
 
 /** 注入到 system prompt 的代码计算块 */
 export interface InjectionBlock {

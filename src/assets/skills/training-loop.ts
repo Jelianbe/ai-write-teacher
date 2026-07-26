@@ -16,7 +16,7 @@ export const content = `# SKILL: 训练循环运行时
 
 ## 定位
 
-本 skill 不是"训练理论"，而是**给 AI 在训练阶段逐句执行的行为规范**。当诊断确认状态为 confirmed 或 tentative 时，AI 必须按照本规范执行训练循环。
+本 skill 不是"训练理论"，而是**给 AI 在训练阶段逐句执行的行为规范**。当 AI 判断的确认状态为 confirmed 或 tentative 时，AI 必须按照本规范执行训练循环。
 
 ---
 

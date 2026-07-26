@@ -339,7 +339,7 @@ export function rebuildForAttitudeSwitch(
 /**
  * 清空指定会话的注入块（切换教学阶段时调用）。
  */
-export function clearSessionInjections(sessionId: string, source?: 'training-evaluator' | 'confirmation-state' | 'gap-analyzer'): void {
+export function clearSessionInjections(sessionId: string, source?: 'training-evaluator' | 'gap-analyzer'): void {
   const session = getSession(sessionId);
   if (!session) return;
   clearInjections(session, source as import('./skill-lifecycle').InjectionSource);

@@ -559,17 +559,16 @@ describe('getInjectionsByPosition', () => {
     const session = createSession(uniqueSessionId());
     addInjections(session, [
       makeInjection({ source: 'manual', position: 'before-l2', priority: 10 }),
-      makeInjection({ source: 'gap-analyzer', position: 'after-l2', priority: 20 }),
+      makeInjection({ source: 'gap-analyzer', position: 'before-l2', priority: 5 }),
       makeInjection({ source: 'training-evaluator', position: 'end', priority: 30 }),
-      makeInjection({ source: 'confirmation-state', position: 'before-l2', priority: 5 }),
     ]);
 
     const before = getInjectionsByPosition(session, 'before-l2');
     const after = getInjectionsByPosition(session, 'after-l2');
     const end = getInjectionsByPosition(session, 'end');
 
-    expect(before.map(i => i.source)).toEqual(['confirmation-state', 'manual']); // 按 priority
-    expect(after.map(i => i.source)).toEqual(['gap-analyzer']);
+    expect(before.map(i => i.source)).toEqual(['gap-analyzer', 'manual']); // 按 priority
+    expect(after.map(i => i.source)).toEqual([]); // 无 after-l2 块
     expect(end.map(i => i.source)).toEqual(['training-evaluator']);
   });
 
