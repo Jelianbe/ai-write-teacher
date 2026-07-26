@@ -292,7 +292,7 @@ describe('teaching_plan parsing (P2-v3 B3)', () => {
     expect(result.diagnosis!.current_teaching_focus_id).toBe('P019');
   });
 
-  it('teaching_plan.next_step 与 next_focus 同时存在且一致时，next_focus 保持原值', () => {
+  it('teaching_plan.next_step 与 next_focus 同时存在且不一致时，以 teaching_plan.next_step 为准（设计 5.8.4）', () => {
     const json = makeValidDiagnosisJson({
       next_focus: '原 next_focus 值',
       teaching_plan: {
@@ -303,8 +303,8 @@ describe('teaching_plan parsing (P2-v3 B3)', () => {
     });
     const raw = wrap('display', json);
     const result = parseDiagnosis(raw);
-    // 两者都有时，next_focus 保留原值（不覆盖）
-    expect(result.diagnosis!.next_focus).toBe('原 next_focus 值');
+    // 两者都有且不一致时，结构化字段 teaching_plan.next_step 优先
+    expect(result.diagnosis!.next_focus).toBe('teaching_plan 的 next_step');
   });
 
   it('teaching_plan.current_teaching_focus_id 为 null 时，结果也是 null', () => {
@@ -382,7 +382,7 @@ describe('teaching_plan parsing (P2-v3 B3)', () => {
     expect(result.diagnosis!.next_focus).toBeNull();
   });
 
-  it('完整 teaching_plan + next_focus 同时存在：next_focus 保留原值，teaching_plan 字段独立存储', () => {
+  it('完整 teaching_plan + next_focus 同时存在：以 teaching_plan.next_step 为准（设计 5.8.4），teaching_plan 字段独立存储', () => {
     const json = makeValidDiagnosisJson({
       next_focus: '自然语言 next_focus',
       teaching_plan: {
@@ -393,7 +393,8 @@ describe('teaching_plan parsing (P2-v3 B3)', () => {
     });
     const raw = wrap('display', json);
     const result = parseDiagnosis(raw);
-    expect(result.diagnosis!.next_focus).toBe('自然语言 next_focus');
+    // 设计 5.8.4：两者都有且不一致时，以 teaching_plan.next_step 为准
+    expect(result.diagnosis!.next_focus).toBe('teaching_plan 的 next_step');
     expect(result.diagnosis!.current_teaching_focus_id).toBe('P019');
     expect(result.diagnosis!.focus_reason).toBe('为什么选 P019');
   });

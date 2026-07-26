@@ -168,8 +168,11 @@ function validateDiagnosis(
       ? teachingPlan.next_step
       : null;
 
-  // 回写策略：teaching_plan.next_step 有值且 next_focus 为空时，回写 next_focus
-  const finalNextFocus = next_focus ?? teachingPlanNextStep;
+  // 兼容性策略（设计 5.8.4）：
+  // - teaching_plan.next_step 有值时优先（结构化字段优先于自然语言 next_focus）
+  // - teaching_plan.next_step 为 null 时回退到 next_focus（保持向后兼容）
+  // - 两者都有且不一致时，以 teaching_plan.next_step 为准
+  const finalNextFocus = teachingPlanNextStep ?? next_focus;
 
   return {
     syndromes,
