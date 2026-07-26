@@ -80,7 +80,7 @@ CREATE TABLE IF NOT EXISTS teaching_state (
   id               TEXT PRIMARY KEY,
   session_id       TEXT NOT NULL UNIQUE REFERENCES sessions(id) ON DELETE CASCADE,
   current_phase    TEXT NOT NULL DEFAULT 'P0_ENGAGE'
-                     CHECK(current_phase IN ('P0_ENGAGE','P1_WORLD','P2_PRACTICE_LOOP')),
+                     CHECK(current_phase IN ('P0_ENGAGE','P1_WORLD','P2_PRACTICE_LOOP','P3_TRAINING','P4_REVIEW')),
   current_subphase TEXT DEFAULT NULL,
   attitude_level   TEXT DEFAULT NULL,
   updated_at       INTEGER NOT NULL DEFAULT (unixepoch())
@@ -88,14 +88,17 @@ CREATE TABLE IF NOT EXISTS teaching_state (
 CREATE INDEX IF NOT EXISTS idx_teaching_state_session ON teaching_state(session_id);
 
 CREATE TABLE IF NOT EXISTS active_problem (
-  id            TEXT PRIMARY KEY,
-  session_id    TEXT NOT NULL REFERENCES sessions(id) ON DELETE CASCADE,
-  syndrome_id   TEXT NOT NULL,
-  syndrome_name TEXT NOT NULL DEFAULT '',
-  severity      TEXT NOT NULL DEFAULT 'L2' CHECK(severity IN ('L1','L2','L3')),
-  status        TEXT NOT NULL DEFAULT 'active' CHECK(status IN ('active','resolved')),
-  created_at    INTEGER NOT NULL DEFAULT (unixepoch()),
-  resolved_at   INTEGER DEFAULT NULL
+  id                  TEXT PRIMARY KEY,
+  session_id          TEXT NOT NULL REFERENCES sessions(id) ON DELETE CASCADE,
+  syndrome_id         TEXT NOT NULL,
+  syndrome_name       TEXT NOT NULL DEFAULT '',
+  severity            TEXT NOT NULL DEFAULT 'L2' CHECK(severity IN ('L1','L2','L3')),
+  status              TEXT NOT NULL DEFAULT 'active' CHECK(status IN ('active','resolved')),
+  confirmation_status TEXT NOT NULL DEFAULT 'suspected'
+                       CHECK(confirmation_status IN ('suspected','confirmed','rejected','ignored')),
+  confirmed_at        INTEGER DEFAULT NULL,
+  created_at          INTEGER NOT NULL DEFAULT (unixepoch()),
+  resolved_at         INTEGER DEFAULT NULL
 );
 CREATE INDEX IF NOT EXISTS idx_active_problem_session ON active_problem(session_id, status);
 CREATE UNIQUE INDEX IF NOT EXISTS uq_active_problem_session_syndrome

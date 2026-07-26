@@ -15,6 +15,7 @@ export type TeachingPhase = 'P0_ENGAGE' | 'P1_WORLD' | 'P2_PRACTICE_LOOP' | 'P3_
 export type BeginnerLevel = 'N0_ENGAGE' | 'N1_ELEMENTS' | 'N2_SCENE' | 'N3_DIAGNOSE' | 'N4_INDEPENDENT';
 export type TeachingSubphase = 'DIAGNOSIS' | 'PRACTICE' | 'FEEDBACK';
 export type ProblemStatus = 'active' | 'resolved';
+export type ConfirmationStatus = 'suspected' | 'confirmed' | 'rejected' | 'ignored';
 export type Severity = 'L1' | 'L2' | 'L3';
 export type AttitudeLevel = 'doubao' | 'yuesheng' | 'sensei';
 /** 引用对象类型：一个对话可引用整本作品、具体章节或素材文件 */
@@ -82,7 +83,7 @@ export interface DiagnosisSummary {
   total_problems: number;
   resolved_problems: number;
   top_syndromes: Array<{ syndrome_id: string; name: string; severity: Severity }>;
-  /** 跨轮次锁定的症候 ID 列表 */
+  /** @deprecated 审计不一致点 1.3：此字段从未被填充，实际锁定语义由 active_problem.status='active' 实现。v3 不删除以保持向后兼容，但不应再使用。 */
   locked_syndromes?: string[];
   /** 零基础学员的当前 N 阶段 */
   beginner_level?: BeginnerLevel | null;
@@ -130,6 +131,8 @@ export interface DiagnosisRow {
   target_ref_id: string | null;     // 本次诊断针对的引用 id
   timestamp: number;
   created_at: number;
+  current_teaching_focus_id: string | null; // v11 新增：当前教学焦点症候 ID
+  focus_reason: string | null;              // v11 新增：焦点选择理由
 }
 
 /** 诊断解析层产出、经白名单校验后的结构化结果（写库前用） */
@@ -154,6 +157,17 @@ export interface DiagnosisResult {
   /** 本次诊断针对哪个引用（哪本书/哪章）；不传则默认取会话主引用 */
   target_ref_type?: RefType;
   target_ref_id?: string;
+  /** v11 新增：当前教学焦点症候 ID（来自 teaching_plan.current_teaching_focus_id） */
+  current_teaching_focus_id?: string | null;
+  /** v11 新增：焦点选择理由（来自 teaching_plan.focus_reason） */
+  focus_reason?: string | null;
+}
+
+/** v11 新增：teaching_plan 子对象（AI 输出的教学计划结构化字段） */
+export interface TeachingPlan {
+  current_teaching_focus_id?: string | null;
+  focus_reason?: string | null;
+  next_step?: string | null;
 }
 
 // ---------- 6. teaching_state ----------
@@ -176,6 +190,8 @@ export interface ActiveProblem {
   syndrome_name: string;
   severity: Severity;
   status: ProblemStatus;
+  confirmation_status: ConfirmationStatus;
+  confirmed_at: number | null;
   created_at: number;
   resolved_at: number | null;
 }

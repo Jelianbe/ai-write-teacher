@@ -144,6 +144,80 @@ export const MIGRATIONS: Migration[] = [
       `);
     },
   },
+  {
+    version: 10,
+    name: 'add_confirmation_status_to_active_problem',
+    up: async (db) => {
+      const rows = await db.getAllAsync<{ name: string }>(`PRAGMA table_info(active_problem)`);
+      const colNames = new Set(rows.map((r) => r.name));
+      if (!colNames.has('confirmation_status')) {
+        await db.execAsync(
+          `ALTER TABLE active_problem ADD COLUMN confirmation_status TEXT DEFAULT 'suspected'
+           CHECK(confirmation_status IN ('suspected','confirmed','rejected','ignored'))`,
+        );
+      }
+      if (!colNames.has('confirmed_at')) {
+        await db.execAsync(
+          `ALTER TABLE active_problem ADD COLUMN confirmed_at INTEGER DEFAULT NULL`,
+        );
+      }
+    },
+  },
+  {
+    version: 11,
+    name: 'add_teaching_focus_and_fix_schema_v1',
+    up: async (db) => {
+      // ---------- 1. 新增 diagnosis_results 列（current_teaching_focus_id + focus_reason）----------
+      const diagnosisCols = await db.getAllAsync<{ name: string }>(`PRAGMA table_info(diagnosis_results)`);
+      const diagnosisColNames = new Set(diagnosisCols.map((r) => r.name));
+      if (!diagnosisColNames.has('current_teaching_focus_id')) {
+        await db.execAsync(`ALTER TABLE diagnosis_results ADD COLUMN current_teaching_focus_id TEXT`);
+      }
+      if (!diagnosisColNames.has('focus_reason')) {
+        await db.execAsync(`ALTER TABLE diagnosis_results ADD COLUMN focus_reason TEXT`);
+      }
+
+      // ---------- 2. 修复 SCHEMA_V1 active_problem 表（幂等：v10 应已加，此处保证）----------
+      const activeProblemCols = await db.getAllAsync<{ name: string }>(`PRAGMA table_info(active_problem)`);
+      const activeProblemColNames = new Set(activeProblemCols.map((r) => r.name));
+      if (!activeProblemColNames.has('confirmation_status')) {
+        await db.execAsync(
+          `ALTER TABLE active_problem ADD COLUMN confirmation_status TEXT DEFAULT 'suspected'
+           CHECK(confirmation_status IN ('suspected','confirmed','rejected','ignored'))`,
+        );
+      }
+      if (!activeProblemColNames.has('confirmed_at')) {
+        await db.execAsync(`ALTER TABLE active_problem ADD COLUMN confirmed_at INTEGER DEFAULT NULL`);
+      }
+
+      // ---------- 3. 修复 SCHEMA_V1 teaching_state.current_phase CHECK 约束 ----------
+      // SQLite 无法直接修改 CHECK 约束，需要重建表。
+      // 注意：保持 SCHEMA_V1 的表结构（id 主键 + session_id UNIQUE + attitude_level DEFAULT NULL），
+      // 只扩展 CHECK 约束为 5 个 phase。若按 handover 文档原始 SQL（session_id 主键、attitude_level
+      // NOT NULL DEFAULT 'doubao'）会丢失 id 列并破坏现有 teaching-state-dao.ts，故此处采用 SCHEMA_V1 结构。
+      const teachingStateSql = await db.getFirstAsync<{ sql: string }>(
+        `SELECT sql FROM sqlite_master WHERE type='table' AND name='teaching_state'`,
+      );
+      if (teachingStateSql?.sql && !teachingStateSql.sql.includes('P3_TRAINING')) {
+        await db.execAsync(`
+          CREATE TABLE teaching_state_new (
+            id               TEXT PRIMARY KEY,
+            session_id       TEXT NOT NULL UNIQUE REFERENCES sessions(id) ON DELETE CASCADE,
+            current_phase    TEXT NOT NULL DEFAULT 'P0_ENGAGE'
+                             CHECK(current_phase IN ('P0_ENGAGE','P1_WORLD','P2_PRACTICE_LOOP','P3_TRAINING','P4_REVIEW')),
+            current_subphase TEXT DEFAULT NULL,
+            attitude_level   TEXT DEFAULT NULL,
+            updated_at       INTEGER NOT NULL DEFAULT (unixepoch())
+          );
+          INSERT INTO teaching_state_new (id, session_id, current_phase, current_subphase, attitude_level, updated_at)
+          SELECT id, session_id, current_phase, current_subphase, attitude_level, updated_at FROM teaching_state;
+          DROP TABLE teaching_state;
+          ALTER TABLE teaching_state_new RENAME TO teaching_state;
+          CREATE INDEX IF NOT EXISTS idx_teaching_state_session ON teaching_state(session_id);
+        `);
+      }
+    },
+  },
 ];
 
 /** 目标版本 = 迁移表里最大的 version */

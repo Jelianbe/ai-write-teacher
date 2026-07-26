@@ -914,7 +914,7 @@ export const TECHNIQUE_ENTRIES: Record<string, string> = (() => {
 })();
 
 /** 症候 → 推荐技法 ID 列表的映射（用于根据锁定症候检索对应技法） */
-const TECHNIQUE_BY_SYNDROME: Record<string, string[]> = {
+export const TECHNIQUE_BY_SYNDROME: Record<string, string[]> = {
   P003: ['T001', 'T002', 'T020'],
   P004: ['T010', 'T011'],
   P005: ['T012'],

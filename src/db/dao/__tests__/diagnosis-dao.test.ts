@@ -6,6 +6,8 @@ import {
   getAllDiagnoses,
   getLatestDiagnosis,
   listDiagnosisHistory,
+  getLatestTeachingFocus,
+  getRecentFocusHistory,
 } from '../diagnosis-dao';
 import type { DiagnosisResult } from '../../../types/db';
 
@@ -340,6 +342,123 @@ describe('diagnosis-dao', () => {
         expect.stringContaining('ORDER BY timestamp DESC'),
         ['s1'],
       );
+    });
+  });
+
+
+  // ========== P2-v3 B2: 新增 focus 相关函数测试 ==========
+
+  describe('getLatestTeachingFocus', () => {
+    test('返回最新非 null 的 current_teaching_focus_id', async () => {
+      mockDb.getFirstAsync.mockResolvedValueOnce({
+        current_teaching_focus_id: 'P019',
+      });
+
+      const result = await getLatestTeachingFocus('s1');
+
+      expect(result).toBe('P019');
+      expect(mockDb.getFirstAsync).toHaveBeenCalledWith(
+        expect.stringContaining('current_teaching_focus_id IS NOT NULL'),
+        ['s1'],
+      );
+      expect(mockDb.getFirstAsync).toHaveBeenCalledWith(
+        expect.stringContaining('ORDER BY timestamp DESC LIMIT 1'),
+        ['s1'],
+      );
+    });
+
+    test('无诊断记录时返回 null', async () => {
+      mockDb.getFirstAsync.mockResolvedValueOnce(null);
+
+      const result = await getLatestTeachingFocus('s1');
+
+      expect(result).toBeNull();
+    });
+
+    test('最新诊断的 focus_id 为 null 时返回 null', async () => {
+      // SQL 已过滤 NULL，DB 返回 null 表示无匹配行
+      mockDb.getFirstAsync.mockResolvedValueOnce(null);
+
+      const result = await getLatestTeachingFocus('s1');
+
+      expect(result).toBeNull();
+    });
+
+    test('返回的 focus_id 来自最新一条（ORDER BY timestamp DESC）', async () => {
+      mockDb.getFirstAsync.mockResolvedValueOnce({
+        current_teaching_focus_id: 'P004',
+      });
+
+      const result = await getLatestTeachingFocus('s1');
+
+      expect(result).toBe('P004');
+      const sqlArg = mockDb.getFirstAsync.mock.calls[0][0] as string;
+      expect(sqlArg).toMatch(/ORDER BY timestamp DESC/i);
+    });
+  });
+
+  describe('getRecentFocusHistory', () => {
+    test('返回最近 N 条 focus 历史（按时间倒序）', async () => {
+      mockDb.getAllAsync.mockResolvedValueOnce([
+        { current_teaching_focus_id: 'P019', timestamp: 1700000010 },
+        { current_teaching_focus_id: 'P004', timestamp: 1700000005 },
+        { current_teaching_focus_id: 'P019', timestamp: 1700000000 },
+      ]);
+
+      const result = await getRecentFocusHistory('s1', 3);
+
+      expect(result).toHaveLength(3);
+      expect(result[0]).toEqual({ focus_id: 'P019', timestamp: 1700000010 });
+      expect(result[1]).toEqual({ focus_id: 'P004', timestamp: 1700000005 });
+      expect(result[2]).toEqual({ focus_id: 'P019', timestamp: 1700000000 });
+    });
+
+    test('默认 limit=3', async () => {
+      mockDb.getAllAsync.mockResolvedValueOnce([]);
+
+      await getRecentFocusHistory('s1');
+
+      const args = mockDb.getAllAsync.mock.calls[0];
+      expect(args[1]).toEqual(['s1', 3]);
+    });
+
+    test('自定义 limit', async () => {
+      mockDb.getAllAsync.mockResolvedValueOnce([]);
+
+      await getRecentFocusHistory('s1', 5);
+
+      const args = mockDb.getAllAsync.mock.calls[0];
+      expect(args[1]).toEqual(['s1', 5]);
+    });
+
+    test('无 focus 历史时返回空数组', async () => {
+      mockDb.getAllAsync.mockResolvedValueOnce([]);
+
+      const result = await getRecentFocusHistory('s1');
+
+      expect(result).toEqual([]);
+    });
+
+    test('SQL 过滤 NULL focus_id', async () => {
+      mockDb.getAllAsync.mockResolvedValueOnce([]);
+
+      await getRecentFocusHistory('s1');
+
+      const sqlArg = mockDb.getAllAsync.mock.calls[0][0] as string;
+      expect(sqlArg).toMatch(/current_teaching_focus_id IS NOT NULL/i);
+    });
+
+    test('返回字段映射正确（current_teaching_focus_id → focus_id）', async () => {
+      mockDb.getAllAsync.mockResolvedValueOnce([
+        { current_teaching_focus_id: 'P021', timestamp: 1700000020 },
+      ]);
+
+      const result = await getRecentFocusHistory('s1');
+
+      expect(result[0]).toHaveProperty('focus_id', 'P021');
+      expect(result[0]).toHaveProperty('timestamp', 1700000020);
+      // 不应保留原始的 current_teaching_focus_id 字段
+      expect(result[0]).not.toHaveProperty('current_teaching_focus_id');
     });
   });
 });

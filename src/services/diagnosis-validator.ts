@@ -16,6 +16,12 @@ const SyndromeSchema = z.object({
   reader_impact: z.string().optional(),
 });
 
+const teachingPlanSchema = z.object({
+  current_teaching_focus_id: z.string().optional().nullable(),
+  focus_reason: z.string().optional().nullable(),
+  next_step: z.string().optional().nullable(),
+}).optional().nullable();
+
 const DiagnosisSchema = z.object({
   syndromes: z.array(SyndromeSchema).min(1),
   suggested_actions: z.array(z.string()),
@@ -25,6 +31,7 @@ const DiagnosisSchema = z.object({
   feedback_summary: z.string().optional().nullable(),
   suggested_phase: z.enum(VALID_PHASES as [string, ...string[]]).optional().nullable(),
   teaching_mode: z.enum(VALID_TEACHING_MODES as [string, ...string[]]).optional().nullable(),
+  teaching_plan: teachingPlanSchema,
 });
 
 export interface ValidationError {
@@ -136,6 +143,13 @@ export function validateDiagnosisOutput(
 
   let diagnosis: Omit<DiagnosisResult, 'session_id' | 'message_id'> | null = null;
   if (jsonValidation.valid && jsonValidation.data) {
+    // P2-v3 B3: teaching_plan 字段映射 + next_focus 兼容性回写（设计文档 5.8.4）
+    // - current_teaching_focus_id / focus_reason 来自 teaching_plan 子对象
+    // - next_focus 优先取原值；若为空且 teaching_plan.next_step 有值，则回写（保持 DB 历史展示一致性）
+    const teachingPlan = jsonValidation.data.teaching_plan ?? null;
+    const nextFocusFromPlan = teachingPlan?.next_step ?? null;
+    const nextFocus = jsonValidation.data.next_focus ?? nextFocusFromPlan ?? null;
+
     diagnosis = {
       syndromes: jsonValidation.data.syndromes.map(s => ({
         syndrome_id: s.syndrome_id,
@@ -148,10 +162,12 @@ export function validateDiagnosisOutput(
       suggested_actions: jsonValidation.data.suggested_actions,
       confidence: jsonValidation.data.confidence,
       root_cause_analysis: jsonValidation.data.root_cause_analysis ?? null,
-      next_focus: jsonValidation.data.next_focus ?? null,
+      next_focus: nextFocus,
       feedback_summary: jsonValidation.data.feedback_summary ?? null,
       suggested_phase: (jsonValidation.data.suggested_phase as TeachingPhase) ?? undefined,
       teaching_mode: (jsonValidation.data.teaching_mode as TeachingMode) ?? undefined,
+      current_teaching_focus_id: teachingPlan?.current_teaching_focus_id ?? null,
+      focus_reason: teachingPlan?.focus_reason ?? null,
     };
   }
 

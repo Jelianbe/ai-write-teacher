@@ -142,15 +142,46 @@ function validateDiagnosis(
       ? (obj.teaching_mode as TeachingMode)
       : undefined;
 
+  // P2-v3 B3: 解析 teaching_plan 子块（设计文档 5.8.4 兼容性策略）
+  // - teaching_plan 是可选子对象；缺失时 current_teaching_focus_id / focus_reason = null
+  // - current_teaching_focus_id 不回退到 next_focus（自然语言无法解析 ID）
+  // - 若 teaching_plan.next_step 有值且 next_focus 为空，回写 next_focus（保持 DB 历史展示一致性）
+  const teachingPlanRaw = obj.teaching_plan;
+  const teachingPlan =
+    typeof teachingPlanRaw === 'object' && teachingPlanRaw !== null
+      ? (teachingPlanRaw as Record<string, unknown>)
+      : null;
+
+  const current_teaching_focus_id =
+    teachingPlan !== null &&
+    typeof teachingPlan.current_teaching_focus_id === 'string'
+      ? teachingPlan.current_teaching_focus_id
+      : null;
+
+  const focus_reason =
+    teachingPlan !== null && typeof teachingPlan.focus_reason === 'string'
+      ? teachingPlan.focus_reason
+      : null;
+
+  const teachingPlanNextStep =
+    teachingPlan !== null && typeof teachingPlan.next_step === 'string'
+      ? teachingPlan.next_step
+      : null;
+
+  // 回写策略：teaching_plan.next_step 有值且 next_focus 为空时，回写 next_focus
+  const finalNextFocus = next_focus ?? teachingPlanNextStep;
+
   return {
     syndromes,
     suggested_actions,
     confidence: obj.confidence,
     root_cause_analysis,
-    next_focus,
+    next_focus: finalNextFocus,
     feedback_summary,
     suggested_phase,
     teaching_mode,
+    current_teaching_focus_id,
+    focus_reason,
   };
 }
 

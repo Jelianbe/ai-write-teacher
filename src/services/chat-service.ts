@@ -13,7 +13,12 @@ import {
   getChapter,
 } from '../db/dao/basic-dao';
 import { getTeachingState, persistAttitudeTx, updateSubphase } from '../db/dao/teaching-state-dao';
-import { listActiveProblems } from '../db/dao/diagnosis-dao';
+import {
+  listActiveProblems,
+  getLatestEvidenceForSyndromes,
+  getLatestTeachingFocus,
+  getRecentFocusHistory,
+} from '../db/dao/diagnosis-dao';
 import { listReferencesOfSession, getPrimaryReference } from '../db/dao/reference-dao';
 import { buildStudentContext } from './student-profile';
 import { validateDiagnosisOutput, formatValidationErrors } from './diagnosis-validator';
@@ -31,8 +36,13 @@ import {
 // R1：Editor observation 持久化（总是写入，便于审计 Teacher 触发阈值）
 import { insertEditorObservation } from '../db/dao/editor-observation-dao';
 // P3 拆分：上下文构建 + 训练结果解析抽到独立模块
-import { buildReferencesContext, formatAttachedFilesContext, formatActiveProblemsDiagnosisOnly } from './chat-context-builder';
+import { buildReferencesContext, formatAttachedFilesContext, buildStructuredSyndromeContext } from './chat-context-builder';
 import { parseTrainingResult } from './chat-training-parser';
+// P2-v3 B4：focus-resolver 接线
+import {
+  resolveTeachingFocus,
+  FOCUS_SWITCH_THRESHOLD,
+} from './focus-resolver';
 // re-export 保持向后兼容（测试从 ./chat-service import parseTrainingResult）
 export { parseTrainingResult };
 import type { AttitudeLevel, Message, TeachingPhase, TeachingSubphase } from '../types/db';
@@ -89,6 +99,46 @@ export async function persistAttitude(
 }
 
 /**
+ * P2-v3 B4：从用户消息解析 focus 切换意图（teaching-strategy §3.9 学员聚焦请求话术）。
+ *
+ * 只解析明确的 P\d+ 编号匹配（"我想练 P003"等），代词"这个"暂不实现（需上下文理解）。
+ * 不持久化到 DB，每轮重新解析。
+ *
+ * @returns 匹配到的症候 ID（必须在 activeProblems 中），无匹配返回 null
+ */
+function parseUserFocusFromMessage(
+  content: string,
+  activeProblems: Array<{ syndrome_id: string; syndrome_name: string }>,
+): string | null {
+  // 关键词模式（初版保守，后续根据实测补充）
+  const patterns = [
+    /我想先?解决\s*(P\d+)/i,
+    /我想先?练\s*(P\d+)/i,
+    /先?(?:解决|练)\s*(P\d+)/i,
+    /我想练这个/,
+    /先解决这个问题/,
+  ];
+
+  const activeIds = new Set(activeProblems.map((p) => p.syndrome_id));
+
+  for (const pattern of patterns) {
+    const match = content.match(pattern);
+    if (match) {
+      // 若匹配到 P\d+，校验是否在活跃症候池中
+      if (match[1]) {
+        const id = match[1].toUpperCase();
+        if (activeIds.has(id)) {
+          return id;
+        }
+        // P\d+ 不在池中，继续尝试其他模式
+      }
+      // 代词"这个"等暂不实现（需上下文理解）
+    }
+  }
+  return null;
+}
+
+/**
  * 发送消息并接收流式回复。
  *
  * 流程：
@@ -134,7 +184,7 @@ export async function sendMessage(
     const activeProblems = await listActiveProblems(sessionId);
 
     // 3. 拼接 system prompt（三级加载：L1 常驻 + L2 按需）
-    const { systemPrompt, l2Mode, injectL3 } = buildSystemPromptV2({
+    const { systemPrompt } = buildSystemPromptV2({
       phase: options.phase,
       attitude: options.attitude,
       subphase: currentSubphase,
@@ -271,31 +321,77 @@ export async function sendMessage(
       if (__DEV__) console.warn('[Files] 文件上下文注入失败', e);
     }
 
-    // 4.3 跨轮次诊断锁定注入（若有活跃症候）
+    // 4.3 跨轮次诊断锁定注入（若有活跃症候）—— L3 合并呈现 + P2-v3 focus 接线
     if (activeProblems.length > 0) {
+      // 查询每个活跃症候最近一次的原文证据，注入到上下文
+      const syndromeIds = activeProblems.map(p => p.syndrome_id);
+      const evidenceMap = await getLatestEvidenceForSyndromes(sessionId, syndromeIds);
+
+      // P2-v3 B4：focus 接线
+      // 1) 读取 AI 上一轮建议的 focus
+      const aiSuggestedFocusId = await getLatestTeachingFocus(sessionId);
+      // 2) 读取最近 N 轮 focus 历史（供频繁切换检测）
+      const focusHistory = await getRecentFocusHistory(sessionId, FOCUS_SWITCH_THRESHOLD);
+      // 3) 从当前轮用户消息解析 user_focus_override
+      const userFocusOverride = parseUserFocusFromMessage(content, activeProblems);
+
+      // 4) 调用 focus-resolver 6 项校验门控
+      const focusResult = resolveTeachingFocus({
+        problems: activeProblems.map(p => ({
+          syndrome_id: p.syndrome_id,
+          syndrome_name: p.syndrome_name,
+          severity: p.severity,
+          confirmation_status: p.confirmation_status,
+          status: 'active' as const,
+          confirmed_at: p.confirmed_at,
+        })),
+        aiSuggestedFocusId,
+        userFocusOverride,
+        subphase: currentSubphase,
+        focusHistory,
+      });
+
+      // 5) 若有拒绝理由，注入提示给 AI
+      if (focusResult.rejectReason) {
+        messages.push({
+          role: 'system',
+          content: `# Focus 切换提示\n\n${focusResult.rejectReason}`,
+        });
+        if (__DEV__) {
+          console.log(
+            '[FocusResolver] 注入拒绝理由:',
+            focusResult.source,
+            'activated=',
+            focusResult.activatedFocusId,
+          );
+        }
+      }
+
+      // 6) 按激活后的 focus 加载 L3（分级注入）
+      const structuredContext = buildStructuredSyndromeContext(
+        activeProblems,
+        evidenceMap,
+        {
+          focusId: focusResult.activatedFocusId,
+          source: focusResult.source,
+          reason: focusResult.reason,
+        },
+      );
       messages.push({
         role: 'system',
-        content: formatActiveProblemsDiagnosisOnly(activeProblems),
+        content: structuredContext,
       });
       if (__DEV__) {
         console.log(
-          '[DiagnosisContext] 注入活跃症候',
+          '[L3] 结构化症候详情已注入',
           activeProblems.length,
-          '条',
+          '条症候（含证据',
+          evidenceMap.size,
+          '条），focus=',
+          focusResult.activatedFocusId,
+          'source=',
+          focusResult.source,
         );
-      }
-
-      // L3 检索注入：根据锁定症候获取完整定义和对应技法详情
-      const syndromeIds = activeProblems.map(p => p.syndrome_id) as import('@/assets/skills/skill-layers').SyndromeId[];
-      const l3Content = injectL3({ activeSyndromeIds: syndromeIds });
-      if (l3Content) {
-        messages.push({
-          role: 'system',
-          content: l3Content,
-        });
-        if (__DEV__) {
-          console.log(`[L3] 症候/技法详情已注入 (mode=${l2Mode}, syndromes=[${syndromeIds.join(', ')}])`);
-        }
       }
     }
 

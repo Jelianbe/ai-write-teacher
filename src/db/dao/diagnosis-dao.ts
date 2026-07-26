@@ -3,6 +3,7 @@ import { getPrimaryReference } from './reference-dao';
 import { updateChapterDiagnosedAt } from './basic-dao';
 import { validatePhaseTransition } from '../../utils/phase-transition';
 import type {
+  ConfirmationStatus,
   DiagnosisResult,
   DiagnosisRow,
   DiagnosisSummary,
@@ -74,8 +75,9 @@ export async function commitDiagnosis(result: DiagnosisResult): Promise<string> 
       `INSERT OR REPLACE INTO diagnosis_results
        (id, session_id, message_id, syndromes, suggested_actions,
         root_cause_analysis, next_focus, feedback_summary, confidence, teaching_progress,
-        target_ref_type, target_ref_id, timestamp, created_at)
-       VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
+        target_ref_type, target_ref_id, timestamp, created_at,
+        current_teaching_focus_id, focus_reason)
+       VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
       [
         diagnosisId,
         result.session_id,
@@ -91,6 +93,8 @@ export async function commitDiagnosis(result: DiagnosisResult): Promise<string> 
         targetId,
         now,
         now,
+        result.current_teaching_focus_id ?? null,
+        result.focus_reason ?? null,
       ],
     );
 
@@ -101,8 +105,8 @@ export async function commitDiagnosis(result: DiagnosisResult): Promise<string> 
     for (const s of result.syndromes) {
       await db.runAsync(
         `INSERT INTO active_problem
-           (id, session_id, syndrome_id, syndrome_name, severity, status, created_at, resolved_at)
-         VALUES (?, ?, ?, ?, ?, 'active', ?, NULL)
+           (id, session_id, syndrome_id, syndrome_name, severity, status, confirmation_status, confirmed_at, created_at, resolved_at)
+         VALUES (?, ?, ?, ?, ?, 'active', 'suspected', NULL, ?, NULL)
          ON CONFLICT(session_id, syndrome_id) DO UPDATE SET
            syndrome_name = excluded.syndrome_name,
            severity      = excluded.severity`,
@@ -282,12 +286,15 @@ export async function confirmDiagnosis(
   severity: Severity,
 ): Promise<void> {
   const db = await getDb();
+  const now = nowSec();
   await db.runAsync(
     `UPDATE active_problem SET
        severity = CASE WHEN severity < ? THEN ? ELSE severity END,
-       status = 'active'
+       status = 'active',
+       confirmation_status = 'confirmed',
+       confirmed_at = ?
      WHERE session_id = ? AND syndrome_id = ?`,
-    [severity, severity, sessionId, syndromeId],
+    [severity, severity, now, sessionId, syndromeId],
   );
   const { appendTeachingHistory } = await import('./student-model-dao');
   await appendTeachingHistory(sessionId, {
@@ -296,7 +303,7 @@ export async function confirmDiagnosis(
     syndromeName,
     severity,
     action: 'confirmed',
-    timestamp: nowSec(),
+    timestamp: now,
     sessionId,
   });
 }
@@ -308,6 +315,13 @@ export async function disputeDiagnosis(
   syndromeName: string,
 ): Promise<void> {
   await resolveProblem(sessionId, syndromeId);
+  const db = await getDb();
+  await db.runAsync(
+    `UPDATE active_problem SET
+       confirmation_status = 'rejected'
+     WHERE session_id = ? AND syndrome_id = ?`,
+    [sessionId, syndromeId],
+  );
   const { appendTeachingHistory } = await import('./student-model-dao');
   await appendTeachingHistory(sessionId, {
     type: 'confirmation',
@@ -335,16 +349,18 @@ export async function listDiagnosesForRef(refType: RefType, refId: string) {
 export async function listActiveProblems(
   sessionId: string,
 ): Promise<
-  Array<{ syndrome_id: string; syndrome_name: string; severity: Severity }>
+  Array<{ syndrome_id: string; syndrome_name: string; severity: Severity; confirmation_status: ConfirmationStatus; confirmed_at: number | null }>
 > {
   const db = await getDb();
   return db.getAllAsync(
-    `SELECT syndrome_id, syndrome_name, severity
+    `SELECT syndrome_id, syndrome_name, severity, confirmation_status, confirmed_at
        FROM active_problem
       WHERE session_id = ? AND status = 'active'
       ORDER BY severity DESC`,
     [sessionId],
-  );
+  ) as Promise<
+    Array<{ syndrome_id: string; syndrome_name: string; severity: Severity; confirmation_status: ConfirmationStatus; confirmed_at: number | null }>
+  >;
 }
 
 /** 扁平化症候条目（供跨会话画像聚合使用） */
@@ -415,4 +431,108 @@ export async function listDiagnosisHistory(
        ORDER BY timestamp DESC`,
     [sessionId],
   );
+}
+
+/** 单个症候的最近一次原文证据 */
+export interface SyndromeEvidence {
+  /** 原文片段数组 */
+  evidence: string[];
+  /** 为什么是问题的解释 */
+  explanation: string;
+  /** 诊断时间戳（unix 秒） */
+  diagnosedAt: number;
+}
+
+/**
+ * 批量查询多个症候的最近一次原文证据。
+ *
+ * 用于跨轮次上下文注入：active_problem 表只存症候名+严重度，
+ * 不存原文证据。本函数从 diagnosis_results 表联查，
+ * 为每个症候找最近一条含该症候的诊断记录，取出 evidence。
+ *
+ * 实现：一次查询最近 20 条诊断记录（足够覆盖所有活跃症候），
+ * 在 JS 层遍历匹配，避免 N 次 DB 查询。
+ *
+ * @returns Map<syndromeId, SyndromeEvidence>，未找到的症候不在 Map 中
+ */
+export async function getLatestEvidenceForSyndromes(
+  sessionId: string,
+  syndromeIds: string[],
+): Promise<Map<string, SyndromeEvidence>> {
+  if (syndromeIds.length === 0) return new Map();
+
+  const db = await getDb();
+  const rows = await db.getAllAsync<
+    Pick<DiagnosisRow, 'syndromes' | 'timestamp'>
+  >(
+    `SELECT syndromes, timestamp FROM diagnosis_results
+       WHERE session_id = ?
+       ORDER BY timestamp DESC
+       LIMIT 20`,
+    [sessionId],
+  );
+
+  const result = new Map<string, SyndromeEvidence>();
+  const remaining = new Set(syndromeIds);
+
+  for (const row of rows) {
+    if (remaining.size === 0) break;
+    const syndromes = safeParseSyndromes(row.syndromes);
+    for (const s of syndromes) {
+      if (remaining.has(s.syndrome_id) && !result.has(s.syndrome_id)) {
+        result.set(s.syndrome_id, {
+          evidence: s.evidence ?? [],
+          explanation: s.explanation ?? '',
+          diagnosedAt: row.timestamp,
+        });
+        remaining.delete(s.syndrome_id);
+      }
+    }
+  }
+
+  return result;
+}
+
+/**
+ * 取当前会话最新一条诊断的 teaching_focus_id。
+ * 用于跨轮次 focus 接线：读取 AI 上一轮建议的 focus，供 focus-resolver 校验。
+ *
+ * @returns 最新非 null 的 current_teaching_focus_id，无则 null
+ */
+export async function getLatestTeachingFocus(
+  sessionId: string,
+): Promise<string | null> {
+  const db = await getDb();
+  const row = await db.getFirstAsync<{ current_teaching_focus_id: string | null }>(
+    `SELECT current_teaching_focus_id FROM diagnosis_results
+      WHERE session_id = ? AND current_teaching_focus_id IS NOT NULL
+      ORDER BY timestamp DESC LIMIT 1`,
+    [sessionId],
+  );
+  return row?.current_teaching_focus_id ?? null;
+}
+
+/**
+ * 取最近 N 条诊断的 teaching_focus_id（供频繁切换检测用）。
+ *
+ * @returns 数组，每项 { focus_id, timestamp }，按 timestamp DESC 排序
+ */
+export async function getRecentFocusHistory(
+  sessionId: string,
+  limit: number = 3,
+): Promise<Array<{ focus_id: string; timestamp: number }>> {
+  const db = await getDb();
+  const rows = await db.getAllAsync<{
+    current_teaching_focus_id: string;
+    timestamp: number;
+  }>(
+    `SELECT current_teaching_focus_id, timestamp FROM diagnosis_results
+      WHERE session_id = ? AND current_teaching_focus_id IS NOT NULL
+      ORDER BY timestamp DESC LIMIT ?`,
+    [sessionId, limit],
+  );
+  return rows.map((r) => ({
+    focus_id: r.current_teaching_focus_id,
+    timestamp: r.timestamp,
+  }));
 }

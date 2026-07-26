@@ -896,6 +896,8 @@ describe('getSyndromeAvgSeverity', () => {
     target_ref_id: null,
     timestamp: 0,
     created_at: 0,
+    current_teaching_focus_id: null,
+    focus_reason: null,
   });
 
   it('空诊断列表返回默认 2', () => {

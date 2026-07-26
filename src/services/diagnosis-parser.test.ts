@@ -225,6 +225,181 @@ describe('parseDiagnosis', () => {
 });
 
 // ============================================================
+// P2-v3 B3: teaching_plan 子块解析
+// ============================================================
+describe('teaching_plan parsing (P2-v3 B3)', () => {
+  it('解析完整 teaching_plan：current_teaching_focus_id + focus_reason 被正确提取', () => {
+    const json = makeValidDiagnosisJson({
+      teaching_plan: {
+        current_teaching_focus_id: 'P019',
+        focus_reason: '角色情绪表达缺少具体行为支撑',
+        next_step: '强化角色内心描写',
+      },
+    });
+    const raw = wrap('display', json);
+    const result = parseDiagnosis(raw);
+    expect(result.diagnosis).not.toBeNull();
+    expect(result.diagnosis!.current_teaching_focus_id).toBe('P019');
+    expect(result.diagnosis!.focus_reason).toBe('角色情绪表达缺少具体行为支撑');
+  });
+
+  it('teaching_plan.next_step 被忽略（不映射到 DiagnosisResult，仅用于回写 next_focus）', () => {
+    const json = makeValidDiagnosisJson({
+      teaching_plan: {
+        current_teaching_focus_id: 'P019',
+        focus_reason: 'reason',
+        next_step: '强化角色内心描写',
+      },
+    });
+    const raw = wrap('display', json);
+    const result = parseDiagnosis(raw);
+    // DiagnosisResult 没有 next_step 字段（它是 teaching_plan 内部字段）
+    expect(result.diagnosis).not.toBeNull();
+    expect((result.diagnosis as any).next_step).toBeUndefined();
+  });
+
+  it('AI 漏输出 teaching_plan 时，current_teaching_focus_id = null', () => {
+    const json = makeValidDiagnosisJson(); // 无 teaching_plan
+    const raw = wrap('display', json);
+    const result = parseDiagnosis(raw);
+    expect(result.diagnosis).not.toBeNull();
+    expect(result.diagnosis!.current_teaching_focus_id).toBeNull();
+    expect(result.diagnosis!.focus_reason).toBeNull();
+  });
+
+  it('AI 漏输出 teaching_plan 时，next_focus 保留原值', () => {
+    const json = makeValidDiagnosisJson({
+      next_focus: '练习悬念设置',
+    });
+    const raw = wrap('display', json);
+    const result = parseDiagnosis(raw);
+    expect(result.diagnosis!.next_focus).toBe('练习悬念设置');
+    expect(result.diagnosis!.current_teaching_focus_id).toBeNull();
+  });
+
+  it('AI 只输出 teaching_plan.next_step 不输出 next_focus 时，next_focus 被回写', () => {
+    const json = makeValidDiagnosisJson({
+      teaching_plan: {
+        current_teaching_focus_id: 'P019',
+        focus_reason: 'reason',
+        next_step: '强化角色内心描写',
+      },
+      // 注意：不输出 next_focus
+    });
+    const raw = wrap('display', json);
+    const result = parseDiagnosis(raw);
+    expect(result.diagnosis!.next_focus).toBe('强化角色内心描写');
+    expect(result.diagnosis!.current_teaching_focus_id).toBe('P019');
+  });
+
+  it('teaching_plan.next_step 与 next_focus 同时存在且一致时，next_focus 保持原值', () => {
+    const json = makeValidDiagnosisJson({
+      next_focus: '原 next_focus 值',
+      teaching_plan: {
+        current_teaching_focus_id: 'P019',
+        focus_reason: 'reason',
+        next_step: 'teaching_plan 的 next_step',
+      },
+    });
+    const raw = wrap('display', json);
+    const result = parseDiagnosis(raw);
+    // 两者都有时，next_focus 保留原值（不覆盖）
+    expect(result.diagnosis!.next_focus).toBe('原 next_focus 值');
+  });
+
+  it('teaching_plan.current_teaching_focus_id 为 null 时，结果也是 null', () => {
+    const json = makeValidDiagnosisJson({
+      teaching_plan: {
+        current_teaching_focus_id: null,
+        focus_reason: 'reason',
+        next_step: 'step',
+      },
+    });
+    const raw = wrap('display', json);
+    const result = parseDiagnosis(raw);
+    expect(result.diagnosis!.current_teaching_focus_id).toBeNull();
+  });
+
+  it('teaching_plan.current_teaching_focus_id 为非 string 类型时，结果为 null', () => {
+    const json = makeValidDiagnosisJson({
+      teaching_plan: {
+        current_teaching_focus_id: 123, // 非 string
+        focus_reason: 'reason',
+        next_step: 'step',
+      },
+    });
+    const raw = wrap('display', json);
+    const result = parseDiagnosis(raw);
+    expect(result.diagnosis!.current_teaching_focus_id).toBeNull();
+  });
+
+  it('teaching_plan.focus_reason 为非 string 类型时，结果为 null', () => {
+    const json = makeValidDiagnosisJson({
+      teaching_plan: {
+        current_teaching_focus_id: 'P019',
+        focus_reason: 456, // 非 string
+        next_step: 'step',
+      },
+    });
+    const raw = wrap('display', json);
+    const result = parseDiagnosis(raw);
+    expect(result.diagnosis!.focus_reason).toBeNull();
+  });
+
+  it('teaching_plan 为非对象类型时，current_teaching_focus_id = null', () => {
+    const json = makeValidDiagnosisJson({
+      teaching_plan: 'invalid-string',
+    });
+    const raw = wrap('display', json);
+    const result = parseDiagnosis(raw);
+    expect(result.diagnosis).not.toBeNull();
+    expect(result.diagnosis!.current_teaching_focus_id).toBeNull();
+    expect(result.diagnosis!.focus_reason).toBeNull();
+  });
+
+  it('teaching_plan.next_step 为非 string 类型时，不回写 next_focus', () => {
+    const json = makeValidDiagnosisJson({
+      teaching_plan: {
+        current_teaching_focus_id: 'P019',
+        focus_reason: 'reason',
+        next_step: 789, // 非 string
+      },
+      // 不输出 next_focus
+    });
+    const raw = wrap('display', json);
+    const result = parseDiagnosis(raw);
+    expect(result.diagnosis!.next_focus).toBeNull();
+  });
+
+  it('teaching_plan 子对象为空时，所有 teaching_plan 字段为 null', () => {
+    const json = makeValidDiagnosisJson({
+      teaching_plan: {},
+    });
+    const raw = wrap('display', json);
+    const result = parseDiagnosis(raw);
+    expect(result.diagnosis!.current_teaching_focus_id).toBeNull();
+    expect(result.diagnosis!.focus_reason).toBeNull();
+    expect(result.diagnosis!.next_focus).toBeNull();
+  });
+
+  it('完整 teaching_plan + next_focus 同时存在：next_focus 保留原值，teaching_plan 字段独立存储', () => {
+    const json = makeValidDiagnosisJson({
+      next_focus: '自然语言 next_focus',
+      teaching_plan: {
+        current_teaching_focus_id: 'P019',
+        focus_reason: '为什么选 P019',
+        next_step: 'teaching_plan 的 next_step',
+      },
+    });
+    const raw = wrap('display', json);
+    const result = parseDiagnosis(raw);
+    expect(result.diagnosis!.next_focus).toBe('自然语言 next_focus');
+    expect(result.diagnosis!.current_teaching_focus_id).toBe('P019');
+    expect(result.diagnosis!.focus_reason).toBe('为什么选 P019');
+  });
+});
+
+// ============================================================
 // getPendingMarkerPrefix
 // ============================================================
 describe('getPendingMarkerPrefix', () => {

@@ -932,7 +932,12 @@ export const SYNDROME_INDEX_CONTENT = `# SKILL: 写作问题→症候 ID 映射�
   "confidence": 0.0-1.0,
   "feedback_summary": "可选：整体反馈摘要",
   "root_cause_analysis": "可选：根因分析",
-  "next_focus": "可选：下次聚焦点"
+  "next_focus": "可选：下次聚焦点",
+  "teaching_plan": {
+    "current_teaching_focus_id": "可选：当前教学焦点症候 ID（如 P019，必须从 syndromes 中选取）",
+    "focus_reason": "可选：为什么选这个 focus（一句话）",
+    "next_step": "可选：训练目标/下一步动作（自然语言）"
+  }
 }
 [/YS_DIAGNOSIS]
 
@@ -949,7 +954,11 @@ export const SYNDROME_INDEX_CONTENT = `# SKILL: 写作问题→症候 ID 映射�
 - **confidence**: 诊断置信度 0-1
 - **feedback_summary**: 可选，整体反馈
 - **root_cause_analysis**: 可选，根因
-- **next_focus**: 可选，下次聚焦
+- **next_focus**: 可选，下次聚焦（向后兼容字段，建议改用 teaching_plan.next_step）
+- **teaching_plan**: 可选，结构化教学计划子对象
+  - **current_teaching_focus_id**: 当前教学焦点症候 ID（如 P019）。必须从本轮 syndromes 中选取。代码会以此驱动 L3 完整定义+技法注入。
+  - **focus_reason**: 为什么选这个 focus（一句话）。下一轮会被注入到 system prompt。
+  - **next_step**: 训练目标/下一步动作（自然语言）。是 next_focus 的进化版。
 
 ## 排除的"伪问题"
 

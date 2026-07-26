@@ -239,6 +239,14 @@ export const content = `# SKILL: 教学策略
 - feedback_summary (string|null): **可选**。用一句话概括本次诊断的改进方向，让学员知道"往哪走"。不要给出具体修改建议（那是 suggested_actions 的事），而是给出方向性提示。示例："你的描写在靠近读者感受的路上，但还需要把'告诉'再推一步变成'让读者自己发现'"、"你现在的问题是结构层面而非细节层面——先解决骨架，再管血肉"
 - suggested_phase (string): 仅在阶段迁移信号出现时填（P0→P1 用户确认"对"/展示文本；P1→P2 首次诊断出症候）。日常对话不填。取值 P0_ENGAGE / P1_WORLD / P2_PRACTICE_LOOP。系统会校验迁移合法性（P0→P1→P2 单向递进），不合法的迁移建议会被拒绝。
 - teaching_mode (string): **可选**。声明本轮诊断采用的教学方式，用于闭环教学循环的策略效果追踪。取值 socratic / mirror / conflict / direct。系统会根据历史诊断严重度变化自动推断效果（improved / no_change / worsened）并注入到下一轮对话上下文，用于帮助你决定是否切换教学方式。
+- teaching_plan (object|null): **可选**。结构化教学计划子对象，用于驱动代码侧的 focus 激活与 L3 分级注入。包含三个字段：
+  - current_teaching_focus_id (string|null): 当前教学焦点的症候 ID（如 P019）。必须从本轮 syndromes 中选取，且应为最值得优先训练的问题。代码会以此字段驱动 L3 完整定义+技法注入；缺失时走 fallback 优先级表。
+  - focus_reason (string|null): 为什么选这个 focus（一句话）。下一轮会被注入到 system prompt 帮助你保持教学连贯。
+  - next_step (string|null): 训练目标/下一步动作（自然语言）。是原 next_focus 字段的进化版，与 current_teaching_focus_id 形成 3 元组。
+  
+  **与 next_focus 字段的关系**：next_focus 保留向后兼容；teaching_plan 是新协议的权威源。两者都有且不一致时，以 teaching_plan.next_step 为准。
+  
+  **何时应该输出 teaching_plan**：当本轮诊断识别出症候且 confidence ≥ 0.6 时建议输出。零基础早期阶段（P0/P1）或纯闲聊不输出。
 
 syndrome 对象字段：
 - syndrome_id (string): 症候内部编号（如 P003-P021）

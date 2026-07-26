@@ -344,6 +344,193 @@ describe('validateDiagnosisOutput', () => {
 });
 
 // ============================================================
+// P2-v3 B3: teaching_plan 子对象校验
+// ============================================================
+describe('teaching_plan schema (P2-v3 B3)', () => {
+  // ---------- validateDiagnosisSchema ----------
+
+  it('validateDiagnosisSchema 接受完整 teaching_plan 子对象', () => {
+    const obj = {
+      ...makeValidDiagnosisObj(),
+      teaching_plan: {
+        current_teaching_focus_id: 'P019',
+        focus_reason: '角色情绪表达缺少具体行为支撑',
+        next_step: '强化角色内心描写',
+      },
+    };
+    const result = validateDiagnosisSchema(obj);
+    expect(result.valid).toBe(true);
+    expect(result.data!.teaching_plan).toBeDefined();
+    expect(result.data!.teaching_plan!.current_teaching_focus_id).toBe('P019');
+    expect(result.data!.teaching_plan!.focus_reason).toBe('角色情绪表达缺少具体行为支撑');
+    expect(result.data!.teaching_plan!.next_step).toBe('强化角色内心描写');
+  });
+
+  it('validateDiagnosisSchema 接受缺失 teaching_plan（可选字段）', () => {
+    const obj = makeValidDiagnosisObj();
+    const result = validateDiagnosisSchema(obj);
+    expect(result.valid).toBe(true);
+    expect(result.data!.teaching_plan).toBeUndefined();
+  });
+
+  it('validateDiagnosisSchema 接受 teaching_plan = null', () => {
+    const obj = { ...makeValidDiagnosisObj(), teaching_plan: null };
+    const result = validateDiagnosisSchema(obj);
+    expect(result.valid).toBe(true);
+  });
+
+  it('validateDiagnosisSchema 接受空 teaching_plan 对象', () => {
+    const obj = { ...makeValidDiagnosisObj(), teaching_plan: {} };
+    const result = validateDiagnosisSchema(obj);
+    expect(result.valid).toBe(true);
+    expect(result.data!.teaching_plan).toEqual({});
+  });
+
+  it('validateDiagnosisSchema 接受 teaching_plan 中字段为 null', () => {
+    const obj = {
+      ...makeValidDiagnosisObj(),
+      teaching_plan: {
+        current_teaching_focus_id: null,
+        focus_reason: null,
+        next_step: null,
+      },
+    };
+    const result = validateDiagnosisSchema(obj);
+    expect(result.valid).toBe(true);
+  });
+
+  it('validateDiagnosisSchema 接受 teaching_plan 中字段缺失（可选）', () => {
+    const obj = {
+      ...makeValidDiagnosisObj(),
+      teaching_plan: {
+        current_teaching_focus_id: 'P019',
+        // focus_reason 和 next_step 缺失
+      },
+    };
+    const result = validateDiagnosisSchema(obj);
+    expect(result.valid).toBe(true);
+    expect(result.data!.teaching_plan!.current_teaching_focus_id).toBe('P019');
+  });
+
+  // ---------- validateDiagnosisOutput 对象映射 ----------
+
+  it('validateDiagnosisOutput 映射 current_teaching_focus_id 到 DiagnosisResult', () => {
+    const obj = {
+      ...makeValidDiagnosisObj(),
+      teaching_plan: {
+        current_teaching_focus_id: 'P019',
+        focus_reason: 'reason',
+        next_step: 'step',
+      },
+    };
+    const result = validateDiagnosisOutput('text', obj);
+    expect(result.diagnosis).not.toBeNull();
+    expect(result.diagnosis!.current_teaching_focus_id).toBe('P019');
+    expect(result.diagnosis!.focus_reason).toBe('reason');
+  });
+
+  it('validateDiagnosisOutput 漏 teaching_plan 时 current_teaching_focus_id = null', () => {
+    const obj = makeValidDiagnosisObj();
+    const result = validateDiagnosisOutput('text', obj);
+    expect(result.diagnosis).not.toBeNull();
+    expect(result.diagnosis!.current_teaching_focus_id).toBeNull();
+    expect(result.diagnosis!.focus_reason).toBeNull();
+  });
+
+  it('validateDiagnosisOutput: teaching_plan.next_step 有值且 next_focus 为空时回写 next_focus', () => {
+    const obj = {
+      ...makeValidDiagnosisObj(),
+      teaching_plan: {
+        current_teaching_focus_id: 'P019',
+        focus_reason: 'reason',
+        next_step: '强化角色内心描写',
+      },
+      // 删除 next_focus
+    };
+    delete (obj as any).next_focus;
+    const result = validateDiagnosisOutput('text', obj);
+    expect(result.diagnosis!.next_focus).toBe('强化角色内心描写');
+  });
+
+  it('validateDiagnosisOutput: next_focus 有值时保留原值，不被 teaching_plan.next_step 覆盖', () => {
+    const obj = {
+      ...makeValidDiagnosisObj(),
+      next_focus: '原 next_focus',
+      teaching_plan: {
+        current_teaching_focus_id: 'P019',
+        focus_reason: 'reason',
+        next_step: 'teaching_plan 的 next_step',
+      },
+    };
+    const result = validateDiagnosisOutput('text', obj);
+    expect(result.diagnosis!.next_focus).toBe('原 next_focus');
+  });
+
+  it('validateDiagnosisOutput: teaching_plan.next_step 为 null 时不回写 next_focus', () => {
+    const obj = {
+      ...makeValidDiagnosisObj(),
+      teaching_plan: {
+        current_teaching_focus_id: 'P019',
+        focus_reason: 'reason',
+        next_step: null,
+      },
+    };
+    delete (obj as any).next_focus;
+    const result = validateDiagnosisOutput('text', obj);
+    expect(result.diagnosis!.next_focus).toBeNull();
+  });
+
+  it('validateDiagnosisOutput: teaching_plan.current_teaching_focus_id 为 null 时映射为 null', () => {
+    const obj = {
+      ...makeValidDiagnosisObj(),
+      teaching_plan: {
+        current_teaching_focus_id: null,
+        focus_reason: 'reason',
+        next_step: 'step',
+      },
+    };
+    const result = validateDiagnosisOutput('text', obj);
+    expect(result.diagnosis!.current_teaching_focus_id).toBeNull();
+  });
+
+  it('validateDiagnosisOutput: teaching_plan.focus_reason 缺失时映射为 null', () => {
+    const obj = {
+      ...makeValidDiagnosisObj(),
+      teaching_plan: {
+        current_teaching_focus_id: 'P019',
+        // focus_reason 缺失
+        next_step: 'step',
+      },
+    };
+    const result = validateDiagnosisOutput('text', obj);
+    expect(result.diagnosis!.focus_reason).toBeNull();
+  });
+
+  it('validateDiagnosisOutput: teaching_plan = null 时所有 teaching_plan 字段为 null', () => {
+    const obj = { ...makeValidDiagnosisObj(), teaching_plan: null };
+    const result = validateDiagnosisOutput('text', obj);
+    expect(result.diagnosis!.current_teaching_focus_id).toBeNull();
+    expect(result.diagnosis!.focus_reason).toBeNull();
+  });
+
+  it('validateDiagnosisOutput: 完整 teaching_plan + next_focus 同时存在', () => {
+    const obj = {
+      ...makeValidDiagnosisObj(),
+      next_focus: '自然语言 next_focus',
+      teaching_plan: {
+        current_teaching_focus_id: 'P019',
+        focus_reason: '为什么选 P019',
+        next_step: 'teaching_plan next_step',
+      },
+    };
+    const result = validateDiagnosisOutput('text', obj);
+    expect(result.diagnosis!.next_focus).toBe('自然语言 next_focus');
+    expect(result.diagnosis!.current_teaching_focus_id).toBe('P019');
+    expect(result.diagnosis!.focus_reason).toBe('为什么选 P019');
+  });
+});
+
+// ============================================================
 // formatValidationErrors
 // ============================================================
 describe('formatValidationErrors', () => {

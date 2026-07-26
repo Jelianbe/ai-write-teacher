@@ -7,8 +7,10 @@
  * - 活跃症候上下文格式化
  * - 智能截断工具
  */
-import type { Severity } from '../types/db';
+import type { Severity, ConfirmationStatus } from '../types/db';
 import { CONTEXT_BUDGET } from '@/config/shared-constants';
+import { SYNDROME_ENTRIES } from '@/assets/skills/syndrome-diagnosis';
+import { TECHNIQUE_ENTRIES, TECHNIQUE_BY_SYNDROME } from '@/assets/skills/technique-library';
 
 const TOTAL_BUDGET = CONTEXT_BUDGET.TOTAL_BUDGET;
 const PRIMARY_RATIO = CONTEXT_BUDGET.PRIMARY_RATIO;
@@ -54,18 +56,190 @@ export function formatAttachedFilesContext(files: Array<{ file_name: string; fil
   return body ? header + body : null;
 }
 
-/** 构建已锁定症候的 system prompt 上下文（学员未确认，仅做自然语言讨论） */
+/** 构建已锁定症候的 system prompt 上下文 */
 export function formatActiveProblemsDiagnosisOnly(
   problems: Array<{
     syndrome_id: string;
     syndrome_name: string;
     severity: Severity;
+    confirmation_status?: ConfirmationStatus;
   }>,
+  evidenceMap?: Map<string, { evidence: string[]; diagnosedAt: number }>,
 ): string {
-  const lines = problems.map(
-    (p) => `- ${p.syndrome_name} (${p.severity === 'L3' ? '较明显' : p.severity === 'L2' ? '存在' : '轻微'})`,
+  const lines = problems.map((p) => {
+    const confirmLabel = p.confirmation_status === 'confirmed' ? '已确认' : '待确认';
+    const evidence = evidenceMap?.get(p.syndrome_id);
+    if (evidence && evidence.evidence.length > 0) {
+      // 截断到合理长度，避免 token 膨胀：最多 2 条证据，每条最多 60 字
+      const evidenceText = evidence.evidence
+        .slice(0, 2)
+        .map((e) => (e.length > 60 ? e.slice(0, 60) + '...' : e))
+        .join(' / ');
+      return `- ${p.syndrome_name} [${p.severity}][${confirmLabel}]: "${evidenceText}"`;
+    }
+    return `- ${p.syndrome_name} [${p.severity}][${confirmLabel}]`;
+  });
+  return `# 已观察到的文本特征\n\n以下是本会话中已识别的文本特征。标注[待确认]的是系统初步诊断、尚未得到学员确认；标注[已确认]的是学员已认可的特征。\n\n${lines.join('\n')}`;
+}
+
+/**
+ * P2-v3 B4：教学焦点上下文（设计文档 5.6 分级注入用）
+ */
+export interface ActiveFocusContext {
+  focusId: string | null;
+  source: 'ai_suggested' | 'user_override' | 'fallback' | 'none';
+  reason: string;
+}
+
+/**
+ * 构建结构化的 L3 症候详情上下文（按症候组织，合并症候定义+证据+技法）
+ * 将原来三条独立的 system message 合并为一条结构化消息。
+ *
+ * P2-v3 B4：新增 activeFocus 参数，按 focus 分级注入（设计文档 5.6）：
+ * - focus 症候：完整 L3 定义 + 完整技法 + evidence
+ * - 非 focus 症候：ID + 名称 + severity + 确认状态 + 一句诊断理由（无 evidence、无 L3、无技法）
+ * - activeFocus 为 null/undefined：向后兼容，全部完整注入（旧调用方）
+ * - activeFocus.focusId 为 null：无激活 focus，全部简化注入
+ */
+export function buildStructuredSyndromeContext(
+  problems: Array<{
+    syndrome_id: string;
+    syndrome_name: string;
+    severity: Severity;
+    confirmation_status?: ConfirmationStatus;
+  }>,
+  evidenceMap?: Map<string, { evidence: string[]; explanation: string; diagnosedAt: number }>,
+  activeFocus?: ActiveFocusContext | null,
+): string {
+  const severityRank: Record<Severity, number> = { L3: 3, L2: 2, L1: 1 };
+  const sortedProblems = [...problems].sort(
+    (a, b) => (severityRank[b.severity] ?? 0) - (severityRank[a.severity] ?? 0),
   );
-  return `# 已观察到的特征（学员尚未确认，仅做自然语言讨论，不进入训练模式）\n\n以下是你之前识别出的文本特征，但尚未得到学员确认。本轮对话不做任何训练，仅围绕这些特征做自然语言讨论：\n\n${lines.join('\n')}`;
+
+  // 判定是否启用分级注入
+  const hasActiveFocus = activeFocus !== null && activeFocus !== undefined;
+  const focusId = hasActiveFocus ? activeFocus.focusId : null;
+  const focusEnabled = focusId !== null;
+
+  // focus 症候排在最前（若启用分级注入）
+  if (focusEnabled && focusId) {
+    sortedProblems.sort((a, b) => {
+      const aFocus = a.syndrome_id === focusId ? 1 : 0;
+      const bFocus = b.syndrome_id === focusId ? 1 : 0;
+      if (aFocus !== bFocus) return bFocus - aFocus;
+      return severityRank[b.severity] - severityRank[a.severity];
+    });
+  }
+
+  const sections: string[] = [];
+
+  for (const p of sortedProblems) {
+    const confirmLabel = p.confirmation_status === 'confirmed' ? '已确认' : '待确认';
+    const isFocus = focusEnabled && p.syndrome_id === focusId;
+
+    if (isFocus) {
+      // focus 症候：完整 L3 定义 + 完整技法 + evidence
+      const syndromeContent = SYNDROME_ENTRIES[p.syndrome_id] ?? '';
+      const techniqueIds = TECHNIQUE_BY_SYNDROME[p.syndrome_id] ?? [];
+      const techniqueContents = techniqueIds
+        .map((tid) => TECHNIQUE_ENTRIES[tid])
+        .filter(Boolean);
+
+      const evidence = evidenceMap?.get(p.syndrome_id);
+      let evidenceText = '';
+      if (evidence && evidence.evidence.length > 0) {
+        const truncated = evidence.evidence
+          .slice(0, 2)
+          .map((e) => (e.length > 60 ? e.slice(0, 60) + '...' : e))
+          .join(' / ');
+        evidenceText = `\n> 文本证据："${truncated}"\n`;
+      }
+
+      const techniqueSection = techniqueContents.length > 0
+        ? `\n---\n\n**对应技法：**\n\n${techniqueContents.join('\n\n---\n\n')}`
+        : '';
+
+      sections.push(
+        `### ★ 当前教学焦点 ${p.syndrome_id} ${p.syndrome_name} [${p.severity}] [${confirmLabel}]\n${evidenceText}\n${syndromeContent}${techniqueSection}`,
+      );
+    } else if (hasActiveFocus) {
+      // 非 focus 症候（分级注入模式）：简化呈现
+      // ID + 名称 + severity + 确认状态 + 一句诊断理由（无 evidence、无 L3、无技法）
+      const evidence = evidenceMap?.get(p.syndrome_id);
+      const reason = evidence?.explanation
+        ? truncateToOneLine(evidence.explanation, 80)
+        : '';
+      const reasonText = reason ? `：${reason}` : '';
+      sections.push(
+        `- ${p.syndrome_id} ${p.syndrome_name} [${p.severity}] [${confirmLabel}]${reasonText}`,
+      );
+    } else {
+      // 向后兼容（未传 activeFocus）：完整注入（旧逻辑）
+      const syndromeContent = SYNDROME_ENTRIES[p.syndrome_id] ?? '';
+      const techniqueIds = TECHNIQUE_BY_SYNDROME[p.syndrome_id] ?? [];
+      const techniqueContents = techniqueIds
+        .map((tid) => TECHNIQUE_ENTRIES[tid])
+        .filter(Boolean);
+
+      const evidence = evidenceMap?.get(p.syndrome_id);
+      let evidenceText = '';
+      if (evidence && evidence.evidence.length > 0) {
+        const truncated = evidence.evidence
+          .slice(0, 2)
+          .map((e) => (e.length > 60 ? e.slice(0, 60) + '...' : e))
+          .join(' / ');
+        evidenceText = `\n> 文本证据："${truncated}"\n`;
+      }
+
+      const techniqueSection = techniqueContents.length > 0
+        ? `\n---\n\n**对应技法：**\n\n${techniqueContents.join('\n\n---\n\n')}`
+        : '';
+
+      sections.push(
+        `### ${p.syndrome_id} ${p.syndrome_name} [${p.severity}] [${confirmLabel}]\n${evidenceText}\n${syndromeContent}${techniqueSection}`,
+      );
+    }
+  }
+
+  // 构建头部说明
+  let header: string;
+  if (focusEnabled && focusId && activeFocus) {
+    const sourceLabel = {
+      ai_suggested: 'AI 建议',
+      user_override: '学员选择',
+      fallback: '系统兜底',
+      none: '无',
+    }[activeFocus.source];
+    header = `## 活跃症候详情（教学焦点：${focusId}，来源：${sourceLabel}）
+
+当前教学焦点已激活，下方★标记的症候注入完整定义、技法与证据，请围绕该症候展开教学。
+其余症候仅提供概览（无完整定义、无证据、无技法），供你了解全局，不要主动展开。
+
+学员确认状态标注在方括号中：[待确认] 或 [已确认]。`;
+  } else if (hasActiveFocus) {
+    header = `## 活跃症候概览（未激活教学焦点）
+
+本轮未激活教学焦点，仅提供症候概览（无完整定义、无证据、无技法）。
+请在下一轮 teaching_plan.current_teaching_focus_id 中明确教学重点。`;
+  } else {
+    header = `## 活跃症候详情（按严重度排序）
+
+以下是本会话中已识别的文本特征及详细说明。每条特征包含证据、定义和对应教学方法。
+学员确认状态标注在方括号中：[待确认] 或 [已确认]。`;
+  }
+
+  return `${header}
+
+---
+
+${sections.join('\n\n---\n\n')}`;
+}
+
+/** 将文本截断为一行（按句号/分号分割取第一句，超长时追加省略号） */
+function truncateToOneLine(text: string, maxLen: number): string {
+  const firstSentence = text.split(/[。；;\n]/)[0] ?? text;
+  if (firstSentence.length <= maxLen) return firstSentence;
+  return firstSentence.slice(0, maxLen) + '...';
 }
 
 export async function buildReferencesContext(
