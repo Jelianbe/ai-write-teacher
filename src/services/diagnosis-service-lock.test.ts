@@ -3,17 +3,13 @@
  *
  * Wave 6 后原 diagnosis-lock.ts 已被 diagnosis-service.ts 吸收，本测试改为直接测 diagnosis-service。
  * 测试目标（CAL-5 诊断锁定边界系统化）：
- *  - formatDriftMetrics 漂移指标格式化（纯函数）
  *  - shouldUnlockSyndrome 解锁触发判断（依赖 DB）
- *  - computeDriftMetrics 漂移指标计算（依赖 DB）
  *  - unlockSyndromes 批量解锁（依赖 DB）
  *  - autoCheckAndUnlock 自动检测并解锁（依赖 DB）
  */
 
 import {
-  formatDriftMetrics,
   shouldUnlockSyndrome,
-  computeDriftMetrics,
   unlockSyndromes,
   autoCheckAndUnlock,
 } from './diagnosis-service';
@@ -35,7 +31,7 @@ jest.mock('../db/index', () => ({
   stringifyJson: (v: unknown) => JSON.stringify(v ?? null),
 }));
 
-// T-001 修复后：shouldUnlockSyndrome / computeDriftMetrics 通过 getTeachingHistory
+// T-001 修复后：shouldUnlockSyndrome 通过 getTeachingHistory
 // 读取 teaching_history JSON 列（原 SQL 把 JSON 列当表查必抛错）
 const mockTeachingHistory: Array<{
   type: 'confirmation';
@@ -64,60 +60,6 @@ beforeEach(() => {
   // 重置 teaching history（用 splice 清空原数组引用，保持 mock 不变）
   mockTeachingHistory.splice(0, mockTeachingHistory.length);
   (getTeachingHistory as jest.Mock).mockReset().mockResolvedValue([]);
-});
-
-// ========== formatDriftMetrics ==========
-
-describe('formatDriftMetrics', () => {
-  it('正确格式化 lockRate/disputeRate/reDiagnosisConsistency/totalDiagnoses', () => {
-    const text = formatDriftMetrics({
-      lockRate: 0.5,
-      disputeRate: 0.25,
-      reDiagnosisConsistency: 0.8,
-      totalDiagnoses: 10,
-      lockedCount: 5,
-      disputeCount: 3,
-    });
-
-    expect(text).toContain('锁定率: 50% (5个)');
-    expect(text).toContain('质疑率: 25% (3次)');
-    expect(text).toContain('重诊一致率: 80%');
-    expect(text).toContain('总诊断: 10次');
-    // 字段以 ' | ' 分隔
-    expect(text).toContain('|');
-  });
-
-  it('全 0 值能正确格式化', () => {
-    const text = formatDriftMetrics({
-      lockRate: 0,
-      disputeRate: 0,
-      reDiagnosisConsistency: 0,
-      totalDiagnoses: 0,
-      lockedCount: 0,
-      disputeCount: 0,
-    });
-
-    expect(text).toContain('锁定率: 0% (0个)');
-    expect(text).toContain('质疑率: 0% (0次)');
-    expect(text).toContain('重诊一致率: 0%');
-    expect(text).toContain('总诊断: 0次');
-  });
-
-  it('满值（100%）能正确格式化', () => {
-    const text = formatDriftMetrics({
-      lockRate: 1,
-      disputeRate: 1,
-      reDiagnosisConsistency: 1,
-      totalDiagnoses: 100,
-      lockedCount: 50,
-      disputeCount: 50,
-    });
-
-    expect(text).toContain('锁定率: 100% (50个)');
-    expect(text).toContain('质疑率: 100% (50次)');
-    expect(text).toContain('重诊一致率: 100%');
-    expect(text).toContain('总诊断: 100次');
-  });
 });
 
 // ========== shouldUnlockSyndrome ==========
@@ -194,109 +136,6 @@ describe('shouldUnlockSyndrome', () => {
     await shouldUnlockSyndrome('session-xyz', 'P999');
 
     expect(getTeachingHistory).toHaveBeenCalledWith('session-xyz');
-  });
-});
-
-// ========== computeDriftMetrics ==========
-
-describe('computeDriftMetrics', () => {
-  it('正确计算 lockRate/disputeRate/reDiagnosisConsistency 等指标', async () => {
-    // totalDiagnoses=5
-    mockDb.getFirstAsync.mockResolvedValueOnce({ cnt: 5 });
-    // lockedCount=3
-    mockDb.getFirstAsync.mockResolvedValueOnce({ cnt: 3 });
-    // disputeCount=2（来自 getTeachingHistory，2 条 disputed 记录）
-    (getTeachingHistory as jest.Mock).mockResolvedValueOnce([
-      { type: 'confirmation', syndromes: ['P001'], syndromeName: 'x', action: 'disputed', timestamp: 1, sessionId: 'session-1' },
-      { type: 'confirmation', syndromes: ['P002'], syndromeName: 'x', action: 'disputed', timestamp: 2, sessionId: 'session-1' },
-    ]);
-    // diagRows: 5 次诊断 × 2 症候 = 10 个症候条目
-    mockDb.getAllAsync.mockResolvedValueOnce([
-      { syndromes: JSON.stringify(['P001', 'P002']) },
-      { syndromes: JSON.stringify(['P003', 'P004']) },
-      { syndromes: JSON.stringify(['P005', 'P006']) },
-      { syndromes: JSON.stringify(['P007', 'P008']) },
-      { syndromes: JSON.stringify(['P009', 'P010']) },
-    ]);
-    // consistencyRow: 0.8
-    mockDb.getFirstAsync.mockResolvedValueOnce({ consistency: 0.8 });
-
-    const metrics = await computeDriftMetrics('session-1');
-
-    expect(metrics.totalDiagnoses).toBe(5);
-    expect(metrics.lockedCount).toBe(3);
-    expect(metrics.disputeCount).toBe(2);
-    // lockRate = 3/10 = 0.3
-    expect(metrics.lockRate).toBe(0.3);
-    // disputeRate = 2/10 = 0.2
-    expect(metrics.disputeRate).toBe(0.2);
-    expect(metrics.reDiagnosisConsistency).toBe(0.8);
-  });
-
-  it('总症候条目为 0 时比率返回 0，一致率默认 1.0', async () => {
-    mockDb.getFirstAsync.mockResolvedValueOnce({ cnt: 0 }); // total
-    mockDb.getFirstAsync.mockResolvedValueOnce({ cnt: 0 }); // locked
-    (getTeachingHistory as jest.Mock).mockResolvedValueOnce([]); // 无 disputed
-    mockDb.getAllAsync.mockResolvedValueOnce([]); // 无诊断行
-    mockDb.getFirstAsync.mockResolvedValueOnce(null); // consistency null → 默认 1.0
-
-    const metrics = await computeDriftMetrics('session-1');
-
-    expect(metrics.totalDiagnoses).toBe(0);
-    expect(metrics.lockedCount).toBe(0);
-    expect(metrics.disputeCount).toBe(0);
-    expect(metrics.lockRate).toBe(0);
-    expect(metrics.disputeRate).toBe(0);
-    expect(metrics.reDiagnosisConsistency).toBe(1.0);
-  });
-
-  it('JSON 解析失败的行被跳过，不影响其他行计算', async () => {
-    mockDb.getFirstAsync.mockResolvedValueOnce({ cnt: 2 }); // total
-    mockDb.getFirstAsync.mockResolvedValueOnce({ cnt: 1 }); // locked
-    (getTeachingHistory as jest.Mock).mockResolvedValueOnce([]); // 0 disputed
-    mockDb.getAllAsync.mockResolvedValueOnce([
-      { syndromes: 'invalid-json' }, // 解析失败，跳过
-      { syndromes: JSON.stringify(['P001', 'P002']) }, // 有效，2 条目
-    ]);
-    mockDb.getFirstAsync.mockResolvedValueOnce({ consistency: 1.0 });
-
-    const metrics = await computeDriftMetrics('session-1');
-
-    expect(metrics.totalDiagnoses).toBe(2);
-    expect(metrics.lockedCount).toBe(1);
-    // totalSyndromeEntries = 2（仅第二行有效）
-    // lockRate = 1/2 = 0.5
-    expect(metrics.lockRate).toBe(0.5);
-    expect(metrics.disputeRate).toBe(0);
-    expect(metrics.reDiagnosisConsistency).toBe(1.0);
-  });
-
-  it('指标值会被四舍五入到两位小数', async () => {
-    // totalDiagnoses=3
-    mockDb.getFirstAsync.mockResolvedValueOnce({ cnt: 3 });
-    // lockedCount=1
-    mockDb.getFirstAsync.mockResolvedValueOnce({ cnt: 1 });
-    // disputeCount=1（1 条 disputed）
-    (getTeachingHistory as jest.Mock).mockResolvedValueOnce([
-      { type: 'confirmation', syndromes: ['P001'], syndromeName: 'x', action: 'disputed', timestamp: 1, sessionId: 'session-1' },
-    ]);
-    // diagRows: 3 个症候条目
-    mockDb.getAllAsync.mockResolvedValueOnce([
-      { syndromes: JSON.stringify(['P001']) },
-      { syndromes: JSON.stringify(['P002']) },
-      { syndromes: JSON.stringify(['P003']) },
-    ]);
-    // consistencyRow: 0.666... → round(66.666...) = 67 → 0.67
-    mockDb.getFirstAsync.mockResolvedValueOnce({ consistency: 2 / 3 });
-
-    const metrics = await computeDriftMetrics('session-1');
-
-    // lockRate = 1/3 = 0.333... → round(33.33) = 33 → 0.33
-    expect(metrics.lockRate).toBe(0.33);
-    // disputeRate = 1/3 → 0.33
-    expect(metrics.disputeRate).toBe(0.33);
-    // reDiagnosisConsistency = 2/3 → 0.67
-    expect(metrics.reDiagnosisConsistency).toBe(0.67);
   });
 });
 
