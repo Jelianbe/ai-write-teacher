@@ -182,7 +182,7 @@ git diff HEAD~1 HEAD --stat -- src/services/chat-service.ts \
 DAO-AUDIT-001: remove dual truth source (updateAttitude + updateAttitudePreference) + remove over-export (getStudentModel + createStudentModel)
 ```
 
-**Commit Hash**: `f616e30`
+**Commit Hash**: `4f322d7`（注：git commit 时四闸门禁自动运行，最终 hash 见 `git log -1 --oneline`）
 
 ---
 
