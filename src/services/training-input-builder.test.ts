@@ -17,6 +17,7 @@ import { getTeachingHistory } from '../db/dao/student-model-dao';
 import type {
   DiagnosisRecord,
   ConfirmationRecord,
+  TrainingRecord,
 } from '../db/dao/student-model-dao';
 
 jest.mock('../db/dao/student-model-dao', () => ({
@@ -62,6 +63,21 @@ function mkConfirmation(
     rec.severity = severity;
   }
   return rec;
+}
+
+function mkTraining(
+  syndromeId: string,
+  result: 'passed' | 'partial' | 'failed',
+  timestamp: number,
+  sessionId = 'sess-1',
+): TrainingRecord {
+  return {
+    type: 'training',
+    syndromeId,
+    result,
+    timestamp,
+    sessionId,
+  };
 }
 
 // ─── A. 数据提取正确性 ──────────────────────────────────────
@@ -271,5 +287,119 @@ describe('D. 边界与异常', () => {
     expect(result).not.toBeNull();
     expect(result!.severityInput.currentSeverity).toBe('L1');
     expect(result!.severityInput.previousSeverity).toBe('L1');
+  });
+});
+
+// ─── E. TrainingRecord 字段计算（B3c-1） ────────────────────────
+describe('E. TrainingRecord 字段计算', () => {
+  beforeEach(() => {
+    mockedGetTeachingHistory.mockReset();
+  });
+
+  it('E1: 0 条 TrainingRecord → passCount=0, totalCount=0, consecutiveFailures=0, consecutivePasses=0, trainingCount=0', async () => {
+    mockedGetTeachingHistory.mockResolvedValue([
+      mkDiagnosis(['S1'], 'L2', 1000),
+      mkDiagnosis(['S1'], 'L3', 2000),
+    ]);
+    const result = await buildTrainingInputForActiveSyndrome('s1', 'S1', {
+      currentSeverity: 'L3',
+    });
+    expect(result).not.toBeNull();
+    expect(result!.passRateInput.passCount).toBe(0);
+    expect(result!.passRateInput.totalCount).toBe(0);
+    expect(result!.deteriorationInput.consecutiveFailures).toBe(0);
+    expect(result!.stateTransitionInput.consecutivePasses).toBe(0);
+    expect(result!.minDataInput.trainingCount).toBe(0);
+  });
+
+  it('E2: 3 条 TrainingRecord（pass/pass/pass）→ passCount=3, totalCount=3, consecutivePasses=3', async () => {
+    mockedGetTeachingHistory.mockResolvedValue([
+      mkDiagnosis(['S1'], 'L2', 1000),
+      mkDiagnosis(['S1'], 'L3', 2000),
+      mkTraining('S1', 'passed', 1100),
+      mkTraining('S1', 'passed', 1200),
+      mkTraining('S1', 'passed', 1300),
+    ]);
+    const result = await buildTrainingInputForActiveSyndrome('s1', 'S1', {
+      currentSeverity: 'L3',
+    });
+    expect(result).not.toBeNull();
+    expect(result!.passRateInput.passCount).toBe(3);
+    expect(result!.passRateInput.totalCount).toBe(3);
+    expect(result!.stateTransitionInput.consecutivePasses).toBe(3);
+    expect(result!.deteriorationInput.consecutiveFailures).toBe(0);
+    expect(result!.minDataInput.trainingCount).toBe(3);
+  });
+
+  it('E3: 3 条 TrainingRecord（fail/fail/fail）→ consecutiveFailures=3, passCount=0', async () => {
+    mockedGetTeachingHistory.mockResolvedValue([
+      mkDiagnosis(['S1'], 'L2', 1000),
+      mkDiagnosis(['S1'], 'L3', 2000),
+      mkTraining('S1', 'failed', 1100),
+      mkTraining('S1', 'failed', 1200),
+      mkTraining('S1', 'failed', 1300),
+    ]);
+    const result = await buildTrainingInputForActiveSyndrome('s1', 'S1', {
+      currentSeverity: 'L3',
+    });
+    expect(result).not.toBeNull();
+    expect(result!.passRateInput.passCount).toBe(0);
+    expect(result!.passRateInput.totalCount).toBe(3);
+    expect(result!.deteriorationInput.consecutiveFailures).toBe(3);
+    expect(result!.stateTransitionInput.consecutivePasses).toBe(0);
+  });
+
+  it('E4: 3 条 TrainingRecord（pass/fail/pass）→ consecutiveFailures=0, consecutivePasses=1', async () => {
+    mockedGetTeachingHistory.mockResolvedValue([
+      mkDiagnosis(['S1'], 'L2', 1000),
+      mkDiagnosis(['S1'], 'L3', 2000),
+      mkTraining('S1', 'passed', 1100),
+      mkTraining('S1', 'failed', 1200),
+      mkTraining('S1', 'passed', 1300),
+    ]);
+    const result = await buildTrainingInputForActiveSyndrome('s1', 'S1', {
+      currentSeverity: 'L3',
+    });
+    expect(result).not.toBeNull();
+    expect(result!.passRateInput.passCount).toBe(2);
+    expect(result!.passRateInput.totalCount).toBe(3);
+    expect(result!.deteriorationInput.consecutiveFailures).toBe(0);
+    expect(result!.stateTransitionInput.consecutivePasses).toBe(1);
+  });
+
+  it('E5: 3 条 TrainingRecord（pass/fail/fail）→ consecutiveFailures=2, consecutivePasses=0', async () => {
+    mockedGetTeachingHistory.mockResolvedValue([
+      mkDiagnosis(['S1'], 'L2', 1000),
+      mkDiagnosis(['S1'], 'L3', 2000),
+      mkTraining('S1', 'passed', 1100),
+      mkTraining('S1', 'failed', 1200),
+      mkTraining('S1', 'failed', 1300),
+    ]);
+    const result = await buildTrainingInputForActiveSyndrome('s1', 'S1', {
+      currentSeverity: 'L3',
+    });
+    expect(result).not.toBeNull();
+    expect(result!.passRateInput.passCount).toBe(1);
+    expect(result!.passRateInput.totalCount).toBe(3);
+    expect(result!.deteriorationInput.consecutiveFailures).toBe(2);
+    expect(result!.stateTransitionInput.consecutivePasses).toBe(0);
+  });
+
+  it('E6: TrainingRecord 属其他症候 → 不计入本症候统计，count=0', async () => {
+    mockedGetTeachingHistory.mockResolvedValue([
+      mkDiagnosis(['S1'], 'L2', 1000),
+      mkDiagnosis(['S1'], 'L3', 2000),
+      mkTraining('S2', 'passed', 1100),
+      mkTraining('S2', 'failed', 1200),
+    ]);
+    const result = await buildTrainingInputForActiveSyndrome('s1', 'S1', {
+      currentSeverity: 'L3',
+    });
+    expect(result).not.toBeNull();
+    expect(result!.passRateInput.passCount).toBe(0);
+    expect(result!.passRateInput.totalCount).toBe(0);
+    expect(result!.deteriorationInput.consecutiveFailures).toBe(0);
+    expect(result!.stateTransitionInput.consecutivePasses).toBe(0);
+    expect(result!.minDataInput.trainingCount).toBe(0);
   });
 });

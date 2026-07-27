@@ -57,6 +57,18 @@ jest.mock('../db/dao/teaching-state-dao', () => ({
 
 jest.mock('../db/dao/diagnosis-dao', () => ({
   listActiveProblems: jest.fn(() => Promise.resolve([])),
+  getLatestEvidenceForSyndromes: jest.fn(() => Promise.resolve(new Map())),
+  getLatestTeachingFocus: jest.fn(() => Promise.resolve(null)),
+  getRecentFocusHistory: jest.fn(() => Promise.resolve([])),
+}));
+
+jest.mock('../db/dao/student-model-dao', () => ({
+  appendTeachingHistory: jest.fn(() => Promise.resolve()),
+}));
+
+jest.mock('../db/index', () => ({
+  ...jest.requireActual('../db/index'),
+  nowSec: jest.fn(() => 1000),
 }));
 
 jest.mock('../db/dao/reference-dao', () => ({
@@ -145,13 +157,17 @@ import { insertEditorObservation } from '../db/dao/editor-observation-dao';
 import { updatePhase, updateBeginnerLevel } from '../db/dao/teaching-state-dao';
 import { REVIEWER_GATE, TEACHER_GATE } from '@/config/shared-constants';
 import type { Chapter } from '../types/db';
+import { appendTeachingHistory } from '../db/dao/student-model-dao';
+import { listActiveProblems } from '../db/dao/diagnosis-dao';
 
 const mockedCallReviewer = callReviewer as jest.Mock;
+const mockedAppendTeachingHistory = appendTeachingHistory as jest.Mock;
 const mockedCallEditorStream = callEditorStream as jest.Mock;
 const mockedCallTeacherStream = callTeacherStream as jest.Mock;
 const mockedStreamChat = streamChat as jest.Mock;
 const mockedGetPrimaryReference = getPrimaryReference as jest.Mock;
 const mockedGetChapter = getChapter as jest.Mock;
+const mockedListActiveProblems = listActiveProblems as jest.Mock;
 const mockedValidateDiagnosisOutput = validateDiagnosisOutput as jest.Mock;
 // R1：observation 持久化 mock 引用
 const mockedInsertEditorObservation = insertEditorObservation as jest.Mock;
@@ -1509,5 +1525,91 @@ describe('sendMessage - R1 Editor observation 持久化', () => {
     // editorResult 完整传入
     expect(callArgs.editorResult.observations).toHaveLength(5);
     expect(callArgs.editorResult.intent_confidence).toBe('high');
+  });
+});
+
+// ========== sendMessage - TrainingRecord 持久化（DESIGN-002-B3c-1） ==========
+
+describe('sendMessage - TrainingRecord 持久化 (DESIGN-002-B3c-1)', () => {
+  beforeEach(() => {
+    jest.clearAllMocks();
+    setReviewerGateEnabled(false);
+    setTeacherGateEnabled(false);
+    mockedGetPrimaryReference.mockResolvedValue(null);
+    mockedGetChapter.mockResolvedValue(null);
+    mockedCallReviewer.mockResolvedValue(null);
+    mockedCallEditorStream.mockResolvedValue({
+      displayContent: '编辑观察正文',
+      observation: null,
+    });
+    mockedCallTeacherStream.mockResolvedValue({
+      displayContent: '',
+      teacher: null,
+    });
+    mockedValidateDiagnosisOutput.mockImplementation((display: string) => ({
+      passed: true,
+      displayContent: display,
+      diagnosis: null,
+      errors: [],
+    }));
+    mockedListActiveProblems.mockResolvedValue([
+      { syndrome_id: 'P001', syndrome_name: '测试症候', severity: 'L2', confirmation_status: 'confirmed', confirmed_at: 1000 },
+    ]);
+  });
+
+  it('TR-B1: FEEDBACK 阶段 + "达标" + 有 activeProblems → appendTeachingHistory 被调用，record.type="training", result="passed"', async () => {
+    mockedStreamChat.mockImplementation(
+      async (
+        _messages: ChatMessage[],
+        callback: (r: { content: string; isDone: boolean }) => void,
+      ) => {
+        callback({ content: '训练达标了，很好', isDone: false });
+        callback({ content: '', isDone: true });
+      },
+    );
+
+    const callbacks = {
+      onStream: jest.fn(),
+      onComplete: jest.fn().mockResolvedValue(undefined),
+      onError: jest.fn(),
+    };
+
+    await sendMessage('session-1', '用户消息', callbacks, {
+      phase: 'P0_ENGAGE',
+      attitude: 'doubao',
+    }, 'FEEDBACK');
+
+    expect(mockedAppendTeachingHistory).toHaveBeenCalledTimes(1);
+    const record = mockedAppendTeachingHistory.mock.calls[0][1];
+    expect(record.type).toBe('training');
+    expect(record.syndromeId).toBe('P001');
+    expect(record.result).toBe('passed');
+    expect(record.timestamp).toBe(1000);
+    expect(record.sessionId).toBe('session-1');
+  });
+
+  it('TR-B2: 非 FEEDBACK 阶段 + "达标" → 不写入 TrainingRecord', async () => {
+    mockedStreamChat.mockImplementation(
+      async (
+        _messages: ChatMessage[],
+        callback: (r: { content: string; isDone: boolean }) => void,
+      ) => {
+        callback({ content: '训练达标了，很好', isDone: false });
+        callback({ content: '', isDone: true });
+      },
+    );
+
+    const callbacks = {
+      onStream: jest.fn(),
+      onComplete: jest.fn().mockResolvedValue(undefined),
+      onError: jest.fn(),
+    };
+
+    await sendMessage('session-1', '用户消息', callbacks, {
+      phase: 'P0_ENGAGE',
+      attitude: 'doubao',
+    }, 'DIAGNOSIS');
+
+    expect(mockedAppendTeachingHistory).not.toHaveBeenCalled();
   });
 });

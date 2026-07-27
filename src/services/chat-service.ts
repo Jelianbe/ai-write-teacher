@@ -19,6 +19,8 @@ import {
   getLatestTeachingFocus,
   getRecentFocusHistory,
 } from '../db/dao/diagnosis-dao';
+import { appendTeachingHistory } from '../db/dao/student-model-dao';
+import { nowSec } from '../db/index';
 import { listReferencesOfSession, getPrimaryReference } from '../db/dao/reference-dao';
 import { buildStudentContext } from './student-profile';
 import { validateDiagnosisOutput, formatValidationErrors } from './diagnosis-validator';
@@ -187,6 +189,11 @@ export async function sendMessage(
 
     // 2.6 获取活跃症候（用于跨轮次上下文注入 + L3 检索）
     const activeProblems = await listActiveProblems(sessionId);
+
+    let trainingSyndromeId: string | undefined;
+    if (activeProblems.length > 0) {
+      trainingSyndromeId = activeProblems[0].syndrome_id;
+    }
 
     // 3. 拼接 system prompt（三级加载：L1 常驻 + L2 按需）
     const { systemPrompt } = buildSystemPromptV2({
@@ -370,6 +377,10 @@ export async function sendMessage(
             focusResult.activatedFocusId,
           );
         }
+      }
+
+      if (focusResult.activatedFocusId) {
+        trainingSyndromeId = focusResult.activatedFocusId;
       }
 
       // 4.2.7 训练评估注入（B3b：让 training-evaluator 输出进入上下文）
@@ -728,6 +739,28 @@ export async function sendMessage(
       // trainingResult 基于原 displayContent（不含 Teacher 反馈，避免误触发训练结果解析）
       const trainingResult = parseTrainingResult(displayContent);
       if (trainingResult && subphase === 'FEEDBACK') {
+        try {
+          if (trainingSyndromeId) {
+            const trainingRecord = {
+              type: 'training' as const,
+              syndromeId: trainingSyndromeId,
+              result: trainingResult,
+              timestamp: nowSec(),
+              sessionId,
+            };
+            await appendTeachingHistory(sessionId, trainingRecord);
+            if (__DEV__) {
+              console.log(
+                '[TrainingRecord] 已写入 teaching_history',
+                '症候:', trainingSyndromeId,
+                '结果:', trainingResult,
+              );
+            }
+          }
+        } catch (e) {
+          if (__DEV__) console.warn('[TrainingRecord] 写入失败', e);
+        }
+
         onTrainingResult?.(trainingResult);
       }
 

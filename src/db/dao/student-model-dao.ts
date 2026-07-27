@@ -22,7 +22,16 @@ export interface ConfirmationRecord {
   sessionId: string;
 }
 
-export type TeachingHistoryRecord = DiagnosisRecord | ConfirmationRecord;
+export interface TrainingRecord {
+  type: 'training';
+  syndromeId: string;
+  result: 'passed' | 'partial' | 'failed';
+  difficulty?: 1 | 2 | 3;
+  timestamp: number;
+  sessionId: string;
+}
+
+export type TeachingHistoryRecord = DiagnosisRecord | ConfirmationRecord | TrainingRecord;
 
 export async function getStudentModel(sessionId: string): Promise<StudentModelRow | null> {
   const db = await getDb();

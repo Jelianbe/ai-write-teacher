@@ -30,7 +30,7 @@
 import type { TrainingInjectionInput } from './context-injector';
 import type { Severity } from '../types/db';
 import { getTeachingHistory } from '../db/dao/student-model-dao';
-import type { DiagnosisRecord, ConfirmationRecord } from '../db/dao/student-model-dao';
+import type { DiagnosisRecord, ConfirmationRecord, TrainingRecord } from '../db/dao/student-model-dao';
 
 /** 数据不足阈值：少于 2 条诊断无法判断趋势（无 previousSeverity 可比对） */
 const MIN_DIAGNOSIS_COUNT_FOR_TREND = 2;
@@ -62,6 +62,36 @@ export async function buildTrainingInputForActiveSyndrome(
       .sort((a, b) => b.timestamp - a.timestamp);
 
     const diagnosisCount = diagnosisRecords.length;
+
+    // 筛选目标症候的 TrainingRecord，按时间正序
+    const trainingRecords = history
+      .filter((r): r is TrainingRecord =>
+        r.type === 'training' && r.syndromeId === syndromeId
+      )
+      .sort((a, b) => a.timestamp - b.timestamp);
+
+    // 计算连续失败次数（从末尾倒序）
+    let consecutiveFailures = 0;
+    for (let i = trainingRecords.length - 1; i >= 0; i--) {
+      if (trainingRecords[i].result === 'failed') {
+        consecutiveFailures++;
+      } else {
+        break;
+      }
+    }
+
+    // 计算连续通过次数（从末尾倒序）
+    let consecutivePasses = 0;
+    for (let i = trainingRecords.length - 1; i >= 0; i--) {
+      if (trainingRecords[i].result === 'passed') {
+        consecutivePasses++;
+      } else {
+        break;
+      }
+    }
+
+    const passCount = trainingRecords.filter(r => r.result === 'passed').length;
+    const totalCount = trainingRecords.length;
 
     // 数据不足时跳过注入（§4.3：diagnosisCount < 2）
     if (diagnosisCount < MIN_DIAGNOSIS_COUNT_FOR_TREND) {
@@ -110,16 +140,14 @@ export async function buildTrainingInputForActiveSyndrome(
         previousSeverity,
         occurrenceCount,
       },
-      // 待 3c 接入 TrainingRecord
-      passRateInput: { passCount: 0, totalCount: 0 },
+      passRateInput: { passCount, totalCount },
       fsrsStability: null,
       deteriorationInput: {
         syndromeId,
         currentSeverity: activeProblemMeta.currentSeverity,
         previousSeverity,
         wasResolvedToL1,
-        // 待 3c 接入 TrainingRecord
-        consecutiveFailures: 0,
+        consecutiveFailures,
         reboundPattern: false,
         gapDays,
         // 保守值，不主动计算（§4.2）
@@ -129,8 +157,7 @@ export async function buildTrainingInputForActiveSyndrome(
       stateTransitionInput: {
         trainingStarted: false,
         consecutiveLowSeverity,
-        // 待 3c 接入 TrainingRecord
-        consecutivePasses: 0,
+        consecutivePasses,
         fsrsIntervalDays: 0,
         consolidationObservations: 0,
         relapseDetected: false,
@@ -138,8 +165,7 @@ export async function buildTrainingInputForActiveSyndrome(
       },
       minDataInput: {
         diagnosisCount,
-        // 待 3c 接入 TrainingRecord
-        trainingCount: 0,
+        trainingCount: trainingRecords.length,
         consolidationObservations: 0,
       },
     };
