@@ -1,5 +1,5 @@
 import { getDb, uuid, nowSec, stringifyJson, parseJson } from '../index';
-import type { StudentModelRow, AttitudeLevel } from '../../types/db';
+import type { StudentModelRow } from '../../types/db';
 import type { OnboardingData } from '../../types/profile';
 
 export interface DiagnosisRecord {
@@ -33,7 +33,7 @@ export interface TrainingRecord {
 
 export type TeachingHistoryRecord = DiagnosisRecord | ConfirmationRecord | TrainingRecord;
 
-export async function getStudentModel(sessionId: string): Promise<StudentModelRow | null> {
+async function getStudentModel(sessionId: string): Promise<StudentModelRow | null> {
   const db = await getDb();
   return db.getFirstAsync<StudentModelRow>(
     `SELECT * FROM student_model WHERE session_id = ? LIMIT 1`,
@@ -41,7 +41,7 @@ export async function getStudentModel(sessionId: string): Promise<StudentModelRo
   );
 }
 
-export async function createStudentModel(sessionId: string): Promise<string> {
+async function createStudentModel(sessionId: string): Promise<string> {
   const db = await getDb();
   const id = uuid();
   const now = nowSec();
@@ -57,17 +57,6 @@ async function ensureStudentModel(sessionId: string): Promise<string> {
   const existing = await getStudentModel(sessionId);
   if (existing) return existing.id;
   return createStudentModel(sessionId);
-}
-
-export async function updateAttitudePreference(
-  sessionId: string,
-  attitude: AttitudeLevel,
-): Promise<void> {
-  const db = await getDb();
-  await db.runAsync(
-    `UPDATE student_model SET attitude_preference = ?, updated_at = ? WHERE session_id = ?`,
-    [attitude, nowSec(), sessionId],
-  );
 }
 
 export async function appendTeachingHistory(

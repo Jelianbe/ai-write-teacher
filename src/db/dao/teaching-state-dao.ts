@@ -20,17 +20,6 @@ export async function updatePhase(
   );
 }
 
-export async function updateAttitude(
-  sessionId: string,
-  attitude: AttitudeLevel,
-): Promise<void> {
-  const db = await getDb();
-  await db.runAsync(
-    `UPDATE teaching_state SET attitude_level = ?, updated_at = ? WHERE session_id = ?`,
-    [attitude, nowSec(), sessionId],
-  );
-}
-
 export async function updateSubphase(
   sessionId: string,
   subphase: string | null,

@@ -1,7 +1,4 @@
 import {
-  getStudentModel,
-  createStudentModel,
-  updateAttitudePreference,
   appendTeachingHistory,
   getTeachingHistory,
   updateOnboardingData,
@@ -31,57 +28,6 @@ beforeEach(() => {
 });
 
 describe('student-model-dao', () => {
-  describe('getStudentModel', () => {
-    test('返回学员模型', async () => {
-      const model = {
-        id: 'sm-1',
-        session_id: 's1',
-        attitude_preference: 'exploratory' as const,
-        teaching_history: '[]',
-        onboarding_data: null,
-        created_at: 1700000000,
-        updated_at: 1700000000,
-      };
-      mockDb.getFirstAsync.mockResolvedValueOnce(model);
-
-      const result = await getStudentModel('s1');
-
-      expect(result).toEqual(model);
-    });
-
-    test('不存在时返回 null', async () => {
-      mockDb.getFirstAsync.mockResolvedValueOnce(null);
-
-      const result = await getStudentModel('s1');
-
-      expect(result).toBeNull();
-    });
-  });
-
-  describe('createStudentModel', () => {
-    test('创建学员模型并返回 ID', async () => {
-      const id = await createStudentModel('s1');
-
-      expect(id).toBe('mock-uuid-sm');
-      // NULL 和 '[]' 是 SQL 字面量，不在绑定参数中
-      expect(mockDb.runAsync).toHaveBeenCalledWith(
-        expect.stringContaining('INSERT INTO student_model'),
-        ['mock-uuid-sm', 's1', 1700000000, 1700000000],
-      );
-    });
-  });
-
-  describe('updateAttitudePreference', () => {
-    test('更新态度偏好', async () => {
-      await updateAttitudePreference('s1', 'doubao');
-
-      expect(mockDb.runAsync).toHaveBeenCalledWith(
-        expect.stringContaining('UPDATE student_model SET attitude_preference'),
-        ['doubao', 1700000000, 's1'],
-      );
-    });
-  });
-
   describe('appendTeachingHistory', () => {
     test('首次追加：从空数组开始', async () => {
       mockDb.getFirstAsync.mockResolvedValueOnce({

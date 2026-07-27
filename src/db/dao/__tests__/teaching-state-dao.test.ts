@@ -1,7 +1,6 @@
 import {
   getTeachingState,
   updatePhase,
-  updateAttitude,
   updateSubphase,
   updateBeginnerLevel,
   persistAttitudeTx,
@@ -65,17 +64,6 @@ describe('teaching-state-dao', () => {
       expect(mockDb.runAsync).toHaveBeenCalledWith(
         expect.stringContaining('UPDATE teaching_state SET current_phase'),
         ['P1_WORLD', 1700000000, 's1'],
-      );
-    });
-  });
-
-  describe('updateAttitude', () => {
-    test('更新态度等级', async () => {
-      await updateAttitude('s1', 'yuesheng');
-
-      expect(mockDb.runAsync).toHaveBeenCalledWith(
-        expect.stringContaining('UPDATE teaching_state SET attitude_level'),
-        ['yuesheng', 1700000000, 's1'],
       );
     });
   });
