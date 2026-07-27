@@ -19,7 +19,7 @@ import type { TeachingState } from '../types/profile';
 
 // ─── 类型 ────────────────────────────────────────────────────
 
-export type TrendJudgment = 'improving' | 'stable' | 'worsening' | 'insufficient_data';
+type TrendJudgment = 'improving' | 'stable' | 'worsening' | 'insufficient_data';
 
 export interface SeverityTrendInput {
   currentSeverity: Severity;
@@ -42,13 +42,13 @@ export interface FsrsStabilityInput {
   previousStability: number | undefined;
 }
 
-export interface ComprehensiveJudgmentInput {
+interface ComprehensiveJudgmentInput {
   severityTrend: TrendJudgment;
   passRate: PassRateInput;
   fsrsStability: FsrsStabilityInput | null;
 }
 
-export type ComprehensiveJudgment =
+type ComprehensiveJudgment =
   | 'significant_improvement'  // ↑↑ 明显改善
   | 'improving'                // ↑ 改善
   | 'stable'                   // → 稳定
@@ -284,7 +284,7 @@ export interface MinDataCheckInput {
   consolidationObservations: number;
 }
 
-export interface MinDataResult {
+interface MinDataResult {
   /** 是否可以判断「改善」 */
   canClaimImprovement: boolean;
   /** 是否可以判断「稳定」 */
@@ -318,7 +318,7 @@ export function checkMinimumData(input: MinDataCheckInput): MinDataResult {
 
 // ─── 组合：生成评估结果摘要（供 chat-service 注入 system prompt）─
 
-export interface EvaluationSummary {
+interface EvaluationSummary {
   syndromeId: string;
   currentSeverity: Severity;
   previousSeverity: Severity | null;

@@ -61,7 +61,7 @@ export function formatAttachedFilesContext(files: Array<{ file_name: string; fil
 /**
  * P2-v3 B4：教学焦点上下文（设计文档 5.6 分级注入用）
  */
-export interface ActiveFocusContext {
+interface ActiveFocusContext {
   focusId: string | null;
   source: 'ai_suggested' | 'user_override' | 'fallback' | 'none';
   reason: string;

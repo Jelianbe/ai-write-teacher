@@ -36,7 +36,7 @@ import { DIAGNOSIS_LOCK, DIAGNOSIS_LIMITS } from '@/config/shared-constants';
 // 类型定义（原 diagnosis-lock.ts）
 // ════════════════════════════════════════════════════════════════════════
 
-export interface UnlockTrigger {
+interface UnlockTrigger {
   shouldUnlock: boolean;
   reason: string;
   consecutiveFailedTrainings: number;

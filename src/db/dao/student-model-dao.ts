@@ -53,7 +53,7 @@ export async function createStudentModel(sessionId: string): Promise<string> {
   return id;
 }
 
-export async function ensureStudentModel(sessionId: string): Promise<string> {
+async function ensureStudentModel(sessionId: string): Promise<string> {
   const existing = await getStudentModel(sessionId);
   if (existing) return existing.id;
   return createStudentModel(sessionId);
