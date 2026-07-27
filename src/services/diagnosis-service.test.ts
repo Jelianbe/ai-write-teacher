@@ -5,7 +5,7 @@
  * 严重度排序 / teaching_mode 默认为 socratic / 写入失败降级
  */
 
-import { commitDiagnosisWithHistory } from './diagnosis-service';
+import { commitDiagnosisWithHistory, shouldUnlockSyndrome } from './diagnosis-service';
 
 // ========== Mock DAOs ==========
 
@@ -299,5 +299,67 @@ describe('commitDiagnosisWithHistory', () => {
     const [, record] = (appendTeachingHistory as jest.Mock).mock.calls[0];
     expect(record.syndromes).toEqual(['P014', 'P018']);
     expect(record.maxSeverity).toBe('L3');
+  });
+});
+
+// ============================================================
+// B3c-2: shouldUnlockSyndrome 测试（§4.2 B）
+// ============================================================
+describe('B3c-2: shouldUnlockSyndrome', () => {
+  const { getTeachingHistory } = require('../db/dao/student-model-dao');
+
+  beforeEach(() => {
+    jest.clearAllMocks();
+    getTeachingHistory.mockResolvedValue([]);
+  });
+
+  it('B1: 0 条 TrainingRecord → consecutiveFailedTrainings=0, shouldUnlock=false', async () => {
+    getTeachingHistory.mockResolvedValue([]);
+
+    const result = await shouldUnlockSyndrome('session-1', 'P003');
+
+    expect(result.consecutiveFailedTrainings).toBe(0);
+    expect(result.shouldUnlock).toBe(false);
+  });
+
+  it('B2: 3 条 failed TrainingRecord → consecutiveFailedTrainings=3, shouldUnlock=true', async () => {
+    getTeachingHistory.mockResolvedValue([
+      { type: 'training', syndromeId: 'P003', result: 'failed', timestamp: 1700000001, sessionId: 'session-1' },
+      { type: 'training', syndromeId: 'P003', result: 'failed', timestamp: 1700000002, sessionId: 'session-1' },
+      { type: 'training', syndromeId: 'P003', result: 'failed', timestamp: 1700000003, sessionId: 'session-1' },
+    ]);
+
+    const result = await shouldUnlockSyndrome('session-1', 'P003');
+
+    expect(result.consecutiveFailedTrainings).toBe(3);
+    expect(result.shouldUnlock).toBe(true);
+  });
+
+  it('B3: 2 条 failed + 1 条 passed（按时间正序）→ consecutiveFailedTrainings=0', async () => {
+    getTeachingHistory.mockResolvedValue([
+      { type: 'training', syndromeId: 'P003', result: 'failed', timestamp: 1700000001, sessionId: 'session-1' },
+      { type: 'training', syndromeId: 'P003', result: 'failed', timestamp: 1700000002, sessionId: 'session-1' },
+      { type: 'training', syndromeId: 'P003', result: 'passed', timestamp: 1700000003, sessionId: 'session-1' },
+    ]);
+
+    const result = await shouldUnlockSyndrome('session-1', 'P003');
+
+    expect(result.consecutiveFailedTrainings).toBe(0);
+    expect(result.shouldUnlock).toBe(false);
+  });
+
+  it('B4: 5 条 failed TrainingRecord（其他症候）→ 不计入本症候统计', async () => {
+    getTeachingHistory.mockResolvedValue([
+      { type: 'training', syndromeId: 'P004', result: 'failed', timestamp: 1700000001, sessionId: 'session-1' },
+      { type: 'training', syndromeId: 'P004', result: 'failed', timestamp: 1700000002, sessionId: 'session-1' },
+      { type: 'training', syndromeId: 'P004', result: 'failed', timestamp: 1700000003, sessionId: 'session-1' },
+      { type: 'training', syndromeId: 'P004', result: 'failed', timestamp: 1700000004, sessionId: 'session-1' },
+      { type: 'training', syndromeId: 'P004', result: 'failed', timestamp: 1700000005, sessionId: 'session-1' },
+    ]);
+
+    const result = await shouldUnlockSyndrome('session-1', 'P003');
+
+    expect(result.consecutiveFailedTrainings).toBe(0);
+    expect(result.shouldUnlock).toBe(false);
   });
 });

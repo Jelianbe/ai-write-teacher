@@ -24,7 +24,7 @@ import {
   resolveSyndromesBatch,
 } from '../db/dao/diagnosis-dao';
 import { appendTeachingHistory, getTeachingHistory } from '../db/dao/student-model-dao';
-import type { ConfirmationRecord } from '../db/dao/student-model-dao';
+import type { ConfirmationRecord, TrainingRecord } from '../db/dao/student-model-dao';
 import { getDb } from '../db/index';
 import { buildStudentContext } from './student-profile';
 // T-011: syndrome-scheduler 已从 import 链移除（FSRS 间隔重复算法，P1 阶段不必要）
@@ -69,12 +69,22 @@ export async function shouldUnlockSyndrome(
       r.type === 'confirmation' && r.syndromes.includes(syndromeId),
   );
 
-  // 训练评估（TrainingRecord）目前未写入 teaching_history
-  // （training-evaluator 模块尚未接入生产路径）
-  // 因此 consecutiveFailedTrainings 恒为 0；待 training 模块上线后补完
-  const consecutiveFailedTrainings = 0;
+  const trainingRecords = allHistory
+    .filter((r): r is TrainingRecord =>
+      r.type === 'training' && r.syndromeId === syndromeId
+    )
+    .sort((a, b) => a.timestamp - b.timestamp);
 
-  // 质疑次数：action='disputed'（注意原 SQL 用 'dispute' 是 typo，实际枚举是 'disputed'）
+  let consecutiveFailedTrainings = 0;
+  for (let i = trainingRecords.length - 1; i >= 0; i--) {
+    if (trainingRecords[i].result === 'failed') {
+      consecutiveFailedTrainings++;
+    } else {
+      break;
+    }
+  }
+
+  // 质疑次数：action='disputed'
   const disputeCount = syndromeHistory.filter((r) => r.action === 'disputed').length;
 
   const shouldUnlock =

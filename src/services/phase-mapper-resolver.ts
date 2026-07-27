@@ -43,6 +43,12 @@ export interface PhaseMapperInput {
   suggestedPhase?: TeachingPhase;
   /** AI 本轮输出的 suggested_beginner_level（可能为 undefined） */
   suggestedBeginnerLevel?: BeginnerLevel;
+  /**
+   * B3c-2：连续训练失败次数（从 teaching_history TrainingRecord 计算）。
+   * 当 currentBeginnerLevel=N3 且此值 >= 3 时，允许 N3→N2 降级。
+   * 默认 0（未传入或无训练数据时）。
+   */
+  consecutiveFailedTrainings?: number;
 }
 
 /** resolver 输出 */
@@ -99,7 +105,12 @@ function isValidProgression(from: BeginnerLevel, to: BeginnerLevel): boolean {
  * - Step 3: 无迁移信号时返回规则4 默认（appliedRule=4）
  */
 export function resolvePhaseMapper(input: PhaseMapperInput): PhaseMapperOutput {
-  const { currentBeginnerLevel, suggestedPhase, suggestedBeginnerLevel } = input;
+  const {
+    currentBeginnerLevel,
+    suggestedPhase,
+    suggestedBeginnerLevel,
+    consecutiveFailedTrainings = 0,
+  } = input;
 
   const ignoredFields: Array<'suggested_phase' | 'suggested_beginner_level'> = [];
 
@@ -138,6 +149,24 @@ export function resolvePhaseMapper(input: PhaseMapperInput): PhaseMapperOutput {
   // decisionBeginnerLevel: 用于规则1/2 分支选择（应用规则4 默认 N3）
   const decisionBeginnerLevel: BeginnerLevel =
     resolverBeginnerLevel ?? 'N3_DIAGNOSE';
+
+  // B3c-2: N3 降级触发检查
+  // 当 currentBeginnerLevel=N3 + consecutiveFailedTrainings >= 3 + AI 未输出 suggestedBeginnerLevel 时，
+  // 自动降级到 N2（系统主动降级，不依赖 AI 输出）
+  const N3_DOWNGRADE_THRESHOLD = 3;
+  if (
+    currentBeginnerLevel === 'N3_DIAGNOSE' &&
+    consecutiveFailedTrainings >= N3_DOWNGRADE_THRESHOLD &&
+    suggestedBeginnerLevel === undefined
+  ) {
+    return {
+      effectivePhase: null,
+      effectiveBeginnerLevel: 'N2_SCENE',
+      ignoredFields: [],
+      reason: `B3c-2：N3 连续 ${consecutiveFailedTrainings} 次训练失败，自动降级到 N2`,
+      appliedRule: 4,
+    };
+  }
 
   // ============ Step 2: 决定 phase ============
 

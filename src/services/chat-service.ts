@@ -19,7 +19,8 @@ import {
   getLatestTeachingFocus,
   getRecentFocusHistory,
 } from '../db/dao/diagnosis-dao';
-import { appendTeachingHistory } from '../db/dao/student-model-dao';
+import { appendTeachingHistory, getTeachingHistory } from '../db/dao/student-model-dao';
+import type { TrainingRecord } from '../db/dao/student-model-dao';
 import { nowSec } from '../db/index';
 import { listReferencesOfSession, getPrimaryReference } from '../db/dao/reference-dao';
 import { buildStudentContext } from './student-profile';
@@ -679,13 +680,40 @@ export async function sendMessage(
         // 改造后（B3a）：通过 resolvePhaseMapper 进行 4 条规则校验，再按 effective 字段写入
         if (diagnosis.suggested_phase || diagnosis.suggested_beginner_level) {
           try {
-            // 重新读取当前 teaching_state（L174 的 ts 已离开作用域）
             const currentState = await getTeachingState(sessionId);
+            const currentBeginnerLevel = currentState?.beginner_level ?? null;
+
+            let consecutiveFailedTrainings = 0;
+            if (currentBeginnerLevel === 'N3_DIAGNOSE') {
+              try {
+                const allHistory = await getTeachingHistory(sessionId);
+                const focusSyndromeId = diagnosis.current_teaching_focus_id
+                  ?? activeProblems[0]?.syndrome_id;
+                if (focusSyndromeId) {
+                  const trainingRecords = allHistory
+                    .filter((r): r is TrainingRecord =>
+                      r.type === 'training' && r.syndromeId === focusSyndromeId
+                    )
+                    .sort((a, b) => a.timestamp - b.timestamp);
+                  for (let i = trainingRecords.length - 1; i >= 0; i--) {
+                    if (trainingRecords[i].result === 'failed') {
+                      consecutiveFailedTrainings++;
+                    } else {
+                      break;
+                    }
+                  }
+                }
+              } catch (e) {
+                if (__DEV__) console.warn('[PhaseMapper] consecutiveFailedTrainings 计算失败', e);
+              }
+            }
+
             const resolverResult = resolvePhaseMapper({
               currentPhase: currentState?.current_phase ?? null,
-              currentBeginnerLevel: currentState?.beginner_level ?? null,
+              currentBeginnerLevel,
               suggestedPhase: diagnosis.suggested_phase,
               suggestedBeginnerLevel: diagnosis.suggested_beginner_level,
+              consecutiveFailedTrainings,
             });
 
             if (resolverResult.effectivePhase) {

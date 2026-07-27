@@ -1,18 +1,16 @@
 /**
- * DESIGN-002-B3b: training-input-builder
+ * DESIGN-002-B3b/B3c-1: training-input-builder
  *
  * 为指定活跃症候构建 training-evaluator 的输入参数。
  *
- * 数据源（B3b 阶段，无 TrainingRecord）：
+ * 数据源（B3c-1 起，含 TrainingRecord）：
  * - DiagnosisRecord（teaching_history JSON）→ severityInput + occurrenceCount + gapDays + consecutiveLowSeverity
  * - ConfirmationRecord（teaching_history JSON）→ wasResolvedToL1
+ * - TrainingRecord（teaching_history JSON，3c-1 起持久化）→ passRateInput + consecutiveFailures + consecutivePasses + trainingCount
  * - active_problem 表（外部传入）→ currentSeverity
  *
- * 数据不足字段（待 3c 接入 TrainingRecord）：
- * - passRateInput: { passCount: 0, totalCount: 0 }
- * - fsrsStability: null
- * - consecutiveFailures: 0
- * - trainingCount: 0
+ * 仍为占位的字段：
+ * - fsrsStability: null（FSRS 未启用，延后到 FSRS 任务）
  *
  * 真源引用：
  * - training-evaluator.ts buildEvaluationSummary（输入字段定义）

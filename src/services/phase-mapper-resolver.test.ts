@@ -401,4 +401,58 @@ describe('phase-mapper-resolver - 边界与默认', () => {
   });
 });
 
+// ============================================================
+// E. B3c-2 降级测试（§4.2 A）
+// ============================================================
+describe('phase-mapper-resolver - B3c-2 N3→N2 降级', () => {
+  it('E1: N3 + consecutiveFailedTrainings=3 + 无 suggestedBeginnerLevel → 降级到 N2', () => {
+    const r = resolvePhaseMapper(
+      makeInput({
+        currentBeginnerLevel: 'N3_DIAGNOSE',
+        consecutiveFailedTrainings: 3,
+      }),
+    );
+    expect(r.effectiveBeginnerLevel).toBe('N2_SCENE');
+    expect(r.effectivePhase).toBeNull();
+    expect(r.appliedRule).toBe(4);
+    expect(r.reason).toContain('B3c-2');
+    expect(r.reason).toContain('连续 3 次');
+    expect(r.ignoredFields).toEqual([]);
+  });
+
+  it('E2: N3 + consecutiveFailedTrainings=2 + 无 suggestedBeginnerLevel → 不降级', () => {
+    const r = resolvePhaseMapper(
+      makeInput({
+        currentBeginnerLevel: 'N3_DIAGNOSE',
+        consecutiveFailedTrainings: 2,
+      }),
+    );
+    expect(r.effectiveBeginnerLevel).toBeNull();
+    expect(r.appliedRule).toBe(4);
+  });
+
+  it('E3: N3 + consecutiveFailedTrainings=5 + suggestedBeginnerLevel=N4 → AI 显式输出优先，不触发降级', () => {
+    const r = resolvePhaseMapper(
+      makeInput({
+        currentBeginnerLevel: 'N3_DIAGNOSE',
+        consecutiveFailedTrainings: 5,
+        suggestedBeginnerLevel: 'N4_INDEPENDENT',
+      }),
+    );
+    expect(r.effectiveBeginnerLevel).toBe('N4_INDEPENDENT');
+    expect(r.appliedRule).not.toBe(4);
+  });
+
+  it('E4: N2 + consecutiveFailedTrainings=3 → 不触发降级（仅 N3→N2）', () => {
+    const r = resolvePhaseMapper(
+      makeInput({
+        currentBeginnerLevel: 'N2_SCENE',
+        consecutiveFailedTrainings: 3,
+      }),
+    );
+    expect(r.effectiveBeginnerLevel).toBeNull();
+    expect(r.appliedRule).toBe(4);
+  });
+});
+
 // 注：PhaseMapperInput 类型通过 makeInput 参数标注使用，已满足类型导出检查
