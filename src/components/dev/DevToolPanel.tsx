@@ -1,9 +1,10 @@
-import { useState, type ReactNode } from 'react';
+import { useState, useEffect, useCallback, type ReactNode } from 'react';
 import {
   View,
   Text,
   TouchableOpacity,
   StyleSheet,
+  ActivityIndicator,
 } from 'react-native';
 import { useRouter } from 'expo-router';
 import { Icon } from '@/components/shared/Icon';
@@ -12,6 +13,11 @@ import { useChatStore } from '@/store/chat-store';
 import { usePracticeStore } from '@/store/practice-store';
 import { createManuscript, createChapter } from '@/db/dao/basic-dao';
 import {
+  countObservations,
+  countTriggeredObservations,
+  getRecentObservations,
+} from '@/db/dao/editor-observation-dao';
+import {
   insertPhaseUpgradeCard,
   insertPartialAgreementCard,
   insertPhaseSummaryCard,
@@ -19,11 +25,17 @@ import {
 } from '@/services/message-card-service';
 import type { SyndromeTracked } from '@/services/syndrome-tracker.service';
 import type { SyndromeEvaluationDetail, EvaluationTrend } from '@/types/display';
+import type { PersistedEditorObservation } from '@/types/db';
 
 export default function DevToolPanel() {
   const router = useRouter();
   const [showModalLab, setShowModalLab] = useState(false);
   const [showDataLab, setShowDataLab] = useState(false);
+  const [showObsAudit, setShowObsAudit] = useState(false);
+  const [obsStats, setObsStats] = useState<{ total: number; triggered: number } | null>(null);
+  const [recentObs, setRecentObs] = useState<PersistedEditorObservation[]>([]);
+  const [obsLoading, setObsLoading] = useState(false);
+  const [obsError, setObsError] = useState<string | null>(null);
   const [injectStatus, setInjectStatus] = useState<ReactNode>('');
 
   const currentSessionId = useChatStore((s) => s.currentSessionId);
@@ -170,6 +182,38 @@ export default function DevToolPanel() {
 
 电梯门缓缓合上，林晚站在原地，心跳有些快。她摸了摸自己的脸，居然有点烫。`;
 
+  const loadObsAudit = useCallback(async () => {
+    if (!currentSessionId) {
+      setObsError('无当前会话');
+      return;
+    }
+    setObsLoading(true);
+    setObsError(null);
+    try {
+      const [total, triggered, recent] = await Promise.all([
+        countObservations(currentSessionId),
+        countTriggeredObservations(currentSessionId),
+        getRecentObservations(currentSessionId, 5),
+      ]);
+      setObsStats({ total, triggered });
+      setRecentObs(recent);
+    } catch (e) {
+      setObsError(e instanceof Error ? e.message : String(e));
+    } finally {
+      setObsLoading(false);
+    }
+  }, [currentSessionId]);
+
+  const refreshObsAudit = async () => {
+    await loadObsAudit();
+  };
+
+  useEffect(() => {
+    if (showObsAudit && obsStats === null && !obsLoading) {
+      loadObsAudit();
+    }
+  }, [showObsAudit, obsStats, obsLoading, loadObsAudit]);
+
   const injectTestNovel = async () => {
     try {
       setInjectStatus('正在创建作品...');
@@ -268,8 +312,8 @@ export default function DevToolPanel() {
       )}
 
       {/* 测试数据注入 */}
-      <TouchableOpacity accessibilityRole="button" 
-        style={styles.devSectionToggle} 
+      <TouchableOpacity accessibilityRole="button"
+        style={styles.devSectionToggle}
         onPress={() => setShowDataLab(!showDataLab)}
       >
         <Text style={styles.devSectionTitle}>
@@ -294,6 +338,88 @@ export default function DevToolPanel() {
               <Text style={styles.injectStatusText}>{injectStatus}</Text>
             </View>
           ) : null}
+        </View>
+      )}
+
+      {/* Editor Observation 审计 */}
+      <TouchableOpacity accessibilityRole="button"
+        style={styles.devSectionToggle}
+        onPress={() => setShowObsAudit(!showObsAudit)}
+      >
+        <Text style={styles.devSectionTitle}>
+          {showObsAudit ? '▼ ' : '▶ '}Editor Observation 审计
+        </Text>
+      </TouchableOpacity>
+
+      {showObsAudit && (
+        <View style={styles.devSection}>
+          <Text style={styles.labHint}>审计 Editor Observation 数据，验证阈值与触发率</Text>
+
+          {!currentSessionId && (
+            <Text style={styles.obsListSummary}>无当前会话</Text>
+          )}
+
+          {obsLoading && (
+            <View style={{ alignItems: 'center', paddingVertical: 16 }}>
+              <ActivityIndicator size="small" color="#6366f1" />
+              <Text style={[styles.labHint, { marginTop: 8 }]}>加载中...</Text>
+            </View>
+          )}
+
+          {obsError && (
+            <Text style={[styles.obsListSummary, { color: '#dc2626' }]}>错误：{obsError}</Text>
+          )}
+
+          {!obsLoading && !obsError && currentSessionId && obsStats && (
+            <>
+              <View style={styles.obsStatCard}>
+                <View style={styles.obsStatItem}>
+                  <Text style={styles.obsStatValue}>{obsStats.total}</Text>
+                  <Text style={styles.obsStatLabel}>总数</Text>
+                </View>
+                <View style={styles.obsStatItem}>
+                  <Text style={styles.obsStatValue}>{obsStats.triggered}</Text>
+                  <Text style={styles.obsStatLabel}>Teacher 触发</Text>
+                </View>
+                <View style={styles.obsStatItem}>
+                  <Text style={styles.obsStatValue}>
+                    {obsStats.total === 0 ? '—' : `${((obsStats.triggered / obsStats.total) * 100).toFixed(1)}%`}
+                  </Text>
+                  <Text style={styles.obsStatLabel}>触发率</Text>
+                </View>
+              </View>
+
+              {obsStats.total === 0 ? (
+                <Text style={styles.obsListSummary}>暂无 observation 数据</Text>
+              ) : (
+                <>
+                  {recentObs.length === 0 ? (
+                    <Text style={styles.obsListSummary}>暂无最近 observation</Text>
+                  ) : (
+                    recentObs.map((obs) => {
+                      const syndromeId = (obs.observations[0] as { syndrome_id?: string } | undefined)?.syndrome_id ?? '—';
+                      const timeStr = new Date(obs.timestamp * 1000).toLocaleString('zh-CN');
+                      const impression = obs.overall_impression
+                        ? obs.overall_impression.slice(0, 60) + (obs.overall_impression.length > 60 ? '...' : '')
+                        : '—';
+                      return (
+                        <View key={obs.id} style={styles.obsListItem}>
+                          <Text style={styles.obsListTime}>
+                            {timeStr} | {syndromeId} | {obs.teacher_triggered ? '触发 ✓' : '未触发'} | pronounced {obs.pronounced_count} / against {obs.against_count}
+                          </Text>
+                          <Text style={styles.obsListSummary}>{impression}</Text>
+                        </View>
+                      );
+                    })
+                  )}
+                </>
+              )}
+
+              <TouchableOpacity accessibilityRole="button" style={styles.refreshBtn} onPress={refreshObsAudit}>
+                <Text style={styles.refreshBtnText}>刷新</Text>
+              </TouchableOpacity>
+            </>
+          )}
         </View>
       )}
     </>
@@ -385,5 +511,53 @@ const styles = StyleSheet.create({
     fontSize: 13,
     color: '#16a34a',
     fontWeight: '500',
+  },
+  obsStatCard: {
+    flexDirection: 'row',
+    marginBottom: 12,
+    gap: 8,
+  },
+  obsStatItem: {
+    flex: 1,
+    backgroundColor: '#f9fafb',
+    borderRadius: 10,
+    paddingVertical: 10,
+    alignItems: 'center',
+  },
+  obsStatValue: {
+    fontSize: 16,
+    fontWeight: '600',
+    color: '#374151',
+  },
+  obsStatLabel: {
+    fontSize: 11,
+    color: '#6b7280',
+    marginTop: 2,
+  },
+  obsListItem: {
+    paddingVertical: 8,
+    borderBottomWidth: 1,
+    borderBottomColor: '#f3f4f6',
+  },
+  obsListTime: {
+    fontSize: 11,
+    color: '#6b7280',
+    marginBottom: 2,
+  },
+  obsListSummary: {
+    fontSize: 12,
+    color: '#4b5563',
+  },
+  refreshBtn: {
+    marginTop: 12,
+    backgroundColor: '#eef2ff',
+    borderRadius: 10,
+    paddingVertical: 10,
+    alignItems: 'center',
+  },
+  refreshBtnText: {
+    fontSize: 13,
+    fontWeight: '600',
+    color: '#4338ca',
   },
 });
