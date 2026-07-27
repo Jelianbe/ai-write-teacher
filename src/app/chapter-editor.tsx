@@ -21,6 +21,7 @@ import {
   updateChapterDiagnosedAt,
 } from '@/db/dao/basic-dao';
 import { saveChapterDraft, getChapterDraft, clearChapterDraft } from '@/db/dao/chapter-draft-dao';
+import { updatePhase } from '@/db/dao/teaching-state-dao';
 import { getLatestDiagnosis } from '@/db/dao/diagnosis-dao';
 import { useBookStore } from '@/store/book-store';
 import { useUndoRedo } from '@/hooks/useUndoRedo';
@@ -263,6 +264,9 @@ export default function ChapterEditorPage() {
         last_diagnosed_at: Date.now() / 1000,
       });
       const sessionId = await getOrCreateSessionForManuscript(manuscriptId, chapterId);
+      // 修复 P0-诊断链路断裂：触发诊断前先进入 P1_WORLD，
+      // 否则 resolveL2Mode 返回 'none'，syndrome-diagnosis-index（含 [YS_DIAGNOSIS] 格式规范）不加载
+      await updatePhase(sessionId, 'P1_WORLD');
       router.push({
         pathname: '/chat',
         params: {
@@ -341,6 +345,8 @@ export default function ChapterEditorPage() {
     try {
       await saveContent(content);
       const sessionId = await getOrCreateSessionForManuscript(manuscriptId, chapterId);
+      // 修复 P0-诊断链路断裂：触发诊断前先进入 P1_WORLD（同 handleConfirmDiagnose）
+      await updatePhase(sessionId, 'P1_WORLD');
       router.push({
         pathname: '/chat',
         params: {
