@@ -56,31 +56,7 @@ export function formatAttachedFilesContext(files: Array<{ file_name: string; fil
   return body ? header + body : null;
 }
 
-/** 构建已锁定症候的 system prompt 上下文 */
-export function formatActiveProblemsDiagnosisOnly(
-  problems: Array<{
-    syndrome_id: string;
-    syndrome_name: string;
-    severity: Severity;
-    confirmation_status?: ConfirmationStatus;
-  }>,
-  evidenceMap?: Map<string, { evidence: string[]; diagnosedAt: number }>,
-): string {
-  const lines = problems.map((p) => {
-    const confirmLabel = p.confirmation_status === 'confirmed' ? '已确认' : '待确认';
-    const evidence = evidenceMap?.get(p.syndrome_id);
-    if (evidence && evidence.evidence.length > 0) {
-      // 截断到合理长度，避免 token 膨胀：最多 2 条证据，每条最多 60 字
-      const evidenceText = evidence.evidence
-        .slice(0, 2)
-        .map((e) => (e.length > 60 ? e.slice(0, 60) + '...' : e))
-        .join(' / ');
-      return `- ${p.syndrome_name} [${p.severity}][${confirmLabel}]: "${evidenceText}"`;
-    }
-    return `- ${p.syndrome_name} [${p.severity}][${confirmLabel}]`;
-  });
-  return `# 已观察到的文本特征\n\n以下是本会话中已识别的文本特征。标注[待确认]的是系统初步诊断、尚未得到学员确认；标注[已确认]的是学员已认可的特征。\n\n${lines.join('\n')}`;
-}
+
 
 /**
  * P2-v3 B4：教学焦点上下文（设计文档 5.6 分级注入用）

@@ -14,13 +14,10 @@
  *   7. 教学状态迁移 — FSM
  */
 
-import type { Severity, DiagnosisRow } from '../types/db';
+import type { Severity } from '../types/db';
 import type { TeachingState } from '../types/profile';
-import { TRAINING_THRESHOLDS } from '@/config/shared-constants';
 
 // ─── 类型 ────────────────────────────────────────────────────
-
-export type TrainingDifficulty = 1 | 2 | 3; // Lv.1结构化 / Lv.2引导式 / Lv.3自由式
 
 export type TrendJudgment = 'improving' | 'stable' | 'worsening' | 'insufficient_data';
 
@@ -84,129 +81,9 @@ export type DeteriorationSignal =
   | 'consolidation_fail' // 巩固失败
   | null;
 
-// ─── L1: 症候选择 (优先级驱动) ──────────────────────────────
 
-export interface SyndromeCandidate {
-  syndromeId: string;
-  severity: Severity;
-  /** 该症候是否已被学员主动提出 */
-  studentRaised: boolean;
-  /** 该症候是否为本轮新诊断 */
-  isNewDiagnosis: boolean;
-  /** 训练次数 */
-  trainingCount: number;
-  /** 是否从未达标 */
-  neverPassed: boolean;
-  /** 距上次训练的小时数 */
-  hoursSinceLastTraining: number;
-  /** 是否已拒绝 */
-  isRejected: boolean;
-}
 
-/**
- * 从候选症候列表中按优先级选择一个。
- * 返回 selected 症候 ID 及 selectionReason。
- */
-export function selectSyndrome(candidates: SyndromeCandidate[]): {
-  selected: string | null;
-  reason: string;
-} {
-  // 过滤不可选
-  const eligible = candidates.filter(c => {
-    if (c.isRejected) return false;
-    if (c.hoursSinceLastTraining < TRAINING_THRESHOLDS.COOLDOWN_HOURS) return false; // 24h内已训练
-    return true;
-  });
 
-  if (eligible.length === 0) return { selected: null, reason: '无可选症候' };
-
-  // 优先级 1: 学员主动提出
-  const raised = eligible.find(c => c.studentRaised);
-  if (raised) return { selected: raised.syndromeId, reason: '学员主动提出' };
-
-  // 优先级 2: L3 且未训练过
-  const l3Untrained = eligible.find(c => c.severity === 'L3' && c.trainingCount === 0);
-  if (l3Untrained) return { selected: l3Untrained.syndromeId, reason: '严重问题且未训练' };
-
-  // 优先级 3: 本轮新诊断
-  const newDiag = eligible.find(c => c.isNewDiagnosis);
-  if (newDiag) return { selected: newDiag.syndromeId, reason: '本轮新诊断' };
-
-  // 优先级 4: 训练 ≥3 次但从未达标
-  const stuck = eligible.find(c => c.trainingCount >= TRAINING_THRESHOLDS.STUCK_TRAINING_COUNT && c.neverPassed);
-  if (stuck) return { selected: stuck.syndromeId, reason: '多次训练未达标' };
-
-  // 优先级 5: 距上次训练最久
-  const sorted = [...eligible].sort((a, b) => b.hoursSinceLastTraining - a.hoursSinceLastTraining);
-  return { selected: sorted[0].syndromeId, reason: '上次训练距今最久' };
-}
-
-// ─── L2: 难度选择 ────────────────────────────────────────────
-
-export interface DifficultyInput {
-  /** 当前症候的训练次数 */
-  trainingCount: number;
-  /** 上一次训练结果 */
-  lastResult: 'passed' | 'partial' | 'failed' | null;
-  /** 连续达标次数 */
-  consecutivePasses: number;
-  /** 连续失败次数 */
-  consecutiveFailures: number;
-  /** 当前难度 (默认从 Lv.1 开始) */
-  currentDifficulty?: TrainingDifficulty;
-}
-
-export interface DifficultyResult {
-  difficulty: TrainingDifficulty;
-  /** 是否需要切换教学方式 (Lv.1 连续失败) */
-  shouldSwitchMethod: boolean;
-  reason: string;
-}
-
-/**
- * 根据训练历史选择难度级别。
- */
-export function selectDifficulty(input: DifficultyInput): DifficultyResult {
-  const { trainingCount, lastResult, consecutivePasses, currentDifficulty } = input;
-  const current = currentDifficulty ?? 1;
-
-  // 首次训练 → Lv.1
-  if (trainingCount === 0) {
-    return { difficulty: 1, shouldSwitchMethod: false, reason: '首次训练，使用结构式' };
-  }
-
-  if (!lastResult) {
-    return { difficulty: current, shouldSwitchMethod: false, reason: '无上次结果，维持当前难度' };
-  }
-
-  // 达标 → 尝试升级
-  if (lastResult === 'passed') {
-    if (consecutivePasses >= TRAINING_THRESHOLDS.FORCE_UPGRADE_CONSECUTIVE_PASSES && current < TRAINING_THRESHOLDS.MAX_DIFFICULTY_LEVEL) {
-      // 强制升级
-      const next = (current + 1) as TrainingDifficulty;
-      return { difficulty: next, shouldSwitchMethod: false, reason: `连续${consecutivePasses}次达标，强制升级到Lv.${next}` };
-    }
-    if (consecutivePasses >= TRAINING_THRESHOLDS.TRY_UPGRADE_CONSECUTIVE_PASSES) {
-      // 可以尝试升级
-      const next = Math.min(current + 1, TRAINING_THRESHOLDS.MAX_DIFFICULTY_LEVEL) as TrainingDifficulty;
-      return { difficulty: next, shouldSwitchMethod: false, reason: `连续达标，尝试升级到Lv.${next}` };
-    }
-    // 单次达标 → 维持
-    return { difficulty: current, shouldSwitchMethod: false, reason: '达标，但次数不足，维持当前难度' };
-  }
-
-  // 未达标 → 降级
-  if (lastResult === 'failed' || lastResult === 'partial') {
-    if (current === 1) {
-      // Lv.1 仍失败 → 换教学方式
-      return { difficulty: 1, shouldSwitchMethod: true, reason: 'Lv.1已降至最低，建议切换教学方式' };
-    }
-    const prev = (current - 1) as TrainingDifficulty;
-    return { difficulty: prev, shouldSwitchMethod: false, reason: `未达标，降级到Lv.${prev}` };
-  }
-
-  return { difficulty: current, shouldSwitchMethod: false, reason: '维持当前难度' };
-}
 
 // ─── 维度A: 严重度趋势 ──────────────────────────────────────
 
@@ -225,19 +102,7 @@ export function classifySeverityTrend(input: SeverityTrendInput): TrendJudgment 
   return 'stable';
 }
 
-// ─── 维度B: 达标率 ──────────────────────────────────────────
 
-/**
- * 计算达标率判断 (最近 5 次训练)
- */
-export function classifyPassRate(input: PassRateInput): TrendJudgment {
-  if (input.totalCount === 0) return 'insufficient_data';
-
-  const rate = input.passCount / input.totalCount;
-  if (rate >= TRAINING_THRESHOLDS.PASS_RATE_IMPROVING) return 'improving';   // ≥4/5
-  if (rate >= TRAINING_THRESHOLDS.PASS_RATE_STABLE) return 'stable';      // 2-3/5
-  return 'worsening';                     // ≤1/5
-}
 
 // ─── 维度C: FSRS 稳定性 ─────────────────────────────────────
 
@@ -449,42 +314,7 @@ export function checkMinimumData(input: MinDataCheckInput): MinDataResult {
   return { canClaimImprovement, canClaimStable, canClaimWorsening, canClaimMastered, fallbackPhrases };
 }
 
-// ─── 严重度辅助 ──────────────────────────────────────────────
 
-/** Severity → 数值 */
-export function severityToNum(s: Severity): number {
-  return severityOrder[s];
-}
-
-/** 数值 → Severity (用于统计) */
-export function numToSeverity(n: number): Severity {
-  if (n <= 1.5) return 'L1';
-  if (n <= 2.5) return 'L2';
-  return 'L3';
-}
-
-/**
- * 从诊断历史中提取某症候的平均严重度。
- */
-export function getSyndromeAvgSeverity(
-  syndromeId: string,
-  diagnoses: DiagnosisRow[],
-): number {
-  let total = 0;
-  let count = 0;
-  for (const d of diagnoses) {
-    try {
-      const syndromes = JSON.parse(d.syndromes || '[]');
-      for (const s of syndromes) {
-        if (s.syndrome_id === syndromeId) {
-          total += severityOrder[s.severity as Severity] ?? 2;
-          count++;
-        }
-      }
-    } catch { /* skip */ }
-  }
-  return count > 0 ? total / count : 2;
-}
 
 // ─── 组合：生成评估结果摘要（供 chat-service 注入 system prompt）─
 

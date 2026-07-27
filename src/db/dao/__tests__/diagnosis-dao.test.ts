@@ -1,7 +1,6 @@
 import {
   commitDiagnosis,
   resolveProblem,
-  listDiagnosesForRef,
   listActiveProblems,
   getAllDiagnoses,
   getLatestDiagnosis,
@@ -236,21 +235,7 @@ describe('diagnosis-dao', () => {
   // Jest 默认不支持动态 import 而需要 --experimental-vm-modules
   // 已通过集成测试（diagnosis-store.test.ts）间接覆盖这些路径
 
-  describe('listDiagnosesForRef', () => {
-    test('按 target_ref 聚合诊断', async () => {
-      mockDb.getAllAsync.mockResolvedValueOnce([
-        { id: 'd1', session_id: 's1', message_id: 'm1', syndromes: '[]', confidence: 0.8, timestamp: 1700000000 },
-      ]);
-
-      const result = await listDiagnosesForRef('chapter', 'c1');
-
-      expect(result).toHaveLength(1);
-      expect(mockDb.getAllAsync).toHaveBeenCalledWith(
-        expect.stringContaining('target_ref_type = ? AND target_ref_id = ?'),
-        ['chapter', 'c1'],
-      );
-    });
-  });
+  
 
   describe('listActiveProblems', () => {
     test('返回活跃症候列表', async () => {

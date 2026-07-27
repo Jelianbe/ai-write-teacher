@@ -297,26 +297,7 @@ export async function adoptContentToChapter(
   );
 }
 
-export async function revertChapterContent(chapterId: string): Promise<boolean> {
-  const db = await getDb();
-  const chapter = await db.getFirstAsync<{ previous_content: string | null }>(
-    `SELECT previous_content FROM chapters WHERE id = ? LIMIT 1`,
-    [chapterId],
-  );
-  if (!chapter?.previous_content) return false;
 
-  const now = nowSec();
-  await db.runAsync(
-    `UPDATE chapters
-     SET content = previous_content,
-         word_count = LENGTH(previous_content),
-         previous_content = NULL,
-         updated_at = ?
-     WHERE id = ?`,
-    [now, chapterId],
-  );
-  return true;
-}
 
 // ---------- path index queries (for @ mention syntax) ----------
 

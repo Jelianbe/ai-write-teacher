@@ -333,17 +333,7 @@ export async function disputeDiagnosis(
   });
 }
 
-/** 成长页：某书/章被诊断出的历史症候（按 target_ref 聚合，M:N 用）*/
-export async function listDiagnosesForRef(refType: RefType, refId: string) {
-  const db = await getDb();
-  return db.getAllAsync(
-    `SELECT id, session_id, message_id, syndromes, confidence, timestamp
-       FROM diagnosis_results
-      WHERE target_ref_type = ? AND target_ref_id = ?
-      ORDER BY timestamp DESC`,
-    [refType, refId],
-  );
-}
+
 
 /** 跨轮次诊断锁定：取当前会话活跃症候列表（status='active'） */
 export async function listActiveProblems(
