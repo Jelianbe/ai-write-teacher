@@ -1,11 +1,13 @@
 /**
  * training-input-builder.ts 单元测试
  *
- * 覆盖范围（共 15 用例，对应交接文档 §5.2 清单）：
+ * 覆盖范围（共 27 用例：15 原有 + 12 新增）：
  *   A. 数据提取正确性（6 个：A1-A6）
  *   B. deteriorationInput 字段提取（4 个：B1-B4）
  *   C. minDataInput 字段（3 个：C1-C3）
  *   D. 边界与异常（2 个：D1-D2）
+ *   E. TrainingRecord 字段计算（B3c-1，6 个：E1-E6）
+ *   F. FIX-TRAINING-STATE-001: stateTransitionInput 真实计算（12 个：FA1-FA3 / FB1-FB3 / FC1-FC3 / FD1-FD3）
  *
  * Mock 说明：
  *   - getTeachingHistory：mock 返回构造的 TeachingHistoryRecord[]
@@ -46,16 +48,19 @@ function mkDiagnosis(
 
 function mkConfirmation(
   syndromeId: string,
-  action: 'confirmed' | 'disputed',
+  action: 'confirmed' | 'disputed' | 'rejected',
   severity: string | undefined,
   timestamp: number,
   sessionId = 'sess-1',
 ): ConfirmationRecord {
+  // 类型断言：当前 ConfirmationRecord.action 联合不含 'rejected'，FIX-TRAINING-STATE-001
+  // 测试用例需构造 rejected 场景，故在工厂层做一次性 cast。生产代码使用 (r.action as string)
+  // 字符串比较，与本工厂的 cast 行为一致。
   const rec: ConfirmationRecord = {
     type: 'confirmation',
     syndromes: [syndromeId],
     syndromeName: syndromeId,
-    action,
+    action: action as 'confirmed' | 'disputed',
     timestamp,
     sessionId,
   };
@@ -401,5 +406,188 @@ describe('E. TrainingRecord 字段计算', () => {
     expect(result!.deteriorationInput.consecutiveFailures).toBe(0);
     expect(result!.stateTransitionInput.consecutivePasses).toBe(0);
     expect(result!.minDataInput.trainingCount).toBe(0);
+  });
+});
+
+// ─── F. FIX-TRAINING-STATE-001: stateTransitionInput 真实计算 ───────────
+describe('F. FIX-TRAINING-STATE-001: stateTransitionInput 真实计算', () => {
+  beforeEach(() => {
+    mockedGetTeachingHistory.mockReset();
+  });
+
+  // A 组：trainingStarted（3 个）
+  describe('FA. trainingStarted（trainingRecords.length > 0）', () => {
+    it('FA1: 无 TrainingRecord → stateTransitionInput.trainingStarted=false', async () => {
+      mockedGetTeachingHistory.mockResolvedValue([
+        mkDiagnosis(['S1'], 'L2', 1000),
+        mkDiagnosis(['S1'], 'L3', 2000),
+      ]);
+      const result = await buildTrainingInputForActiveSyndrome('s1', 'S1', {
+        currentSeverity: 'L3',
+      });
+      expect(result).not.toBeNull();
+      expect(result!.stateTransitionInput.trainingStarted).toBe(false);
+    });
+
+    it('FA2: 1 条 TrainingRecord → stateTransitionInput.trainingStarted=true', async () => {
+      mockedGetTeachingHistory.mockResolvedValue([
+        mkDiagnosis(['S1'], 'L2', 1000),
+        mkDiagnosis(['S1'], 'L3', 2000),
+        mkTraining('S1', 'passed', 1500),
+      ]);
+      const result = await buildTrainingInputForActiveSyndrome('s1', 'S1', {
+        currentSeverity: 'L3',
+      });
+      expect(result).not.toBeNull();
+      expect(result!.stateTransitionInput.trainingStarted).toBe(true);
+    });
+
+    it('FA3: 3 条 TrainingRecord → stateTransitionInput.trainingStarted=true', async () => {
+      mockedGetTeachingHistory.mockResolvedValue([
+        mkDiagnosis(['S1'], 'L2', 1000),
+        mkDiagnosis(['S1'], 'L3', 2000),
+        mkTraining('S1', 'passed', 1500),
+        mkTraining('S1', 'failed', 1600),
+        mkTraining('S1', 'passed', 1700),
+      ]);
+      const result = await buildTrainingInputForActiveSyndrome('s1', 'S1', {
+        currentSeverity: 'L3',
+      });
+      expect(result).not.toBeNull();
+      expect(result!.stateTransitionInput.trainingStarted).toBe(true);
+    });
+  });
+
+  // B 组：consolidationObservations（3 个）
+  describe('FB. consolidationObservations（trainingRecords.length 保守代理）', () => {
+    it('FB1: 无 TrainingRecord → stateTransitionInput.consolidationObservations=0, minDataInput.consolidationObservations=0', async () => {
+      mockedGetTeachingHistory.mockResolvedValue([
+        mkDiagnosis(['S1'], 'L2', 1000),
+        mkDiagnosis(['S1'], 'L3', 2000),
+      ]);
+      const result = await buildTrainingInputForActiveSyndrome('s1', 'S1', {
+        currentSeverity: 'L3',
+      });
+      expect(result).not.toBeNull();
+      expect(result!.stateTransitionInput.consolidationObservations).toBe(0);
+      expect(result!.minDataInput.consolidationObservations).toBe(0);
+    });
+
+    it('FB2: 2 条 TrainingRecord → stateTransitionInput.consolidationObservations=2, minDataInput.consolidationObservations=2', async () => {
+      mockedGetTeachingHistory.mockResolvedValue([
+        mkDiagnosis(['S1'], 'L2', 1000),
+        mkDiagnosis(['S1'], 'L3', 2000),
+        mkTraining('S1', 'passed', 1500),
+        mkTraining('S1', 'failed', 1600),
+      ]);
+      const result = await buildTrainingInputForActiveSyndrome('s1', 'S1', {
+        currentSeverity: 'L3',
+      });
+      expect(result).not.toBeNull();
+      expect(result!.stateTransitionInput.consolidationObservations).toBe(2);
+      expect(result!.minDataInput.consolidationObservations).toBe(2);
+    });
+
+    it('FB3: 5 条 TrainingRecord → stateTransitionInput.consolidationObservations=5, minDataInput.consolidationObservations=5', async () => {
+      mockedGetTeachingHistory.mockResolvedValue([
+        mkDiagnosis(['S1'], 'L2', 1000),
+        mkDiagnosis(['S1'], 'L3', 2000),
+        mkTraining('S1', 'passed', 1500),
+        mkTraining('S1', 'failed', 1600),
+        mkTraining('S1', 'passed', 1700),
+        mkTraining('S1', 'passed', 1800),
+        mkTraining('S1', 'failed', 1900),
+      ]);
+      const result = await buildTrainingInputForActiveSyndrome('s1', 'S1', {
+        currentSeverity: 'L3',
+      });
+      expect(result).not.toBeNull();
+      expect(result!.stateTransitionInput.consolidationObservations).toBe(5);
+      expect(result!.minDataInput.consolidationObservations).toBe(5);
+    });
+  });
+
+  // C 组：relapseDetected（3 个）
+  describe('FC. relapseDetected（previousSeverity=L1 && currentSeverity ∈ {L2, L3}）', () => {
+    it('FC1: L1 → L2 → stateTransitionInput.relapseDetected=true', async () => {
+      mockedGetTeachingHistory.mockResolvedValue([
+        mkDiagnosis(['S1'], 'L1', 1000), // previousSeverity (diagnosisRecords[1])
+        mkDiagnosis(['S1'], 'L2', 2000), // currentDiagnosisRecord（最晚）
+      ]);
+      const result = await buildTrainingInputForActiveSyndrome('s1', 'S1', {
+        currentSeverity: 'L2', // activeProblemMeta.currentSeverity
+      });
+      expect(result).not.toBeNull();
+      expect(result!.severityInput.previousSeverity).toBe('L1');
+      expect(result!.stateTransitionInput.relapseDetected).toBe(true);
+    });
+
+    it('FC2: L1 → L3 → stateTransitionInput.relapseDetected=true', async () => {
+      mockedGetTeachingHistory.mockResolvedValue([
+        mkDiagnosis(['S1'], 'L1', 1000),
+        mkDiagnosis(['S1'], 'L3', 2000),
+      ]);
+      const result = await buildTrainingInputForActiveSyndrome('s1', 'S1', {
+        currentSeverity: 'L3',
+      });
+      expect(result).not.toBeNull();
+      expect(result!.severityInput.previousSeverity).toBe('L1');
+      expect(result!.stateTransitionInput.relapseDetected).toBe(true);
+    });
+
+    it('FC3: L2 → L3（非 L1 起始）→ stateTransitionInput.relapseDetected=false', async () => {
+      mockedGetTeachingHistory.mockResolvedValue([
+        mkDiagnosis(['S1'], 'L2', 1000),
+        mkDiagnosis(['S1'], 'L3', 2000),
+      ]);
+      const result = await buildTrainingInputForActiveSyndrome('s1', 'S1', {
+        currentSeverity: 'L3',
+      });
+      expect(result).not.toBeNull();
+      expect(result!.severityInput.previousSeverity).toBe('L2');
+      expect(result!.stateTransitionInput.relapseDetected).toBe(false);
+    });
+  });
+
+  // D 组：studentAbandoned（3 个）
+  describe('FD. studentAbandoned（rejected ConfirmationRecord 含目标 syndromeId）', () => {
+    it('FD1: 含 action=rejected 的 ConfirmationRecord（syndromes 含目标）→ stateTransitionInput.studentAbandoned=true', async () => {
+      mockedGetTeachingHistory.mockResolvedValue([
+        mkDiagnosis(['S1'], 'L2', 1000),
+        mkDiagnosis(['S1'], 'L3', 2000),
+        mkConfirmation('S1', 'rejected', undefined, 1500),
+      ]);
+      const result = await buildTrainingInputForActiveSyndrome('s1', 'S1', {
+        currentSeverity: 'L3',
+      });
+      expect(result).not.toBeNull();
+      expect(result!.stateTransitionInput.studentAbandoned).toBe(true);
+    });
+
+    it('FD2: 含 action=confirmed 的 ConfirmationRecord → stateTransitionInput.studentAbandoned=false', async () => {
+      mockedGetTeachingHistory.mockResolvedValue([
+        mkDiagnosis(['S1'], 'L2', 1000),
+        mkDiagnosis(['S1'], 'L3', 2000),
+        mkConfirmation('S1', 'confirmed', 'L1', 1500),
+      ]);
+      const result = await buildTrainingInputForActiveSyndrome('s1', 'S1', {
+        currentSeverity: 'L3',
+      });
+      expect(result).not.toBeNull();
+      expect(result!.stateTransitionInput.studentAbandoned).toBe(false);
+    });
+
+    it('FD3: 含 action=rejected 但 syndromes 不含目标症候 → stateTransitionInput.studentAbandoned=false', async () => {
+      mockedGetTeachingHistory.mockResolvedValue([
+        mkDiagnosis(['S1'], 'L2', 1000),
+        mkDiagnosis(['S1'], 'L3', 2000),
+        mkConfirmation('S2', 'rejected', undefined, 1500), // S2 而非 S1
+      ]);
+      const result = await buildTrainingInputForActiveSyndrome('s1', 'S1', {
+        currentSeverity: 'L3',
+      });
+      expect(result).not.toBeNull();
+      expect(result!.stateTransitionInput.studentAbandoned).toBe(false);
+    });
   });
 });

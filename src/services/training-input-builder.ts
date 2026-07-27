@@ -5,24 +5,38 @@
  *
  * 数据源（B3c-1 起，含 TrainingRecord）：
  * - DiagnosisRecord（teaching_history JSON）→ severityInput + occurrenceCount + gapDays + consecutiveLowSeverity
- * - ConfirmationRecord（teaching_history JSON）→ wasResolvedToL1
+ * - ConfirmationRecord（teaching_history JSON）→ wasResolvedToL1 + studentAbandoned
  * - TrainingRecord（teaching_history JSON，3c-1 起持久化）→ passRateInput + consecutiveFailures + consecutivePasses + trainingCount
  * - active_problem 表（外部传入）→ currentSeverity
  *
  * 仍为占位的字段：
  * - fsrsStability: null（FSRS 未启用，延后到 FSRS 任务）
+ * - stateTransitionInput.fsrsIntervalDays: 0（FSRS 未启用，consolidating → mastered 规则不可达）
+ *
+ * FIX-TRAINING-STATE-001 已补全：
+ * - stateTransitionInput.trainingStarted: trainingRecords.length > 0
+ * - stateTransitionInput.consolidationObservations: trainingRecords.length（保守代理）
+ * - stateTransitionInput.relapseDetected: previousSeverity='L1' && currentSeverity ∈ {'L2', 'L3'}
+ * - stateTransitionInput.studentAbandoned: 存在 action='rejected' 且 syndromes 含该 syndromeId 的 ConfirmationRecord
+ * - minDataInput.consolidationObservations: trainingRecords.length（同步真实计算）
  *
  * 真源引用：
  * - training-evaluator.ts buildEvaluationSummary（输入字段定义）
+ * - training-evaluator.ts transitionTeachingState（stateTransitionInput 字段语义）
  * - context-injector.ts TrainingInjectionInput（类型）
- * - student-model-dao.ts DiagnosisRecord / ConfirmationRecord（数据源）
+ * - student-model-dao.ts DiagnosisRecord / ConfirmationRecord / TrainingRecord（数据源）
  *
- * 实现说明（与交接文档 §4.2 的偏差）：
+ * 实现说明（与交接文档的偏差）：
  * 1. DiagnosisRecord 仅存储 `maxSeverity`（跨所有症候的最大严重度），
  *    不存储 per-syndrome severity。因此 `previousSeverity` 取最近一次含该
  *    syndromeId 的 DiagnosisRecord.maxSeverity 作为代理值（已在完成报告中记录）。
  * 2. `activeProblemMeta.created_at` 标记为可选（listActiveProblems 不返回
  *    created_at，且 diagnosis-dao.ts 不在本批次修改范围内；3c 扩展时可补全）。
+ * 3. `ConfirmationRecord.action` 类型联合当前为 `'confirmed' | 'disputed'`，不包含
+ *    `'rejected'`。handover §3.1.4 要求检测 `action === 'rejected'`，故运行时
+ *    比较使用 `(r.action as string) === 'rejected'` 进行类型断言（编译期绕过、
+ *    运行时按字符串判定）。该偏差已在完成报告中记录，待后续 ConfirmationRecord
+ *    schema 扩展时移除类型断言。
  */
 
 import type { TrainingInjectionInput } from './context-injector';
@@ -131,6 +145,25 @@ export async function buildTrainingInputForActiveSyndrome(
       }
     }
 
+    // FIX-TRAINING-STATE-001: 真实计算 stateTransitionInput 4 个字段
+    // 真源: training-evaluator.ts transitionTeachingState
+    const trainingStarted = trainingRecords.length > 0;
+    const consolidationObservations = trainingRecords.length; // 保守代理值（FSRS 未启用，详见 handover §3.1.2）
+    const relapseDetected =
+      previousSeverity === 'L1' &&
+      (activeProblemMeta.currentSeverity === 'L2' ||
+        activeProblemMeta.currentSeverity === 'L3');
+    const studentAbandoned = history
+      .filter((r): r is ConfirmationRecord => r.type === 'confirmation')
+      .some(
+        r =>
+          // 类型断言：当前 ConfirmationRecord.action 联合不含 'rejected'，
+          // handover §3.1.4 语义需要检测 'rejected'。运行时按字符串判定。
+          (r.action as string) === 'rejected' &&
+          Array.isArray(r.syndromes) &&
+          r.syndromes.includes(syndromeId),
+      );
+
     return {
       syndromeId,
       severityInput: {
@@ -153,18 +186,18 @@ export async function buildTrainingInputForActiveSyndrome(
       },
       teachingState: 'identified',
       stateTransitionInput: {
-        trainingStarted: false,
+        trainingStarted,
         consecutiveLowSeverity,
         consecutivePasses,
-        fsrsIntervalDays: 0,
-        consolidationObservations: 0,
-        relapseDetected: false,
-        studentAbandoned: false,
+        fsrsIntervalDays: 0, // FSRS 未启用，consolidating → mastered 规则不可达
+        consolidationObservations,
+        relapseDetected,
+        studentAbandoned,
       },
       minDataInput: {
         diagnosisCount,
         trainingCount: trainingRecords.length,
-        consolidationObservations: 0,
+        consolidationObservations,
       },
     };
   } catch {
