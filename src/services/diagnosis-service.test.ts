@@ -20,8 +20,8 @@ jest.mock('../db/dao/diagnosis-dao', () => ({
 
 // Wave 6 后 commitDiagnosisWithHistory 内部 autoCheckAndUnlock 会调用 getDb，
 // 需要显式 mock '../db/index' 以返回空查询结果（jest.setup.ts 只 mock 了 openDatabaseSync）
-// Wave 6 followup：commitDiagnosisWithHistory 用 db.withTransactionAsync 包裹，
-// mock 需要支持 withTransactionAsync 直接执行回调
+// 修复嵌套事务：commitDiagnosisWithHistory 不再使用外层 withTransactionAsync，
+// 依赖 commitDiagnosis 内部事务（commitDiagnosis 是 DAO 层 mock，无需走 mockDb 事务）
 const mockDb = {
   getAllAsync: jest.fn(() => Promise.resolve([])),
   getFirstAsync: jest.fn(() => Promise.resolve(null)),
@@ -195,7 +195,7 @@ describe('commitDiagnosisWithHistory', () => {
       commitDiagnosisWithHistory(makeDiagnosis(), 'session-1', 'msg-1'),
     ).resolves.not.toThrow();
 
-    // Wave 6 followup：事务内 appendTeachingHistory 失败，commitDiagnosis 仍被调用过
+    // 修复嵌套事务后：appendTeachingHistory 失败被 try/catch 吞错，commitDiagnosis 仍被调用过
     expect(commitDiagnosis).toHaveBeenCalledTimes(1);
   });
 
@@ -215,18 +215,17 @@ describe('commitDiagnosisWithHistory', () => {
     expect(appendTeachingHistory).not.toHaveBeenCalled();
   });
 
-  // ========== Wave 6 followup：事务回滚验证（负向测试）==========
+  // ========== 修复嵌套事务：原 Wave 6 followup 事务包裹已移除（负向测试）==========
 
-  it('Wave 6 followup: should wrap writes in db.withTransactionAsync', async () => {
+  it('修复嵌套事务：不再调用外层 withTransactionAsync（依赖 commitDiagnosis 内部事务）', async () => {
     await commitDiagnosisWithHistory(makeDiagnosis(), 'session-1', 'msg-1');
 
-    expect(mockDb.withTransactionAsync).toHaveBeenCalledTimes(1);
-    // 验证传入的是函数
-    const arg = (mockDb.withTransactionAsync as jest.Mock).mock.calls[0][0];
-    expect(typeof arg).toBe('function');
+    // 修复后：commitDiagnosisWithHistory 不应调用外层事务，
+    // 由 commitDiagnosis (diagnosis-dao) 内部事务保证诊断核心写入原子性
+    expect(mockDb.withTransactionAsync).not.toHaveBeenCalled();
   });
 
-  it('Wave 6 followup: appendTeachingHistory 失败时事务回滚（T-011 后无 processNewDiagnosis）', async () => {
+  it('修复嵌套事务：appendTeachingHistory 失败时 try/catch 吞错，autoCheckAndUnlock 不执行', async () => {
     (commitDiagnosis as jest.Mock).mockResolvedValueOnce(undefined);
     (appendTeachingHistory as jest.Mock).mockRejectedValueOnce(
       new Error('TeachingHistory write error'),
@@ -236,7 +235,7 @@ describe('commitDiagnosisWithHistory', () => {
       commitDiagnosisWithHistory(makeDiagnosis(), 'session-1', 'msg-1'),
     ).resolves.not.toThrow();
 
-    // 事务语义：appendTeachingHistory 失败 → 后续 autoCheckAndUnlock 不应执行
+    // try/catch 语义：appendTeachingHistory 失败 → 后续 autoCheckAndUnlock 不应执行
     expect(commitDiagnosis).toHaveBeenCalledTimes(1);
     expect(appendTeachingHistory).toHaveBeenCalledTimes(1);
     // T-011: processNewDiagnosis 已移除，不再断言

@@ -224,66 +224,65 @@ export async function commitDiagnosisWithHistory(
   sessionId: string,
   messageId: string,
 ): Promise<void> {
-  const db = await getDb();
+  // ★ 修复嵌套事务：原外层 withTransactionAsync 与 commitDiagnosis 内部事务冲突
+  // SQLite 不支持嵌套事务，会抛 "cannot rollback - no transaction is active"
+  // 改为：依赖 commitDiagnosis 内部事务保证诊断核心写入原子性，
+  //        appendTeachingHistory / autoCheckAndUnlock 独立执行
+  //        任一失败 → catch 吞错（与原行为一致）+ console.warn
   try {
-    // ★ Wave 6 followup：用事务包裹 4 个写入点，保证「全有或全无」一致性
-    // 任一失败 → 整体回滚 + 外层 console.warn 一次
-    await db.withTransactionAsync(async () => {
-      await commitDiagnosis({
-        ...diagnosis,
-        session_id: sessionId,
-        message_id: messageId,
-      });
-      if (__DEV__) {
-        console.log(
-          '[commitDiagnosis] 诊断已写入',
-          diagnosis.syndromes.length,
-          '条症候',
-        );
-      }
-
-      const maxSeverity = diagnosis.syndromes.reduce<Severity>((max, s) => {
-        const order: Record<string, number> = { L1: 1, L2: 2, L3: 3 };
-        return order[s.severity] > order[max] ? s.severity : max;
-      }, 'L1' as Severity);
-
-      const effectiveness = await calculateEffectiveness(diagnosis);
-
-      const historyRecord: Record<string, unknown> = {
-        type: 'diagnosis',
-        syndromes: diagnosis.syndromes.map(s => s.syndrome_id),
-        maxSeverity,
-        timestamp: Math.floor(Date.now() / 1000),
-        sessionId,
-      };
-      if (diagnosis.teaching_mode) {
-        historyRecord.teaching_mode = diagnosis.teaching_mode;
-      } else {
-        historyRecord.teaching_mode = 'socratic';
-      }
-      if (effectiveness) {
-        historyRecord.effectiveness = effectiveness;
-      }
-      await appendTeachingHistory(sessionId, historyRecord);
-      if (__DEV__) {
-        console.log('[TeachingHistory] 教学历史已写入',
-          diagnosis.teaching_mode ? `模式:${diagnosis.teaching_mode}` : '',
-          effectiveness ? `效果:${effectiveness}` : '',
-        );
-      }
-
-      // T-011: processNewDiagnosis（FSRS 卡片状态更新）已移除
-      // 原本调用 syndrome-scheduler.processNewDiagnosis 更新 FSRS 间隔重复卡片，
-      // P1 阶段不需要间隔重复，移出 import 链
-
-      // CAL-5: 诊断提交后自动检测应解锁的症候（事务内执行，保证解锁与诊断一致）
-      const unlocked = await autoCheckAndUnlock(sessionId);
-      if (unlocked.length > 0 && __DEV__) {
-        console.log('[DiagnosisLock] 自动解锁症候', unlocked.length, '个:', unlocked.join(', '));
-      }
+    await commitDiagnosis({
+      ...diagnosis,
+      session_id: sessionId,
+      message_id: messageId,
     });
+    if (__DEV__) {
+      console.log(
+        '[commitDiagnosis] 诊断已写入',
+        diagnosis.syndromes.length,
+        '条症候',
+      );
+    }
+
+    const maxSeverity = diagnosis.syndromes.reduce<Severity>((max, s) => {
+      const order: Record<string, number> = { L1: 1, L2: 2, L3: 3 };
+      return order[s.severity] > order[max] ? s.severity : max;
+    }, 'L1' as Severity);
+
+    const effectiveness = await calculateEffectiveness(diagnosis);
+
+    const historyRecord: Record<string, unknown> = {
+      type: 'diagnosis',
+      syndromes: diagnosis.syndromes.map(s => s.syndrome_id),
+      maxSeverity,
+      timestamp: Math.floor(Date.now() / 1000),
+      sessionId,
+    };
+    if (diagnosis.teaching_mode) {
+      historyRecord.teaching_mode = diagnosis.teaching_mode;
+    } else {
+      historyRecord.teaching_mode = 'socratic';
+    }
+    if (effectiveness) {
+      historyRecord.effectiveness = effectiveness;
+    }
+    await appendTeachingHistory(sessionId, historyRecord);
+    if (__DEV__) {
+      console.log('[TeachingHistory] 教学历史已写入',
+        diagnosis.teaching_mode ? `模式:${diagnosis.teaching_mode}` : '',
+        effectiveness ? `效果:${effectiveness}` : '',
+      );
+    }
+
+    // T-011: processNewDiagnosis（FSRS 卡片状态更新）已移除
+    // 原本调用 syndrome-scheduler.processNewDiagnosis 更新 FSRS 间隔重复卡片，
+    // P1 阶段不需要间隔重复，移出 import 链
+
+    // CAL-5: 诊断提交后自动检测应解锁的症候
+    const unlocked = await autoCheckAndUnlock(sessionId);
+    if (unlocked.length > 0 && __DEV__) {
+      console.log('[DiagnosisLock] 自动解锁症候', unlocked.length, '个:', unlocked.join(', '));
+    }
   } catch (e) {
-    // 事务任一阶段失败 → 整体回滚，外层只 warn 一次
-    if (__DEV__) console.warn('[commitDiagnosis] 诊断事务失败已回滚', e);
+    if (__DEV__) console.warn('[commitDiagnosis] 诊断写入失败', e);
   }
 }
