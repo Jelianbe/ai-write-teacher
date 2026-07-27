@@ -3,16 +3,12 @@
  *
  * 测试目的：
  *   验证 P3-1 训练评估引擎中确定性规则函数的正确性，覆盖：
- *   - L1 症候选择 (selectSyndrome)：基于优先级的候选症候过滤与选择
- *   - L2 难度选择 (selectDifficulty)：训练历史驱动的难度升降 (1|2|3)
  *   - A 严重度趋势 (classifySeverityTrend)：两次诊断严重度比较
- *   - B 达标率计算 (classifyPassRate)：最近 N 次训练达标率
  *   - 维度C FSRS 稳定性 (classifyStability)
  *   - 综合判断 (comprehensiveJudgment)：三维度整合
  *   - 恶化检测 (detectDeterioration)：信号检测与干预建议
  *   - 教学状态迁移 (transitionTeachingState)：FSM
  *   - 最小数据量检查 (checkMinimumData)
- *   - 严重度辅助 (severityToNum / numToSeverity / getSyndromeAvgSeverity)
  *   - 评估摘要 (buildEvaluationSummary)：组合入口，含 contextInjection
  *
  *   所有被测函数均为纯函数，无需 mock 任何依赖。
