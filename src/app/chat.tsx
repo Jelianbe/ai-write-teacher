@@ -208,7 +208,8 @@ export default function ChatPage() {
       (phase, current, total) => { if (__DEV__) logInfo('[Progressive] 诊断进度', { context: { phase, current, total } }); },
     );
     if (!result) {
-      await sendMessage(`请对以下章节内容进行写作诊断分析：\n\n【${chapter.title}】\n\n${chapter.content}`);
+      // 修复 LLM 不输出 [YS_DIAGNOSIS]：短文本路径走 sendMessage，需在 user message 显式提醒输出格式
+      await sendMessage(`请对以下章节内容进行写作诊断分析：\n\n【${chapter.title}】\n\n${chapter.content}\n\n---\n重要：诊断说明后必须输出 [YS_DIAGNOSIS]...[/YS_DIAGNOSIS] 包裹的 JSON 块，含 syndromes 数组（每条含 syndrome_id/name/severity/evidence/explanation）、suggested_actions（数组）、confidence（0-1）。此结构化数据用于驱动后续教学流程，不可缺少。`);
     }
     setTimeout(() => refreshChapterDiagnosis(chapterId), CHAT_DELAYS.DIAGNOSIS_REFRESH_MS);
   };
