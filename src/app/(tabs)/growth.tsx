@@ -9,6 +9,7 @@ import {
 import { useRouter } from 'expo-router';
 import { MaterialIcons } from '@expo/vector-icons';
 import { GrowthOverviewCard } from '@/components/profile/GrowthOverviewCard';
+import { ObservationAuditCard } from '@/components/profile/ObservationAuditCard';
 import { useChatStore } from '@/store/chat-store';
 import DbTestPanel from '@/components/dev/DbTestPanel';
 import DevToolPanel from '@/components/dev/DevToolPanel';
@@ -108,6 +109,9 @@ export default function AppsPage() {
     <ScrollView contentContainerStyle={styles.container} keyboardShouldPersistTaps="handled">
       {/* 成长概览卡片 */}
       <GrowthOverviewCard stats={growthStats} sessionId={currentSessionId ?? undefined} />
+
+      {/* EDITOR-OBS-READ-001 方案 A：Editor Observation 用户态审计卡片 */}
+      <ObservationAuditCard sessionId={currentSessionId ?? undefined} />
 
       <View style={styles.header}>
         <Text style={styles.title}>{GROWTH_TAB_TEXT.title}</Text>
