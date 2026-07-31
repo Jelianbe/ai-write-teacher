@@ -21,6 +21,8 @@ export interface Skill {
 export {
   L1_SKILL_IDS,
   L2_SKILL_MAP,
+  getL2SkillIds,
+  USE_TRAINING_V2_PILOT,
   resolveL2Mode,
   SYNDROME_IDS,
   TECHNIQUE_IDS,
@@ -71,6 +73,13 @@ import { meta as editorObservationMeta, content as editorObservationContent } fr
 import { meta as reviewerMeta, content as reviewerContent } from './reviewer';
 import { meta as teacherMeta, content as teacherContent } from './teacher';
 
+// V2 试点 skill（默认不加载，由 USE_TRAINING_V2_PILOT 开关控制）
+import { meta as trainingTemplatesV2Meta, content as trainingTemplatesV2Content } from './training-templates-v2';
+import { meta as trainingLoopV2Meta, content as trainingLoopV2Content } from './training-loop-v2';
+import { meta as textSurgeryV2Meta, content as textSurgeryV2Content } from './text-surgery-v2';
+import { meta as coachingActionsV2Meta, content as coachingActionsV2Content } from './coaching-actions-v2';
+import { meta as trainingEvaluationV2Meta, content as trainingEvaluationV2Content } from './training-evaluation-v2';
+
 export const SKILL_REGISTRY: Record<string, Skill> = {
   'core-iron-triangle': { meta: coreIronTriangleMeta, content: coreIronTriangleContent },
   'core-product-identity': { meta: coreProductIdentityMeta, content: coreProductIdentityContent },
@@ -109,4 +118,10 @@ export const SKILL_REGISTRY: Record<string, Skill> = {
   'editor-observation': { meta: editorObservationMeta, content: editorObservationContent },
   'reviewer': { meta: reviewerMeta, content: reviewerContent },
   'teacher': { meta: teacherMeta, content: teacherContent },
+  // V2 试点 skill（注册但默认不加载；开启 USE_TRAINING_V2_PILOT 时由 getL2SkillIds 替换 v1）
+  'training-templates-v2': { meta: trainingTemplatesV2Meta, content: trainingTemplatesV2Content },
+  'training-loop-v2': { meta: trainingLoopV2Meta, content: trainingLoopV2Content },
+  'text-surgery-v2': { meta: textSurgeryV2Meta, content: textSurgeryV2Content },
+  'coaching-actions-v2': { meta: coachingActionsV2Meta, content: coachingActionsV2Content },
+  'training-evaluation-v2': { meta: trainingEvaluationV2Meta, content: trainingEvaluationV2Content },
 };

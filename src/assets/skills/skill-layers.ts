@@ -2,7 +2,7 @@
  * Skill 三级加载分层配置
  *
  * 架构：
- *   L1 常驻（~12000 tokens）— 核心规则 + 态度档位，所有场景必加载
+ *   L1 常驻（~10000 tokens 实测）— 核心规则 + 态度档位，所有场景必加载
  *   L2 按需注入（~8000-11000 tokens/组）— 按教学语境切换，每次只加载一组
  *   L3 检索触发（~600 tokens/条）— 代码按需检索特定条目后注入
  *   注入管线（~200-800 tokens）— 代码引擎计算结果注入 prompt
@@ -10,6 +10,7 @@
  * Token 优化效果（以 P2_PRACTICE_LOOP + yuesheng 为例）：
  *   改前 V0：~117000 tokens（全部 skill 一次性拼接）
  *   V2 三级加载：~26000 tokens（L1 + 一组 L2），节省 ~78%
+ *   V3（本版）：L2 症候知识按 index+L3 拆分后进一步下降（training 组 ~10K）
  *
  * 编排层组件：
  *   - skill-lifecycle.ts：会话管理 / L2 热切换 / Token 预算实时核算
@@ -22,17 +23,17 @@ import type { AttitudeLevel, TeachingPhase, TeachingSubphase } from '@/types/db'
 
 // ─── L1 常驻层 ───────────────────────────────────────────────
 
-/** L1 层：所有场景均加载的核心 skill（~12000 tokens 总计） */
+/** L1 层：所有场景均加载的核心 skill（~10000 tokens 实测总计） */
 export const L1_SKILL_IDS = [
-  'core-iron-triangle',       // ~650 tokens
-  'core-product-identity',    // ~500 tokens
-  'writing-anchors',          // ~450 tokens (P4 批 5 新增)
-  'teaching-strategy',        // ~3000 tokens
-  'phase-mapper',             // ~1200 tokens
-  'scenario-rules',           // ~2500 tokens
-  'validation-rules',         // ~1500 tokens
-  'teaching-modes',           // ~2200 tokens
-  // + attitude-* (+~500 tokens) → 总计 ~12450
+  'core-iron-triangle',       // ~400 tokens
+  'core-product-identity',    // ~630 tokens
+  'writing-anchors',          // ~410 tokens (P4 批 5 新增)
+  'teaching-strategy',        // ~4400 tokens
+  'phase-mapper',             // ~100 tokens
+  'scenario-rules',           // ~560 tokens
+  'validation-rules',         // ~780 tokens
+  'teaching-modes',           // ~1600 tokens
+  // + attitude-* (+~1100 tokens) → 总计 ~9980
 ] as const;
 
 export type L1SkillId = (typeof L1_SKILL_IDS)[number];
@@ -49,7 +50,7 @@ export const L2_SKILL_MAP: Record<L2Mode, string[]> = {
     'beginner-path',
     'gap-detector',
     'coaching-rhythm',            // ~3500 tokens (P0会话节奏 + 从零构建引导)
-    'narrative-design',           // ~3800 tokens (世界观 + 角色构建方法论)
+    'narrative-design',           // ~4200 tokens (世界观 + 角色构建方法论 + 卡片系统连接)
     'plot-design',                // ~3400 tokens (情节与结构设计方法论)
     'writer-psychology',          // ~3200 tokens (新手心理支持：完美主义瘫痪、空白页恐惧)
   ],
@@ -67,15 +68,16 @@ export const L2_SKILL_MAP: Record<L2Mode, string[]> = {
   ],
   training: [
     'technique-library-index',    // 仅技法索引+映射表 (~900 tokens)
-    'training-loop',              // ~3500 tokens
-    'training-templates',         // ~1500 tokens
-    'training-evaluation',        // ~1800 tokens
-    'text-surgery',               // ~1600 tokens (← 新增：用户文本手术规则)
-    'demonstration',              // ~2400 tokens
-    'comparison',                 // ~2600 tokens
-    'revision-methodology',       // ~2600 tokens (章级修改/修订方法论)
-    'reader-awareness',           // ~2200 tokens (训练中的读者视角)
-    'writer-psychology',          // ~3200 tokens (训练疲劳、比较焦虑、反馈恐惧)
+    'training-loop',              // ~180 tokens
+    'training-templates',         // V2 时替换为 training-templates-index（~1500 tokens 索引，完整知识走 L3）
+    'training-evaluation',        // ~80 tokens
+    'text-surgery',               // ~1250 tokens
+    'coaching-actions',           // ~1400 tokens (V2: 教学动作方法目录，诊断侧 suggested_actions 的执行指引)
+    'demonstration',              // ~470 tokens
+    'comparison',                 // ~540 tokens
+    'revision-methodology',       // ~1970 tokens (章级修改/修订方法论)
+    'reader-awareness',           // ~1930 tokens (训练中的读者视角)
+    'writer-psychology',          // ~2690 tokens (训练疲劳、比较焦虑、反馈恐惧)
   ],
   advanced: [
     'advanced-phases',           // ~4200 tokens (P3/P4/P5 完整指引)
@@ -94,6 +96,48 @@ export const L2_SKILL_MAP: Record<L2Mode, string[]> = {
     'reader-awareness',          // ~2200 tokens (读者视角)
   ],
 };
+
+// ─── V2 试点开关 ─────────────────────────────────────────────
+
+/**
+ * 训练系统 V2 试点开关。
+ *
+ * 当为 true 时，training/diagnosis 模式下与训练相关的 v1 skill 会被替换为 v2 版本：
+ *   - training-loop        → training-loop-v2
+ *   - training-templates   → training-templates-index（索引；完整知识由 L3 按焦点检索）
+ *   - training-evaluation  → training-evaluation-v2
+ *   - text-surgery         → text-surgery-v2
+ *   - coaching-actions     → coaching-actions-v2（diagnosis 模式也会替换）
+ *
+ * V2 设计理念：用领域知识和教学原则替代固定话术与流水线脚本，解放 AI 自主判断能力。
+ * 试点范围：先验证 P003（情绪标签化），通过后逐条迁移其他症候。
+ *
+ * 切换方式：修改此常量即可。无需改动其他文件——getL2SkillIds() 会自动应用。
+ */
+export const USE_TRAINING_V2_PILOT = true;
+
+/** V1 → V2 skill ID 映射表 */
+const V2_SKILL_REPLACEMENTS: Record<string, string> = {
+  'training-loop': 'training-loop-v2',
+  'training-templates': 'training-templates-index',
+  'training-evaluation': 'training-evaluation-v2',
+  'text-surgery': 'text-surgery-v2',
+  'coaching-actions': 'coaching-actions-v2',
+};
+
+/**
+ * 获取指定 L2 模式下的 skill ID 列表。
+ *
+ * 当 USE_TRAINING_V2_PILOT 为 true 时，将 v1 训练相关 skill 替换为 v2 版本。
+ * 这是 skill-dispatcher 和 skill-lifecycle 获取 L2 skill 列表的唯一入口。
+ */
+export function getL2SkillIds(mode: L2Mode): string[] {
+  const baseIds = L2_SKILL_MAP[mode] ?? [];
+  if (!USE_TRAINING_V2_PILOT) {
+    return baseIds;
+  }
+  return baseIds.map(id => V2_SKILL_REPLACEMENTS[id] ?? id);
+}
 
 // ─── L2 决议逻辑 ─────────────────────────────────────────────
 

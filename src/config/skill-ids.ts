@@ -14,8 +14,10 @@ import {
   TECHNIQUE_IDS,
   L1_SKILL_IDS,
   L2_SKILL_MAP,
+  getL2SkillIds,
+  USE_TRAINING_V2_PILOT,
 } from '@/assets/skills/skill-layers';
-export { SYNDROME_IDS, TECHNIQUE_IDS, L1_SKILL_IDS, L2_SKILL_MAP };
+export { SYNDROME_IDS, TECHNIQUE_IDS, L1_SKILL_IDS, L2_SKILL_MAP, getL2SkillIds, USE_TRAINING_V2_PILOT };
 
 export type {
   SyndromeId,
