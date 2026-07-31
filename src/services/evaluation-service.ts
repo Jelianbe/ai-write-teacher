@@ -1,6 +1,9 @@
 /**
  * P1-1 多轮评估服务
  * 从诊断历史和训练历史计算趋势、达标率、严重度变化
+ *
+ * TEACHING-SYSTEM-AUDIT-001：已接入 training-evaluator 获取真实 teachingState（FSM 迁移）
+ * 和 passRate（passCount/totalCount），替代之前的硬编码 'identified' 和 0.5。
  */
 import type { Severity, DiagnosisRow } from '../types/db';
 import type { EvaluationData, EvaluationTrend, SyndromeEvaluationDetail } from '../types/display';
@@ -9,6 +12,8 @@ import { listDiagnosisHistory, listActiveProblems } from '../db/dao/diagnosis-da
 import { getTeachingHistory } from '../db/dao/student-model-dao';
 import type { DiagnosisRecord, ConfirmationRecord } from '../db/dao/student-model-dao';
 import { EVALUATION_THRESHOLDS } from '@/config/shared-constants';
+import { buildTrainingInputForActiveSyndrome } from './training-input-builder';
+import { buildEvaluationSummary } from './training-evaluator';
 
 /**
  * 计算某轮评估数据
@@ -43,44 +48,43 @@ export async function computeRoundEvaluation(
     ).length;
     const totalConfirms = confirmedCount + disputedCount;
 
-    // 达标率 = confirmed / total confirmations，无确认数据时回退到基于诊断历史计算
-    let passRate: number;
-    if (totalConfirms > 0) {
-      passRate = confirmedCount / totalConfirms;
-    } else if (round > 0) {
-      // 无确认数据但有诊断记录：基于 trend 反推（最近期改善 → 偏高，恶化 → 偏低）
-      passRate = 0.5;
-    } else {
-      passRate = 0.5;
-    }
+    // 症候明细：接入 training-evaluator 获取真实 teachingState 和 passRate
+    const syndromeDetailPromises = activeProblems.map(async (problem): Promise<SyndromeEvaluationDetail> => {
+      // 优先使用 training-evaluator 的真实数据
+      try {
+        const trainingInput = await buildTrainingInputForActiveSyndrome(
+          sessionId,
+          problem.syndrome_id,
+          { currentSeverity: problem.severity },
+        );
+        if (trainingInput) {
+          const summary = buildEvaluationSummary(problem.syndrome_id, trainingInput);
+          const passCount = trainingInput.passRateInput.passCount;
+          const totalCount = Math.max(trainingInput.passRateInput.totalCount, 1);
+          return {
+            syndromeId: problem.syndrome_id,
+            syndromeName: problem.syndrome_name,
+            currentSeverity: problem.severity,
+            teachingState: summary.teachingState,
+            passCount,
+            totalCount,
+            trend: mapTrendJudgment(summary.trend),
+          };
+        }
+      } catch {
+        // 失败时走 fallback 逻辑
+      }
 
-    // 趋势 = classifyTrend(passRate, diagnoses)
-    const trend = classifyTrend(passRate, diagnoses);
-
-    // 严重度变化
-    let severityDelta: number | undefined;
-    if (round > 0 && diagnoses.length >= 2) {
-      const prevSeverity = getAverageSeverity(diagnoses.slice(-2, -1));
-      const currSeverity = getAverageSeverity(diagnoses.slice(-1));
-      severityDelta = currSeverity - prevSeverity;
-    }
-
-    // 症候明细：基于 active_problem + teaching_history 统计
-    const syndromeDetails: SyndromeEvaluationDetail[] = activeProblems.map((problem) => {
-      // 该症候的确认/争议次数
+      // Fallback：基于 teaching_history 的独立计算（旧逻辑）
       const syndromeConfirms = confirmationRecords.filter(
         (r) => r.syndromes.includes(problem.syndrome_id),
       );
       const syndromeConfirmed = syndromeConfirms.filter((r) => r.action === 'confirmed').length;
-
-      // 该症候在诊断记录中出现次数
       const syndromeDiagnosisCount = diagnosisRecords.filter(
         (r) => r.syndromes.includes(problem.syndrome_id),
       ).length;
-
       const syndromePassCount = syndromeConfirmed;
       const syndromeTotalCount = Math.max(syndromeDiagnosisCount, 1);
-
       return {
         syndromeId: problem.syndrome_id,
         syndromeName: problem.syndrome_name,
@@ -95,6 +99,41 @@ export async function computeRoundEvaluation(
             : 'worsening',
       };
     });
+    const syndromeDetails = await Promise.all(syndromeDetailPromises);
+
+    // 达标率：优先使用 training-evaluator 的真实 passCount/totalCount 聚合
+    const totalPass = syndromeDetails.reduce((sum, s) => sum + s.passCount, 0);
+    const totalAttempt = syndromeDetails.reduce((sum, s) => sum + s.totalCount, 0);
+    let passRate: number;
+    if (totalAttempt > 0) {
+      passRate = totalPass / totalAttempt;
+    } else if (totalConfirms > 0) {
+      passRate = confirmedCount / totalConfirms;
+    } else {
+      passRate = 0.5;
+    }
+
+    // 趋势：优先从 per-syndrome 趋势聚合
+    const improvingCount = syndromeDetails.filter((s) => s.trend === 'improving').length;
+    const worseningCount = syndromeDetails.filter((s) => s.trend === 'worsening').length;
+    let trend: EvaluationTrend;
+    if (syndromeDetails.length > 0) {
+      trend = improvingCount > worseningCount
+        ? 'improving'
+        : worseningCount > improvingCount
+          ? 'worsening'
+          : 'stable';
+    } else {
+      trend = classifyTrend(passRate, diagnoses);
+    }
+
+    // 严重度变化
+    let severityDelta: number | undefined;
+    if (round > 0 && diagnoses.length >= 2) {
+      const prevSeverity = getAverageSeverity(diagnoses.slice(-2, -1));
+      const currSeverity = getAverageSeverity(diagnoses.slice(-1));
+      severityDelta = currSeverity - prevSeverity;
+    }
 
     const summaryText = generateSummaryText(trend, passRate);
 
@@ -152,6 +191,16 @@ export async function buildPhaseSummary(
     }
     return null;
   }
+}
+
+/**
+ * 将 training-evaluator 的 TrendJudgment（4 值）映射为 EvaluationTrend（3 值）
+ * 'insufficient_data' 映射为 'stable'（UI 侧不展示"数据不足"状态）
+ */
+function mapTrendJudgment(trend: string): EvaluationTrend {
+  if (trend === 'improving') return 'improving';
+  if (trend === 'worsening') return 'worsening';
+  return 'stable';
 }
 
 /**

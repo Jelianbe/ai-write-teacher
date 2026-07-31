@@ -24,10 +24,10 @@ import { PHASE_LABELS } from '@/config/phase-constants';
 import { colors, spacing, radius, typography } from '@/config/theme';
 import { formatWordCount } from '@/config/shared-constants';
 
-/** 成长页面文案 */
-const GROWTH_PAGE_TEXT = {
-  title: '成长',
-  subtitle: '你的写作能力画像与进步轨迹',
+/** 成长详情页面文案 */
+const GROWTH_DETAIL_TEXT = {
+  title: '能力画像',
+  subtitle: '你的写作能力维度与进步轨迹',
   overviewLabel: '写作总览',
   writingDaysLabel: '写作天数',
   phaseLabel: '当前阶段',
@@ -39,19 +39,19 @@ const GROWTH_PAGE_TEXT = {
   noData: '暂无数据',
 } as const;
 
-/** 成长页面布局常量 */
-const GROWTH_PAGE_LAYOUT = {
+/** 成长详情页面布局常量 */
+const GROWTH_DETAIL_LAYOUT = {
   historyListLimit: 10,
   writingCurveDays: 14,
   syndromeHistoryDays: 30,
 } as const;
 
 function formatDate(ts: number | null): string {
-  if (!ts) return GROWTH_PAGE_TEXT.noData;
+  if (!ts) return GROWTH_DETAIL_TEXT.noData;
   return new Date(ts * 1000).toLocaleDateString('zh-CN');
 }
 
-export default function GrowthPage() {
+export default function GrowthDetailPage() {
   const router = useRouter();
 
   const [overview, setOverview] = useState<GrowthOverview | null>(null);
@@ -66,8 +66,8 @@ export default function GrowthPage() {
       const [overviewData, scoresData, curveData, historyData] = await Promise.all([
         getGrowthOverview(),
         getAbilityScores(),
-        getWritingCurve(GROWTH_PAGE_LAYOUT.writingCurveDays),
-        getSyndromeHistory(GROWTH_PAGE_LAYOUT.syndromeHistoryDays),
+        getWritingCurve(GROWTH_DETAIL_LAYOUT.writingCurveDays),
+        getSyndromeHistory(GROWTH_DETAIL_LAYOUT.syndromeHistoryDays),
       ]);
       setOverview(overviewData);
       setScores(scoresData);
@@ -101,8 +101,8 @@ export default function GrowthPage() {
   return (
     <>
       <PageHeader
-        title={GROWTH_PAGE_TEXT.title}
-        breadcrumbs={['应用', '能力图谱']}
+        title={GROWTH_DETAIL_TEXT.title}
+        breadcrumbs={['应用', '能力画像']}
         onBack={() => router.back()}
       />
       <ScrollView contentContainerStyle={styles.container}>
@@ -118,33 +118,33 @@ export default function GrowthPage() {
           />
 
           <View style={styles.overviewSection}>
-            <Text style={styles.sectionTitle}>{GROWTH_PAGE_TEXT.overviewLabel}</Text>
+            <Text style={styles.sectionTitle}>{GROWTH_DETAIL_TEXT.overviewLabel}</Text>
             <View style={styles.overviewGrid}>
               <View style={styles.overviewItem}>
                 <Text style={styles.overviewValue}>{overview.writingDays}</Text>
-                <Text style={styles.overviewLabel}>{GROWTH_PAGE_TEXT.writingDaysLabel}</Text>
+                <Text style={styles.overviewLabel}>{GROWTH_DETAIL_TEXT.writingDaysLabel}</Text>
               </View>
               <View style={styles.overviewItem}>
                 <Text style={styles.overviewValue}>
                   {PHASE_LABELS[overview.currentPhase]}
                 </Text>
-                <Text style={styles.overviewLabel}>{GROWTH_PAGE_TEXT.phaseLabel}</Text>
+                <Text style={styles.overviewLabel}>{GROWTH_DETAIL_TEXT.phaseLabel}</Text>
               </View>
               <View style={styles.overviewItem}>
                 <Text style={styles.overviewValue}>{overview.totalResolved}</Text>
-                <Text style={styles.overviewLabel}>{GROWTH_PAGE_TEXT.resolvedLabel}</Text>
+                <Text style={styles.overviewLabel}>{GROWTH_DETAIL_TEXT.resolvedLabel}</Text>
               </View>
               <View style={styles.overviewItem}>
                 <Text style={styles.overviewValue}>{overview.totalActive}</Text>
-                <Text style={styles.overviewLabel}>{GROWTH_PAGE_TEXT.activeLabel}</Text>
+                <Text style={styles.overviewLabel}>{GROWTH_DETAIL_TEXT.activeLabel}</Text>
               </View>
               <View style={styles.overviewItemWide}>
                 <Text style={styles.overviewMetaValue}>{formatDate(overview.firstWritingAt)}</Text>
-                <Text style={styles.overviewLabel}>{GROWTH_PAGE_TEXT.firstWritingLabel}</Text>
+                <Text style={styles.overviewLabel}>{GROWTH_DETAIL_TEXT.firstWritingLabel}</Text>
               </View>
               <View style={styles.overviewItemWide}>
                 <Text style={styles.overviewMetaValue}>{formatDate(overview.lastWritingAt)}</Text>
-                <Text style={styles.overviewLabel}>{GROWTH_PAGE_TEXT.lastWritingLabel}</Text>
+                <Text style={styles.overviewLabel}>{GROWTH_DETAIL_TEXT.lastWritingLabel}</Text>
               </View>
             </View>
           </View>
@@ -158,15 +158,15 @@ export default function GrowthPage() {
       <SyndromeHistoryList
         events={history}
         loading={loading}
-        limit={GROWTH_PAGE_LAYOUT.historyListLimit}
+        limit={GROWTH_DETAIL_LAYOUT.historyListLimit}
       />
 
       <TouchableOpacity accessibilityRole="button"
         style={styles.progressLink}
-        onPress={() => router.push('/(tabs)/bookshelf')}
+        onPress={() => router.push('/progress-detail')}
         activeOpacity={0.7}
       >
-        <Text style={styles.progressLinkText}>{GROWTH_PAGE_TEXT.viewProgressBtn}</Text>
+        <Text style={styles.progressLinkText}>{GROWTH_DETAIL_TEXT.viewProgressBtn}</Text>
         <Text style={styles.progressLinkArrow}>›</Text>
       </TouchableOpacity>
     </ScrollView>

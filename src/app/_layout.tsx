@@ -43,6 +43,7 @@ export default function RootLayout() {
             <Stack>
               <Stack.Screen name="(tabs)" options={{ headerShown: false }} />
               <Stack.Screen name="progress-detail" options={{ headerShown: false }} />
+              <Stack.Screen name="growth-detail" options={{ headerShown: false }} />
               <Stack.Screen name="manuscript-detail" options={{ headerShown: false }} />
               <Stack.Screen name="chapter-editor" options={{ headerShown: false }} />
               <Stack.Screen name="chat-list" options={{ headerShown: false }} />

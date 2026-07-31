@@ -138,6 +138,23 @@ export default function AppsPage() {
         </View>
       </View>
 
+      {/* 能力画像入口 */}
+      <TouchableOpacity
+        accessibilityRole="button"
+        style={styles.abilityLink}
+        onPress={() => router.push('/growth-detail')}
+        activeOpacity={0.7}
+      >
+        <View style={styles.abilityLinkLeft}>
+          <MaterialIcons name="radar" size={iconSize.lg} color={colors.brand} />
+          <View>
+            <Text style={styles.abilityLinkTitle}>能力画像</Text>
+            <Text style={styles.abilityLinkDesc}>能力雷达图 · 写作曲线 · 症候历史</Text>
+          </View>
+        </View>
+        <Text style={styles.abilityLinkArrow}>›</Text>
+      </TouchableOpacity>
+
       {/* 开发者工具（仅开发环境可见） */}
       {__DEV__ && (
         <>
@@ -241,5 +258,38 @@ const styles = StyleSheet.create({
   },
   devPanel: {
     marginBottom: spacing.xl - spacing.sm,
+  },
+  abilityLink: {
+    flexDirection: 'row',
+    justifyContent: 'space-between',
+    alignItems: 'center',
+    backgroundColor: colors.bgSubtle,
+    borderRadius: radius.xl2,
+    paddingVertical: spacing.md3,
+    paddingHorizontal: spacing.lg,
+    marginBottom: spacing.xl,
+    borderWidth: 1,
+    borderColor: colors.divider,
+  },
+  abilityLinkLeft: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: spacing.md,
+    flex: 1,
+  },
+  abilityLinkTitle: {
+    fontSize: typography.base.fontSize,
+    fontWeight: '600',
+    color: colors.textPrimary,
+  },
+  abilityLinkDesc: {
+    fontSize: typography.sm.fontSize,
+    color: colors.textTertiary,
+    marginTop: spacing.xs,
+  },
+  abilityLinkArrow: {
+    fontSize: typography.xxl.fontSize,
+    color: colors.textTertiary,
+    fontWeight: '700',
   },
 });
