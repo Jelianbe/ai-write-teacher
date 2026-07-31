@@ -116,3 +116,34 @@ dist-export/
 scripts/smoke-test-*-result.json
 scripts/smoke-test-*-judge-result.json
 scripts/smoke-test-*-judge-input*.json
+
+# ── 开源准备：排除内部文档和敏感数据 ──
+
+# 内部开发文档（交接文档、QA报告、调试日志等，不含敏感信息但不适合公开）
+dev-docs/
+
+# 模拟器/真机调试截图与UI dump
+*-screenshot.png
+screen*.png
+ui.xml
+editor-b64.txt
+
+# 临时base64编码文件
+*-b64.txt
+
+# 内部开发文档（中文命名，不适合公开）
+AGENTS.md
+P0开发任务清单*.md
+PRD-V2.1-数据模型规格.md
+open-source-research-*.md
+代码体检测试流程.md
+前端体验优化工具推荐-*.md
+前端体验提升任务序列-*.md
+后续任务序列-*.md
+审核与验收标准-*.md
+工作流改造方案.md
+旧项目资产复用指南.md
+月笙写作教练-*.md
+架构实施真源文档.md
+模拟器测试方案.md
+系统锐评与整改清单.md

@@ -80,5 +80,21 @@
     "react-test-renderer": "^19.0.0",
     "typescript": "~6.0.3"
   },
-  "private": true
+  "private": true,
+  "description": "YueSheng Writing Coach - an AI-powered novel writing assistant with real-time diagnosis, syndrome-based teaching, and incremental training.",
+  "license": "MIT",
+  "author": "YueSheng",
+  "keywords": [
+    "react-native",
+    "expo",
+    "writing",
+    "ai",
+    "novel",
+    "creative-writing",
+    "education"
+  ],
+  "repository": {
+    "type": "git",
+    "url": "https://github.com/YueSheng/yuesheng-android.git"
+  }
 }
