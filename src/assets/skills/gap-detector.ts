@@ -4,7 +4,7 @@ export const meta: SkillMeta = {
   id: 'gap-detector',
   group: 'diagnosis',
   estimatedTokens: 1700,
-  loadWhen: { phases: ['P1_WORLD', 'P2_PRACTICE_LOOP', 'P3_TRAINING', 'P4_REVIEW'], attitudes: ['doubao', 'yuesheng', 'sensei'] },
+  loadWhen: { phases: ['P2_PRACTICE_LOOP', 'P3_TRAINING', 'P4_REVIEW'], attitudes: ['doubao', 'yuesheng', 'sensei'] },
 };
 
 export const content = `# SKILL: 意图-执行差距检测

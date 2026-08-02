@@ -48,7 +48,6 @@ export const L2_SKILL_MAP: Record<L2Mode, string[]> = {
   none: [],
   beginner: [
     'beginner-path',
-    'gap-detector',
     'coaching-rhythm',            // ~3500 tokens (P0会话节奏 + 从零构建引导)
     'narrative-design',           // ~4200 tokens (世界观 + 角色构建方法论 + 卡片系统连接)
     'plot-design',                // ~3400 tokens (情节与结构设计方法论)
