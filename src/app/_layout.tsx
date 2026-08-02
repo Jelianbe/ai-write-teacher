@@ -49,7 +49,6 @@ export default function RootLayout() {
                 <Stack.Screen name="manuscript-detail" options={{ headerShown: false }} />
                 <Stack.Screen name="chapter-editor" options={{ headerShown: false }} />
                 <Stack.Screen name="chat-list" options={{ headerShown: false }} />
-                <Stack.Screen name="create-project" options={{ headerShown: false }} />
                 <Stack.Screen name="project-settings" options={{ headerShown: false }} />
                 <Stack.Screen name="materials" options={{ headerShown: false }} />
                 <Stack.Screen name="settings" options={{ headerShown: false }} />

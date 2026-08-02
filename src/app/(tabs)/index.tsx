@@ -91,7 +91,7 @@ export default function WritingTab() {
   };
 
   const handleStartNew = () => {
-    router.push('/create-project');
+    router.push({ pathname: '/(tabs)/bookshelf', params: { action: 'create' } });
   };
 
   const renderChapter = ({ item }: { item: RecentChapter }) => (

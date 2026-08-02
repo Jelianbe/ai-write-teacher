@@ -9,7 +9,7 @@ import {
   TextInput,
   Alert,
 } from 'react-native';
-import { useRouter } from 'expo-router';
+import { useRouter, useLocalSearchParams } from 'expo-router';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { useChatStore } from '@/store/chat-store';
 import { useBookStore } from '@/store/book-store';
@@ -68,6 +68,7 @@ const BOOK_ICON_STYLES = [
 export default function BookshelfPage() {
   const router = useRouter();
   const insets = useSafeAreaInsets();
+  const { action } = useLocalSearchParams<{ action?: string }>();
   const { currentSessionId } = useChatStore();
   const {
     manuscripts,
@@ -91,9 +92,12 @@ export default function BookshelfPage() {
   // 初次挂载加载（currentSessionId 从 store 实时读取，避免依赖变化导致重复加载）
   useEffect(() => {
     loadBookshelfData();
+    if (action === 'create') {
+      setShowCreateModal(true);
+    }
   }, []);
 
-  // 每次页面获得焦点时刷新（覆盖从 create-project / project-settings 返回等场景）
+  // 每次页面获得焦点时刷新（覆盖从 project-settings 返回等场景）
   // skipFirst=true 避免挂载时与 useEffect 双重触发导致屏闪
   useFocusRefresh(() => {
     loadBookshelfData();
@@ -180,7 +184,7 @@ export default function BookshelfPage() {
         <Text style={styles.navbarTitle}>{SHELF_TEXT.navbarTitle}</Text>
         <TouchableOpacity accessibilityRole="button"
           style={styles.navbarAddBtn}
-          onPress={() => router.push('/create-project')}
+          onPress={() => setShowCreateModal(true)}
           activeOpacity={0.7}
           hitSlop={{ top: 8, bottom: 8, left: 8, right: 8 }}
         >
@@ -200,7 +204,7 @@ export default function BookshelfPage() {
           title={SHELF_TEXT.emptyTitle}
           description={SHELF_TEXT.emptyDesc}
           ctaText={SHELF_TEXT.emptyCta}
-          onCtaPress={() => router.push('/create-project')}
+          onCtaPress={() => setShowCreateModal(true)}
         />
       ) : (
         manuscripts.map((m, i) => {

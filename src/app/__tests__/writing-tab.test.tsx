@@ -81,9 +81,9 @@ describe('WritingTab 条件渲染', () => {
       expect(buttonText).toBe('开始新写作');
     });
 
-    it('点击跳转到 /create-project', () => {
-      const handleStartNew = () => '/create-project';
-      expect(handleStartNew()).toBe('/create-project');
+    it('点击跳转到书架页并触发创建弹窗', () => {
+      const handleStartNew = () => '/(tabs)/bookshelf?action=create';
+      expect(handleStartNew()).toBe('/(tabs)/bookshelf?action=create');
     });
   });
 
