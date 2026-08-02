@@ -24,7 +24,6 @@ const BANNER_TEXT = {
 const BANNER_LAYOUT = {
   buttonPaddingH: 14,
   buttonPaddingV: spacing.sm2,
-  dismissButtonBg: 'rgba(255,255,255,0.5)',
 } as const;
 
 export function AttitudeSuggestionBanner({
@@ -131,7 +130,7 @@ function getStyles(colors: ThemeColors) {
     dismissButton: {
       paddingHorizontal: BANNER_LAYOUT.buttonPaddingH,
       paddingVertical: BANNER_LAYOUT.buttonPaddingV,
-      backgroundColor: BANNER_LAYOUT.dismissButtonBg,
+      backgroundColor: colors.bgOverlayL2,
       borderRadius: radius.md,
     },
     dismissText: {

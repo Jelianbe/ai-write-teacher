@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react';
 import { Stack } from 'expo-router';
 import { View } from 'react-native';
+import { SafeAreaProvider } from 'react-native-safe-area-context';
 import { ErrorBoundary } from '@/components/shared/ErrorBoundary';
 import { PerfMonitor } from '@/components/dev/PerfMonitor';
 import { setupGlobalErrorHandlers } from '@/services/error-logger';
@@ -37,27 +38,30 @@ export default function RootLayout() {
 
   return (
     <ErrorBoundary componentName="RootLayout">
-      <ThemeProvider>
-        <PerfMonitor name="root">
-          <View style={{ flex: 1 }}>
-            <Stack>
-              <Stack.Screen name="(tabs)" options={{ headerShown: false }} />
-              <Stack.Screen name="progress-detail" options={{ headerShown: false }} />
-              <Stack.Screen name="growth-detail" options={{ headerShown: false }} />
-              <Stack.Screen name="manuscript-detail" options={{ headerShown: false }} />
-              <Stack.Screen name="chapter-editor" options={{ headerShown: false }} />
-              <Stack.Screen name="chat-list" options={{ headerShown: false }} />
-              <Stack.Screen name="create-project" options={{ headerShown: false }} />
-              <Stack.Screen name="project-settings" options={{ headerShown: false }} />
-              <Stack.Screen name="materials" options={{ headerShown: false }} />
-              <Stack.Screen name="settings" options={{ headerShown: false }} />
-              <Stack.Screen name="import-confirm" options={{ headerShown: false }} />
-              <Stack.Screen name="+not-found" />
-            </Stack>
-            <ToastContainer />
-          </View>
-        </PerfMonitor>
-      </ThemeProvider>
+      <SafeAreaProvider>
+        <ThemeProvider>
+          <PerfMonitor name="root">
+            <View style={{ flex: 1 }}>
+              <Stack>
+                <Stack.Screen name="(tabs)" options={{ headerShown: false }} />
+                <Stack.Screen name="progress-detail" options={{ headerShown: false }} />
+                <Stack.Screen name="growth-detail" options={{ headerShown: false }} />
+                <Stack.Screen name="manuscript-detail" options={{ headerShown: false }} />
+                <Stack.Screen name="chapter-editor" options={{ headerShown: false }} />
+                <Stack.Screen name="chat-list" options={{ headerShown: false }} />
+                <Stack.Screen name="create-project" options={{ headerShown: false }} />
+                <Stack.Screen name="project-settings" options={{ headerShown: false }} />
+                <Stack.Screen name="materials" options={{ headerShown: false }} />
+                <Stack.Screen name="settings" options={{ headerShown: false }} />
+                <Stack.Screen name="import-confirm" options={{ headerShown: false }} />
+                <Stack.Screen name="card-list" options={{ headerShown: false }} />
+                <Stack.Screen name="+not-found" />
+              </Stack>
+              <ToastContainer />
+            </View>
+          </PerfMonitor>
+        </ThemeProvider>
+      </SafeAreaProvider>
     </ErrorBoundary>
   );
 }

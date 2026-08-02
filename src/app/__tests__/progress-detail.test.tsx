@@ -162,7 +162,7 @@ describe('ProgressDetailPage 条件渲染', () => {
 
   describe('问题状态与严重度', () => {
     const SEVERITY_LABELS = { L1: '轻微', L2: '中等', L3: '严重' };
-    const SEVERITY_COLORS = { L1: '#22c55e', L2: '#f59e0b', L3: '#ef4444' };
+    const SEVERITY_COLORS = { L1: '#5B8C6F', L2: '#B8956E', L3: '#C45B5B' };
 
     it('resolved 状态显示"已解决"', () => {
       const problem = { status: 'resolved' as const };
@@ -183,9 +183,9 @@ describe('ProgressDetailPage 条件渲染', () => {
     });
 
     it('不同严重度颜色正确', () => {
-      expect(SEVERITY_COLORS.L1).toBe('#22c55e');
-      expect(SEVERITY_COLORS.L2).toBe('#f59e0b');
-      expect(SEVERITY_COLORS.L3).toBe('#ef4444');
+      expect(SEVERITY_COLORS.L1).toBe('#5B8C6F');
+      expect(SEVERITY_COLORS.L2).toBe('#B8956E');
+      expect(SEVERITY_COLORS.L3).toBe('#C45B5B');
     });
 
     it('resolvedAt 存在时显示解决日期', () => {

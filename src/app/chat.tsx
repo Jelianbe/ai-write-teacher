@@ -1,4 +1,4 @@
-import { useEffect, useState, useRef } from 'react';
+import { useEffect, useState, useRef, useMemo } from 'react';
 import {
   View,
   Text,
@@ -11,6 +11,7 @@ import {
   Easing,
 } from 'react-native';
 import { Stack, useLocalSearchParams, useRouter } from 'expo-router';
+import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { useChatStore } from '@/store/chat-store';
 import { useDiagnosisStore } from '@/store/diagnosis-store';
 import { usePracticeStore } from '@/store/practice-store';
@@ -33,8 +34,11 @@ import { MilestoneCelebration } from '@/components/shared/MilestoneCelebration';
 import { colors, spacing, typography, animations } from '@/config/theme';
 import { CHAT_DELAYS } from '@/config/shared-constants';
 import { addReference } from '@/db/dao/reference-dao';
+import { resolveSuggestion } from '@/db/dao/teacher-suggestion-dao';
 import { parseMentions } from '@/services/mention-parser';
+import { insertImplicitUserMessage } from '@/services/message-card-service';
 import type { Message, TeachingPhase, TeachingSubphase, RefType } from '@/types/db';
+import type { SyndromeTracked } from '@/services/syndrome-tracker.service';
 import { runProgressiveDiagnosis } from '@/services/progressive-diagnosis';
 import { useDiagnosis } from '@/hooks/useDiagnosis';
 import { usePractice } from '@/hooks/usePractice';
@@ -60,6 +64,7 @@ const SUBPHASE_DISPLAY: Record<TeachingSubphase, string> = {
 
 export default function ChatPage() {
   const router = useRouter();
+  const insets = useSafeAreaInsets();
   const params = useLocalSearchParams<{
     sessionId?: string;
     startDiagnosis?: string;
@@ -68,6 +73,9 @@ export default function ChatPage() {
     manuscriptId?: string;
     manuscriptTitle?: string;
   }>();
+
+  const safePaddingTop = useMemo(() => insets.top, [insets.top]);
+  const safePaddingBottom = useMemo(() => Math.max(0, insets.bottom), [insets.bottom]);
 
   // ── Stores ──
   const {
@@ -90,9 +98,8 @@ export default function ChatPage() {
     trainingResult, setTrainingResult,
   } = usePracticeStore();
 
-  // 教学建议 store（批 6b：仅展示 + 跳过，不驱动训练）
+  // 教学建议 store：teacherSuggestions 不再由 TaskPanel 使用（统一走消息流 teacher_suggestion 卡片 + store 跳过）
   const {
-    activeSuggestions: teacherSuggestions,
     loadSuggestions: loadTeacherSuggestions,
     skipSuggestion: skipTeacherSuggestion,
     clearSuggestions: clearTeacherSuggestions,
@@ -339,11 +346,69 @@ export default function ChatPage() {
 
   const isP2Phase = currentPhase === 'P2_PRACTICE_LOOP';
 
+  // ── C: 新增回调实现 ──
+  const handleInsertImplicitUserMessage = async (text: string) => {
+    if (!currentSessionId) return;
+    try {
+      await insertImplicitUserMessage(currentSessionId, text);
+      await useChatStore.getState().loadMessages();
+    } catch (e) {
+      if (__DEV__) console.warn('[chat] 写入隐式用户消息失败', e);
+    }
+  };
+
+  const handleStartPracticeFromSuggestion = async (suggestionId: string, _syndromeId: string) => {
+    if (!currentSessionId) return;
+    try {
+      await resolveSuggestion(suggestionId);
+      await loadTeacherSuggestions(currentSessionId);
+    } catch (e) {
+      if (__DEV__) console.warn('[chat] 标记建议已处理失败', e);
+    }
+    // 以 syndromeId 优先的方式启动练习：设置子阶段并触发标准开始练习
+    await setSubphase('PRACTICE');
+    handleStartPractice();
+  };
+
+  const handleViewSyndromeDetail = async (syndromeId: string, syndromeName: string) => {
+    // 从 activeProblems 或 diagnosis 历史中查找匹配症候；找不到则构造最小占位
+    const matched = (activeProblems.find((p) => p.syndrome_id === syndromeId));
+    const tracked: SyndromeTracked = matched
+      ? {
+          syndrome_id: matched.syndrome_id,
+          name: matched.syndrome_name,
+          currentSeverity: matched.severity,
+          firstSeen: Date.now() / 1000,
+          lastSeen: Date.now() / 1000,
+          occurrenceCount: 1,
+          recentPoints: [],
+          trend: 'stable',
+        }
+      : {
+          syndrome_id: syndromeId,
+          name: syndromeName || syndromeId,
+          currentSeverity: 'L2',
+          firstSeen: Date.now() / 1000,
+          lastSeen: Date.now() / 1000,
+          occurrenceCount: 1,
+          recentPoints: [],
+          trend: 'stable',
+        };
+    useModalStore.getState().debugTriggerSyndromeDetail(tracked);
+  };
+
+  const handleNavigateToStudentProfile = () => {
+    openStudentProfile();
+  };
+
   // ── Render ──
   return (
     <>
       <Stack.Screen options={{ headerShown: false }} />
-      <KeyboardAvoidingView style={styles.container} behavior={Platform.OS === 'ios' ? 'padding' : 'height'}>
+      <KeyboardAvoidingView
+        style={[styles.container, { paddingTop: safePaddingTop, paddingBottom: safePaddingBottom }]}
+        behavior={Platform.OS === 'ios' ? 'padding' : 'height'}
+      >
         <ChatHeader
           currentAttitude={currentAttitude} currentPhase={currentPhase} currentSubphase={currentSubphase}
           onAttitudeChange={setAttitude} onSubphaseChange={setSubphase} onNextSubphase={handleNextSubphase}
@@ -409,8 +474,6 @@ export default function ChatPage() {
               <TaskPanel
                 problems={activeProblems}
                 onMarkComplete={handleMarkComplete}
-                teacherSuggestions={teacherSuggestions}
-                onSkipSuggestion={skipTeacherSuggestion}
               />
             </View>
           )}
@@ -460,6 +523,11 @@ export default function ChatPage() {
               setAdoptSheetChapterId(primaryRef.ref_type === 'chapter' ? primaryRef.ref_id : '');
               setAdoptSheetVisible(true);
             }}
+            onInsertImplicitUserMessage={handleInsertImplicitUserMessage}
+            onSkipTeacherSuggestion={skipTeacherSuggestion}
+            onStartPracticeFromSuggestion={handleStartPracticeFromSuggestion}
+            onViewSyndromeDetail={handleViewSyndromeDetail}
+            onNavigateToStudentProfile={handleNavigateToStudentProfile}
           />
         </View>
 

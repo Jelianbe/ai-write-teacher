@@ -8,8 +8,7 @@ import { Icon } from '@/components/shared/Icon';
 import { SkeletonList } from '@/components/shared/Skeleton';
 import { formatSessionTime } from '@/components/chat/ChatSessionCard';
 import { radius, spacing, typography, useThemeColors, type ThemeColors } from '@/config/theme';
-
-const AVATAR_COLORS = ['#D2CCFF', '#CCE6FF', '#E5EAFF', '#FFECCC', '#E0E1E6'];
+import { AVATAR_COLORS } from '@/config/shared-constants';
 
 interface ConversationSectionProps {
   manuscriptId: string;

@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react';
+import { useEffect, useState, useMemo } from 'react';
 import {
   View,
   Text,
@@ -8,6 +8,7 @@ import {
 } from 'react-native';
 import { useRouter } from 'expo-router';
 import { MaterialIcons } from '@expo/vector-icons';
+import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { GrowthOverviewCard } from '@/components/profile/GrowthOverviewCard';
 import { ObservationAuditCard } from '@/components/profile/ObservationAuditCard';
 import { useChatStore } from '@/store/chat-store';
@@ -46,9 +47,15 @@ const GROWTH_ENTRIES: EntryConfig[] = [
 
 export default function AppsPage() {
   const router = useRouter();
+  const insets = useSafeAreaInsets();
   const { currentSessionId } = useChatStore();
   const [showDevPanel, setShowDevPanel] = useState(false);
   const [showDiagnosisPicker, setShowDiagnosisPicker] = useState(false);
+
+  const containerPaddingTop = useMemo(
+    () => insets.top + spacing.lg,
+    [insets.top]
+  );
 
   const handleEntryPress = (entry: GrowthEntry) => {
     if (entry === 'settings') {
@@ -106,7 +113,7 @@ export default function AppsPage() {
   }, []);
 
   return (
-    <ScrollView contentContainerStyle={styles.container} keyboardShouldPersistTaps="handled">
+    <ScrollView contentContainerStyle={[styles.container, { paddingTop: containerPaddingTop }]} keyboardShouldPersistTaps="handled">
       {/* 成长概览卡片 */}
       <GrowthOverviewCard stats={growthStats} sessionId={currentSessionId ?? undefined} />
 

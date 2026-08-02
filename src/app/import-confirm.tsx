@@ -1,4 +1,4 @@
-import { useState, useEffect } from 'react';
+import { useState, useEffect, useMemo } from 'react';
 import {
   View,
   Text,
@@ -9,6 +9,7 @@ import {
   Alert,
 } from 'react-native';
 import { useRouter, useLocalSearchParams } from 'expo-router';
+import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { Ionicons } from '@expo/vector-icons';
 import { pickDocument, readFileContent, parseDocument } from '@/services/file-parser';
 import { listChapters, createChaptersBatch } from '@/db/dao/basic-dao';
@@ -24,12 +25,18 @@ interface ParsedChapter {
 
 export default function ImportConfirmPage() {
   const router = useRouter();
+  const insets = useSafeAreaInsets();
   const { manuscriptId, manuscriptTitle } = useLocalSearchParams<{ manuscriptId: string; manuscriptTitle: string }>();
   const [parsedChapters, setParsedChapters] = useState<ParsedChapter[]>([]);
   const [loading, setLoading] = useState(false);
   const [selectedChapters, setSelectedChapters] = useState<Set<number>>(new Set());
   const [showSuccessSheet, setShowSuccessSheet] = useState(false);
   const [importedCount, setImportedCount] = useState(0);
+
+  const containerPaddingTop = useMemo(
+    () => insets.top,
+    [insets.top]
+  );
 
   useEffect(() => {
     if (!manuscriptId) {
@@ -126,7 +133,7 @@ export default function ImportConfirmPage() {
   const newChapterCount = parsedChapters.filter(ch => !ch.exists).length;
 
   return (
-    <View style={styles.container}>
+    <View style={[styles.container, { paddingTop: containerPaddingTop }]}>
       <View style={styles.header}>
         <TouchableOpacity accessibilityRole="button"
           accessibilityLabel="返回"

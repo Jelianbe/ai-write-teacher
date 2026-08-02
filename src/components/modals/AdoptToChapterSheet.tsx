@@ -9,7 +9,9 @@ import {
   Alert,
 } from 'react-native';
 import { listChapters, adoptContentToChapter } from '@/db/dao/basic-dao';
+import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { spacing, radius, typography, useThemeColors, type ThemeColors } from '@/config/theme';
+import { sheetButtonStyles } from '@/components/shared/styles';
 
 interface ChapterOption {
   id: string;
@@ -38,6 +40,7 @@ export function AdoptToChapterSheet({
   onAdopted,
 }: AdoptToChapterSheetProps) {
   const { colors } = useThemeColors();
+  const insets = useSafeAreaInsets();
   const styles = useMemo(() => getStyles(colors), [colors]);
   const [chapters, setChapters] = useState<ChapterOption[]>([]);
   const [selectedChapterId, setSelectedChapterId] = useState<string | null>(null);
@@ -98,7 +101,7 @@ export function AdoptToChapterSheet({
         onPress={onClose}
       >
         <TouchableOpacity accessibilityRole="button"
-          style={styles.bottomSheet}
+          style={[styles.bottomSheet, { paddingBottom: Math.max(spacing.xl, insets.bottom) }]}
           activeOpacity={1}
           onPress={(e) => e.stopPropagation()}
         >
@@ -203,6 +206,7 @@ export function AdoptToChapterSheet({
 }
 
 function getStyles(colors: ThemeColors) {
+  const sheetBtns = sheetButtonStyles(colors);
   return StyleSheet.create({
   overlay: {
     flex: 1,
@@ -314,28 +318,10 @@ function getStyles(colors: ThemeColors) {
     gap: spacing.base,
     marginTop: spacing.lg2,
   },
-  cancelBtn: {
-    flex: 1,
-    paddingVertical: 14,
-    backgroundColor: colors.bgTint,
-    borderRadius: radius.xl,
-    alignItems: 'center',
-  },
-  cancelText: {
-    fontSize: typography.lg.fontSize,
-    color: colors.textSecondary,
-    fontWeight: '500',
-  },
-  confirmBtn: {
-    flex: 1,
-    paddingVertical: 14,
-    backgroundColor: colors.brand,
-    borderRadius: radius.xl,
-    alignItems: 'center',
-  },
-  confirmBtnDisabled: {
-    opacity: 0.6,
-  },
+  cancelBtn: sheetBtns.secondaryBtn,
+  cancelText: sheetBtns.secondaryBtnText,
+  confirmBtn: sheetBtns.primaryBtn,
+  confirmBtnDisabled: sheetBtns.btnDisabled,
   confirmText: {
     fontSize: typography.lg.fontSize,
     color: colors.textOnBrand,

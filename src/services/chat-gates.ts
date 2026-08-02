@@ -1,8 +1,35 @@
 import { insertTeacherSuggestion } from '../db/dao/teacher-suggestion-dao';
+import { insertTeacherSuggestionCard, type TeacherSuggestionCardPayload } from './message-card-service';
 import { TEACHER_GATE } from '@/config/shared-constants';
 import type { EditorResult } from './editor-validator';
 import type { Severity } from '../types/db';
 import type { TeacherResult } from './teacher-validator';
+
+/**
+ * 症候代号 → 症候名称映射（卡片显示症候名而非代号）。
+ * 数据源：training-templates-v2.ts 的教学知识索引表（19 个症候）。
+ */
+const SYNDROME_ID_TO_NAME: Record<string, string> = {
+  P003: '情绪标签化',
+  P004: '信息倾泻症',
+  P005: '视角漂移',
+  P006: '节奏停滞',
+  P007: '句式节奏单一',
+  P008: '语言堆砌',
+  P009: '角色空心化',
+  P010: 'OC 平面化',
+  P011: '对话疲劳症',
+  P012: '张力不足症',
+  P013: '开篇平庸症',
+  P014: '结尾乏力症',
+  P015: '高潮疲软症',
+  P016: '情节巧合过多症',
+  P017: '伏笔失效症',
+  P018: '人设崩塌症',
+  P019: '情感失真症',
+  P020: '过渡生硬症',
+  P021: '跳跃叙事/过度概括症',
+};
 
 /**
  * 判断 Editor observation 是否满足 Teacher 触发条件（方案 A）。
@@ -92,6 +119,25 @@ export async function persistTeacherSuggestion(
       evaluation_criteria: teacherResult.training_task.evaluation_criteria,
     });
     if (__DEV__) console.log('[TeacherGate] suggestion 写入 DB');
+
+    // 同步向消息流插入 teacher_suggestion 卡片（三按钮：开始练习/跳过此建议/查看详情）
+    try {
+      const sid = teacherResult.training_task.target_syndrome_id ?? '';
+      const payload: TeacherSuggestionCardPayload = {
+        suggestionId,
+        syndromeId: sid,
+        syndromeName: sid ? (SYNDROME_ID_TO_NAME[sid] ?? teacherResult.training_task.target_dimension ?? '') : '',
+        taskDescription: teacherResult.training_task.task_description,
+        difficulty: teacherResult.training_task.difficulty,
+        taskType: teacherResult.training_task.task_type,
+        source,
+      };
+      await insertTeacherSuggestionCard(sessionId, payload);
+      if (__DEV__) console.log('[TeacherGate] suggestion 卡片已插入消息流');
+    } catch (cardErr) {
+      if (__DEV__) console.warn('[TeacherGate] suggestion 卡片插入失败', cardErr);
+    }
+
     return suggestionId;
   } catch (e) {
     if (__DEV__) console.warn('[TeacherGate] suggestion 写入 DB 失败', e);

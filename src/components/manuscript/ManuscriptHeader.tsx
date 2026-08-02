@@ -2,13 +2,15 @@ import { useMemo } from 'react';
 import { View, Text, TouchableOpacity, StyleSheet } from 'react-native';
 import { Ionicons } from '@expo/vector-icons';
 import { useRouter } from 'expo-router';
+import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { radius, spacing, typography, iconSize, useThemeColors, type ThemeColors } from '@/config/theme';
 
-const SUB_TABS = ['章节', '对话', '文件'] as const;
+const SUB_TABS = ['章节', '对话', '文件', '卡片'] as const;
 
 interface ManuscriptHeaderProps {
   title: string;
   subtitle: string;
+  chapterCount: number;
   manuscriptId?: string;
   activeTab: string;
   onTabPress: (tab: string) => void;
@@ -18,12 +20,14 @@ interface ManuscriptHeaderProps {
 export function ManuscriptHeader({
   title,
   subtitle,
+  chapterCount,
   activeTab,
   onTabPress,
   onMorePress,
 }: ManuscriptHeaderProps) {
   const { colors } = useThemeColors();
-  const styles = useMemo(() => getStyles(colors), [colors]);
+  const insets = useSafeAreaInsets();
+  const styles = useMemo(() => getStyles(colors, insets.top), [colors, insets.top]);
   const router = useRouter();
 
   return (
@@ -31,7 +35,6 @@ export function ManuscriptHeader({
       <View style={styles.navbar}>
         <TouchableOpacity accessibilityRole="button" accessibilityLabel="返回书架" accessibilityHint="返回到书架页面" onPress={() => router.back()} style={styles.navBackBtn} hitSlop={{ top: 10, bottom: 10, left: 10, right: 10 }}>
           <Ionicons name="chevron-back" size={iconSize.lg} color={colors.textPrimary} />
-          <Text style={styles.navBackText}>书架</Text>
         </TouchableOpacity>
         <TouchableOpacity accessibilityRole="button" style={styles.navMoreBtn} onPress={onMorePress} hitSlop={{ top: 6, bottom: 6, left: 6, right: 6 }}>
           <Text style={styles.navMoreIcon}>···</Text>
@@ -39,8 +42,13 @@ export function ManuscriptHeader({
       </View>
 
       <View style={styles.header}>
-        <Text style={styles.title}>{title}</Text>
-        <Text style={styles.subtitle}>{subtitle}</Text>
+        <View style={styles.titleRow}>
+          <Text style={styles.title} numberOfLines={1}>{title}</Text>
+          <View style={styles.chapterCountBadge}>
+            <Text style={styles.chapterCountText}>{chapterCount} 章</Text>
+          </View>
+        </View>
+        {!!subtitle && <Text style={styles.subtitle}>{subtitle}</Text>}
       </View>
 
       <View style={styles.subTabBar}>
@@ -61,13 +69,14 @@ export function ManuscriptHeader({
   );
 }
 
-function getStyles(colors: ThemeColors) {
+function getStyles(colors: ThemeColors, safeTop: number) {
   return StyleSheet.create({
   navbar: {
     flexDirection: 'row',
     alignItems: 'center',
     justifyContent: 'space-between',
-    marginBottom: spacing.lg,
+    marginBottom: spacing.md,
+    paddingTop: safeTop,
   },
   navBackBtn: {
     flexDirection: 'row',
@@ -75,12 +84,6 @@ function getStyles(colors: ThemeColors) {
     minHeight: 44,
     paddingHorizontal: spacing.sm,
     paddingVertical: spacing.sm,
-  },
-  navBackText: {
-    fontSize: typography.base.fontSize,
-    color: colors.brand,
-    fontWeight: '500',
-    marginLeft: 2,
   },
   navMoreBtn: {
     width: spacing.xxl,
@@ -96,13 +99,33 @@ function getStyles(colors: ThemeColors) {
     letterSpacing: -2,
   },
   header: {
-    marginBottom: spacing.lg,
+    marginBottom: spacing.md,
+  },
+  titleRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'space-between',
+    gap: spacing.md,
+    marginBottom: spacing.sm,
   },
   title: {
-    fontSize: 24,
+    fontSize: 22,
     fontWeight: '700',
     color: colors.textPrimary,
-    marginBottom: spacing.sm,
+    flex: 1,
+  },
+  chapterCountBadge: {
+    backgroundColor: colors.bgSubtle,
+    paddingHorizontal: spacing.md,
+    paddingVertical: spacing.xs,
+    borderRadius: radius.md,
+    borderWidth: 1,
+    borderColor: colors.divider,
+  },
+  chapterCountText: {
+    fontSize: typography.md.fontSize,
+    color: colors.textSecondary,
+    fontWeight: '500',
   },
   subtitle: {
     fontSize: typography.base.fontSize,

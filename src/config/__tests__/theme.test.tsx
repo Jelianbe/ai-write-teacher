@@ -41,10 +41,10 @@ test('darkColors.resultBg 与 lightColors.resultBg 结构相同', () => {
   expect(Object.keys(darkColors.resultBg)).toEqual(Object.keys(lightColors.resultBg));
 });
 
-test('lightColors 保留原 colors 值（关键 token 抽样）', () => {
-  expect(lightColors.bgApp).toBe('#FFFFFF');
-  expect(lightColors.brand).toBe('#4B3FE3');
-  expect(lightColors.textPrimary).toBe('#171717');
-  expect(lightColors.severity.L1).toBe('#15A877');
-  expect(lightColors.phase.P0_ENGAGE).toBe('#4B3FE3');
+test('lightColors 保留月色竹青配色值（关键 token 抽样）', () => {
+  expect(lightColors.bgApp).toBe('#F7F8F6');
+  expect(lightColors.brand).toBe('#2D5A52');
+  expect(lightColors.textPrimary).toBe('#1F2421');
+  expect(lightColors.severity.L1).toBe('#5B8C6F');
+  expect(lightColors.phase.P0_ENGAGE).toBe('#2D5A52');
 });

@@ -1,6 +1,6 @@
 import { useMemo } from 'react';
 import { View, Text, StyleSheet, TouchableOpacity, ScrollView } from 'react-native';
-import type { Severity, TeacherSuggestion } from '@/types/db';
+import type { Severity } from '@/types/db';
 import { EmptyState } from '@/components/shared/EmptyState';
 import { spacing, radius, typography, useThemeColors, type ThemeColors } from '@/config/theme';
 
@@ -13,11 +13,6 @@ interface ActiveProblemView {
 interface TaskPanelProps {
   problems: ActiveProblemView[];
   onMarkComplete?: (problemId: string) => void;
-  // 教学建议（批 6b）：由 chat.tsx 注入，用户可手动跳过
-  teacherSuggestions?: TeacherSuggestion[];
-  // R12：onSkipSuggestion 设为可选 prop 是为未来扩展（其他调用方可能不需要跳过功能），
-  // 但当前唯一调用方 chat.tsx 始终传入 skipTeacherSuggestion（从 useTeacherSuggestionStore 解构）。
-  onSkipSuggestion?: (suggestionId: string) => void;
 }
 
 const SEVERITY_LABELS: Record<Severity, string> = {
@@ -26,27 +21,10 @@ const SEVERITY_LABELS: Record<Severity, string> = {
   L3: '严重',
 };
 
-// 难度中文标签
-const DIFFICULTY_LABELS: Record<TeacherSuggestion['difficulty'], string> = {
-  easy: '简单',
-  medium: '中等',
-  hard: '困难',
-};
-
-// 任务类型中文标签
-const TASK_TYPE_LABELS: Record<TeacherSuggestion['task_type'], string> = {
-  rewrite: '重写',
-  analyze: '分析',
-  compare: '对比',
-  generate: '生成',
-};
-
 const TASK_TEXT = {
   headerTitle: '练习任务',
   problems: (n: number) => `${n} 个问题`,
   complete: '完成',
-  suggestionHeader: (n: number) => `📚 教学建议（${n}）`,
-  skip: '跳过',
   empty: {
     icon: '✅',
     title: '暂无活跃问题',
@@ -60,31 +38,15 @@ const TASK_LAYOUT = {
   accentBorderRadius: radius.xs,
 } as const;
 
-// 难度对应颜色（绿/黄/红）
-function getDifficultyColors(colors: ThemeColors, difficulty: TeacherSuggestion['difficulty']) {
-  switch (difficulty) {
-    case 'easy':
-      return { bg: colors.successSoft, text: colors.success };
-    case 'medium':
-      return { bg: colors.warningSoft, text: colors.warning };
-    case 'hard':
-      return { bg: colors.dangerBg, text: colors.dangerText };
-  }
-}
-
 export function TaskPanel({
   problems,
   onMarkComplete,
-  teacherSuggestions,
-  onSkipSuggestion,
 }: TaskPanelProps) {
   const { colors } = useThemeColors();
   const styles = useMemo(() => getStyles(colors), [colors]);
-  const suggestions = teacherSuggestions ?? [];
-  const hasSuggestions = suggestions.length > 0;
 
-  // problems 与 suggestions 都为空时才显示空状态
-  if (problems.length === 0 && !hasSuggestions) {
+  // B2-d: 仅保留活跃问题列表（不再渲染教学建议 Section，教学建议统一由消息流 teacher_suggestion 卡片承载）
+  if (problems.length === 0) {
     return (
       <EmptyState
         icon={TASK_TEXT.empty.icon}
@@ -125,47 +87,6 @@ export function TaskPanel({
               )}
             </View>
           ))}
-        </View>
-      )}
-
-      {hasSuggestions && (
-        <View style={styles.section}>
-          {/* 仅当上方有 problems 列表时才需要分隔线 */}
-          {problems.length > 0 && <View style={styles.sectionDivider} />}
-          <View style={styles.suggestionHeader}>
-            <Text style={styles.suggestionHeaderTitle}>
-              {TASK_TEXT.suggestionHeader(suggestions.length)}
-            </Text>
-          </View>
-          {suggestions.map((suggestion) => {
-            const diffColors = getDifficultyColors(colors, suggestion.difficulty);
-            return (
-              <View key={suggestion.id} style={styles.suggestionItem}>
-                <Text style={styles.suggestionDesc}>{suggestion.task_description}</Text>
-                <View style={styles.suggestionMetaRow}>
-                  <View style={[styles.tag, { backgroundColor: diffColors.bg }]}>
-                    <Text style={[styles.tagText, { color: diffColors.text }]}>
-                      {DIFFICULTY_LABELS[suggestion.difficulty]}
-                    </Text>
-                  </View>
-                  <View style={[styles.tag, { backgroundColor: colors.bgSubtle }]}>
-                    <Text style={[styles.tagText, { color: colors.textSecondary }]}>
-                      {TASK_TYPE_LABELS[suggestion.task_type]}
-                    </Text>
-                  </View>
-                  {onSkipSuggestion && (
-                    <TouchableOpacity accessibilityRole="button"
-                      style={styles.skipButton}
-                      onPress={() => onSkipSuggestion(suggestion.id)}
-                      hitSlop={{ top: 6, bottom: 6, left: 2, right: 2 }}
-                    >
-                      <Text style={styles.skipButtonText}>{TASK_TEXT.skip}</Text>
-                    </TouchableOpacity>
-                  )}
-                </View>
-              </View>
-            );
-          })}
         </View>
       )}
     </ScrollView>

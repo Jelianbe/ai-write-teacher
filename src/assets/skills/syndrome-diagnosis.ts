@@ -1,11 +1,37 @@
 import type { SkillMeta } from './index';
 
+/** 症候位置敏感性（对齐 Syndrome.position_sensitivity 字段） */
+export type SyndromePosition = 'beginning' | 'middle' | 'end' | 'global';
+
 /** 症候数据模型 */
 export interface Syndrome {
   id: string;
   name: string;
-  position_sensitivity?: 'beginning' | 'middle' | 'end' | 'global';
+  position_sensitivity?: SyndromePosition;
 }
+
+/** 症候 ID → 位置敏感性映射（供 search-key-builder.resolvePositionBias 使用） */
+export const SYNDROME_POSITION: Record<string, SyndromePosition> = {
+  P003: 'global',
+  P004: 'global',
+  P005: 'global',
+  P006: 'middle',
+  P007: 'global',
+  P008: 'global',
+  P009: 'global',
+  P010: 'global',
+  P011: 'global',
+  P012: 'global',
+  P013: 'beginning',
+  P014: 'end',
+  P015: 'end',
+  P016: 'global',
+  P017: 'global',
+  P018: 'global',
+  P019: 'global',
+  P020: 'global',
+  P021: 'global',
+};
 
 export const meta: SkillMeta = {
   id: 'syndrome-diagnosis',
@@ -20,9 +46,9 @@ export const content = `# SKILL: 症候诊断手册
 > **loadWhen**: P1+ 必加载（P0 不诊断，节省 token）
 > **体积**: 约 12500 tokens（含完整症候定义 + L2 索引 + L3 检索代码）
 
-## 二、症候图谱（20 种写作问题的标准化定义）
+## 二、症候图谱（19 种写作问题的标准化定义）
 
-> 以下 21 种症候是月笙教学体系的核心诊断对象。P003-P013 为基础症候（场景级），P014-P021 为扩展症候（全局/连载级）。每个症候包含：
+> 以下 19 种症候是月笙教学体系的核心诊断对象。P003-P013 为基础症候（场景级），P014-P021 为扩展症候（全局/连载级）。每个症候包含：
 > - **核心问题**：这个症候本质上在说什么
 > - **判断原则**：引导 AI 基于写作原则做上下文感知的判断
 > - **严重度判断**：L1/L2/L3 的判定参考
@@ -60,6 +86,8 @@ export const content = `# SKILL: 症候诊断手册
 | P017 伏笔失效症 vs P006 节奏停滞 | P017 优先 | 伏笔回收拖沓导致节奏慢 | 伏笔问题在先——回收方式正确后节奏自然改善。以P017为主 |
 | P018 人设崩塌症 vs P009 角色空心化 | P018 优先 | 角色前期有动机但中期行为矛盾 | P018是连载中后期问题，P009是前期建立问题——看情况判断。如果角色一开始就有动机（非P009）后来崩了→P018；如果一开始就无动机→P009 |
 | P020 过渡生硬症 vs P005 视角漂移 | P005 优先 | 场景切换生硬且有视角问题 | 视角漂移是更基础的问题——视角统一后场景切换自然改善 |
+| P003 情绪标签化 vs P019 情感失真症 | P019 优先 | 一段文字同时"用标签写情绪"且"情绪本身不真实" | 情感失真是更深层问题——纠正后标签化往往自然消除。以 P019 为主，P003 为补充观察 |
+| P006 节奏停滞 vs P021 跳跃叙事/过度概括症 | 互斥/按段落归属 | 同一文本不同段落分别出现节奏停滞和跳跃叙事 | 同一段不可能既停滞又跳跃；同一文本不同段落可分别命中，按段落归属分别标注，不合并 |
 | 三个及以上症候同时命中 | 取最相关的 2 个 | 一段文本同时命中多个症候 | 症候数量超过 2 个时，只保留最高优先级的 2 个，其余作为关联观察提及但不占正式诊断位置 |
 
 判断原则：**症候之间不互斥，但在同一轮诊断中，同一段落的症候不应超过 2 个**。如果超过 2 个，请评估哪两个是最核心的，其他的在需要时自然语言提及即可，不入 JSON 的 syndromes 数组。
@@ -193,7 +221,7 @@ export const content = `# SKILL: 症候诊断手册
 > 判定：不触发
 > 理由：有明确标记的视角切换，不是无意识的视角越界。
 
-**推荐教学动作**：首选 A002 回归主角，备选 A011 对比示范
+**推荐教学动作**：首选 A002 回归主角，备选 A010 角色盲写
 
 ---
 
@@ -978,9 +1006,20 @@ function extractSyndromeSection(raw: string, id: string): string {
   if (!match || match.index === undefined) return '';
 
   const startIdx = match.index;
-  // 找下一个 ### 标记作为结束边界
+  // 优先找下一个 ### 标记（同级症候 section）作为结束边界
   const nextSection = raw.indexOf('\n### ', startIdx + 1);
-  const endIdx = nextSection !== -1 ? nextSection : raw.length;
+  // fallback：如果当前是最后一个症候（如 P021），用下一个 ## 标记（H2 段落）作为边界
+  const nextH2 = raw.indexOf('\n## ', startIdx + 1);
+  let endIdx: number;
+  if (nextSection !== -1 && nextH2 !== -1) {
+    endIdx = Math.min(nextSection, nextH2);
+  } else if (nextSection !== -1) {
+    endIdx = nextSection;
+  } else if (nextH2 !== -1) {
+    endIdx = nextH2;
+  } else {
+    endIdx = raw.length;
+  }
 
   return raw.substring(startIdx, endIdx).trim();
 }
@@ -1006,27 +1045,4 @@ export const SYNDROME_ENTRIES: Record<string, string> = {
   P019: extractSyndromeSection(content, 'P019'),
   P020: extractSyndromeSection(content, 'P020'),
   P021: extractSyndromeSection(content, 'P021'),
-};
-
-/**
- * L3 检索：获取指定症候的完整详细内容。
- * 用于诊断锁定后，将活跃症候的完整定义注入 system prompt。
- *
- * @param syndromeIds 要检索的症候 ID 列表（如 ['P003', 'P005']）
- * @returns 拼接后的完整症候定义文本，用分隔符连接
- */
-export function getSyndromeContent(syndromeIds: string[]): string {
-  const sections = syndromeIds
-    .map(id => SYNDROME_ENTRIES[id])
-    .filter(Boolean);
-
-  if (sections.length === 0) return '';
-
-  const header = `## 活跃症候详细定义（系统注入，学员不可见）
-
-以下是你当前锁定诊断的症候的完整定义。请严格参照其中的判断原则、例外情况和诊断锚点进行后续诊断和训练。
-
----\n\n`;
-
-  return header + sections.join('\n\n---\n\n');
 }

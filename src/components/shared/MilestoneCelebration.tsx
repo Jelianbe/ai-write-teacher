@@ -54,7 +54,7 @@ export function MilestoneCelebration({
   const { colors } = useThemeColors();
   const styles = useMemo(() => getStyles(colors), [colors]);
   const particleColors = useMemo(
-    () => [colors.brand, colors.success, colors.warning, '#FF6B9D', '#C084FC', '#60A5FA'],
+    () => [colors.brand, colors.success, colors.warning, colors.danger, colors.info, colors.phase.P4_REVIEW],
     [colors]
   );
   const particlesRef = useRef<Particle[]>([]);

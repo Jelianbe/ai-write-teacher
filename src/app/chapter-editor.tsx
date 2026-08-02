@@ -1,4 +1,4 @@
-import { useEffect, useState, useRef, useCallback } from 'react';
+import { useEffect, useState, useRef, useCallback, useMemo } from 'react';
 import {
   View,
   Text,
@@ -13,6 +13,7 @@ import {
 } from 'react-native';
 import { useLocalSearchParams, useRouter } from 'expo-router';
 import { useNetInfo } from '@react-native-community/netinfo';
+import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import {
   getChapter,
   saveChapterContent,
@@ -45,8 +46,14 @@ export default function ChapterEditorPage() {
     manuscriptTitle?: string;
   }>();
   const router = useRouter();
+  const insets = useSafeAreaInsets();
   const netInfo = useNetInfo();
   const { updateChapterInfo, chapterDiagnoses } = useBookStore();
+
+  const toolbarPaddingBottom = useMemo(
+    () => Math.max(spacing.lg, insets.bottom),
+    [insets.bottom]
+  );
 
   const [title, setTitle] = useState(initialTitle || '');
   const [saving, setSaving] = useState(false);
@@ -549,7 +556,7 @@ export default function ChapterEditorPage() {
         </View>
       )}
 
-      <View style={styles.toolbar}>
+      <View style={[styles.toolbar, { paddingBottom: toolbarPaddingBottom }]}>
         <TouchableOpacity accessibilityRole="button"
           style={styles.toolbarBtn}
           onPress={handleSaveNow}

@@ -14,6 +14,7 @@ import type { TeachingPhase } from '@/types/db';
 import { formatRelativeTime } from '@/utils/time';
 import { EmptyState } from '@/components/shared/EmptyState';
 import { spacing, radius, typography, shadows, useThemeColors, type ThemeColors } from '@/config/theme';
+import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 const { width: SCREEN_WIDTH } = Dimensions.get('window');
 const DRAWER_WIDTH = SCREEN_WIDTH * 0.8;
@@ -66,6 +67,7 @@ export function SessionDrawer({
   onClose,
 }: SessionDrawerProps) {
   const { colors } = useThemeColors();
+  const insets = useSafeAreaInsets();
   const styles = useMemo(() => getStyles(colors), [colors]);
   const slideAnim = useRef(new Animated.Value(-DRAWER_WIDTH)).current;
   const fadeAnim = useRef(new Animated.Value(0)).current;
@@ -166,7 +168,7 @@ export function SessionDrawer({
             { transform: [{ translateX: slideAnim }] },
           ]}
         >
-          <View style={styles.drawerHeader}>
+          <View style={[styles.drawerHeader, { paddingTop: insets.top + spacing.md }]}>
             <View style={styles.headerLeft} />
             <Text style={styles.drawerTitle}>{DRAWER_TEXT.title}</Text>
             <TouchableOpacity accessibilityRole="button"

@@ -24,7 +24,7 @@ import {
   resolveSyndromesBatch,
 } from '../db/dao/diagnosis-dao';
 import { appendTeachingHistory, getTeachingHistory } from '../db/dao/student-model-dao';
-import type { ConfirmationRecord, TrainingRecord } from '../db/dao/student-model-dao';
+import type { ConfirmationRecord, DiagnosisRecord, TrainingRecord } from '../db/dao/student-model-dao';
 import { getDb } from '../db/index';
 import { buildStudentContext } from './student-profile';
 // T-011: syndrome-scheduler 已从 import 链移除（FSRS 间隔重复算法，P1 阶段不必要）
@@ -164,7 +164,7 @@ export async function confirmDiagnosis(
 ): Promise<void> {
   await daoConfirmDiagnosis(sessionId, syndromeId, syndromeName, severity);
   if (level === 'partial') {
-    await appendTeachingHistory(sessionId, {
+    const historyRecord: ConfirmationRecord = {
       type: 'confirmation',
       syndromes: [syndromeId],
       syndromeName,
@@ -172,7 +172,8 @@ export async function confirmDiagnosis(
       action: 'partial_confirmed',
       timestamp: Math.floor(Date.now() / 1000),
       sessionId,
-    });
+    };
+    await appendTeachingHistory(sessionId, historyRecord);
   }
 }
 
@@ -250,18 +251,14 @@ export async function commitDiagnosisWithHistory(
 
     const effectiveness = await calculateEffectiveness(diagnosis);
 
-    const historyRecord: Record<string, unknown> = {
+    const historyRecord: DiagnosisRecord = {
       type: 'diagnosis',
       syndromes: diagnosis.syndromes.map(s => s.syndrome_id),
       maxSeverity,
       timestamp: Math.floor(Date.now() / 1000),
       sessionId,
+      teaching_mode: diagnosis.teaching_mode ?? 'socratic',
     };
-    if (diagnosis.teaching_mode) {
-      historyRecord.teaching_mode = diagnosis.teaching_mode;
-    } else {
-      historyRecord.teaching_mode = 'socratic';
-    }
     if (effectiveness) {
       historyRecord.effectiveness = effectiveness;
     }

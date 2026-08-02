@@ -2,6 +2,7 @@ import { useMemo } from 'react';
 import { View, Text, TouchableOpacity, StyleSheet } from 'react-native';
 import { useRouter } from 'expo-router';
 import { Ionicons } from '@expo/vector-icons';
+import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { spacing, typography, iconSize, useThemeColors, type ThemeColors } from '@/config/theme';
 import { Breadcrumb } from './Breadcrumb';
 
@@ -28,7 +29,8 @@ export function PageHeader({
 }: PageHeaderProps) {
   const router = useRouter();
   const { colors } = useThemeColors();
-  const styles = useMemo(() => getStyles(colors), [colors]);
+  const insets = useSafeAreaInsets();
+  const styles = useMemo(() => getStyles(colors, insets.top), [colors, insets.top]);
 
   const handleBack = () => {
     if (onBack) {
@@ -95,13 +97,13 @@ export function PageHeader({
   );
 }
 
-function getStyles(colors: ThemeColors) {
+function getStyles(colors: ThemeColors, safeTop: number) {
   return StyleSheet.create({
     container: {
       backgroundColor: colors.bgApp,
       borderBottomWidth: 1,
       borderBottomColor: colors.divider,
-      paddingTop: spacing.base,
+      paddingTop: safeTop + spacing.base,
       paddingHorizontal: 0,
     },
     navRow: {

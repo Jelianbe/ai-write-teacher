@@ -1,5 +1,6 @@
 import { streamChat, type ChatMessage } from './llm-client';
-import { buildSystemPromptV2 } from './skill-dispatcher';
+import { buildSystemPromptV2, validatePrompt } from './skill-dispatcher';
+import { getTrainingContent } from '../assets/skills/training-templates-v2';
 import {
   parseDiagnosis,
   DIAGNOSIS_START,
@@ -197,12 +198,20 @@ export async function sendMessage(
     }
 
     // 3. 拼接 system prompt（三级加载：L1 常驻 + L2 按需）
-    const { systemPrompt } = buildSystemPromptV2({
+    const { systemPrompt, l2Mode } = buildSystemPromptV2({
       phase: options.phase,
       attitude: options.attitude,
       subphase: currentSubphase,
       isBeginner,
     });
+
+    // 3.1 SK-8：生产路径 system prompt 验证（不阻断流程，仅记录问题）
+    const promptValidation = validatePrompt(systemPrompt);
+    if (!promptValidation.valid) {
+      console.error('[SystemPrompt Validation Failed]', promptValidation.errors);
+    } else if (promptValidation.warnings.length > 0) {
+      console.warn('[SystemPrompt Warnings]', promptValidation.warnings);
+    }
 
     // __DEV__ 插桩：供 DoD #2 + #8 验证（logcat 检查 5 core + attitude skill 内容）
     if (__DEV__) {
@@ -450,6 +459,22 @@ export async function sendMessage(
           'source=',
           focusResult.source,
         );
+      }
+
+      // 7) L3 训练知识注入：训练模式下，将焦点症候的完整教学知识注入
+      // 真源：src/assets/skills/training-templates-v2.ts getTrainingContent
+      // 含核心本质、教学要点、常见误区、严重度判断参考、教学素材库
+      if (l2Mode === 'training' && focusResult.activatedFocusId) {
+        const trainingL3 = getTrainingContent([focusResult.activatedFocusId]);
+        if (trainingL3) {
+          messages.push({ role: 'system', content: trainingL3 });
+          if (__DEV__) {
+            console.log(
+              '[L3-Training] 焦点症候训练知识已注入，症候:',
+              focusResult.activatedFocusId,
+            );
+          }
+        }
       }
     }
 

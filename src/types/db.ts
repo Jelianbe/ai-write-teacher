@@ -29,7 +29,8 @@ export type MessageType =
   | 'diagnosis_failed'  // 诊断失败卡片
   | 'diagnosis_result'  // 诊断结果卡片（确定性触发，不依赖 AI 标记）
   | 'practice_task'     // 练习任务卡片
-  | 'reference_change'; // 引用变更卡片
+  | 'reference_change'  // 引用变更卡片
+  | 'teacher_suggestion'; // Teacher 教学建议卡片（三按钮：开始练习/跳过此建议/查看详情）
 
 // ---------- 1. manuscripts ----------
 export interface Manuscript {
@@ -336,6 +337,20 @@ export interface AttachedFile {
   mime_type: string;
   content: string;
   byte_size: number;
+  sort_order: number;
+  created_at: number;
+  updated_at: number;
+}
+
+// ---------- 11. character_cards ----------
+/** 卡片模板类型：角色、世界观、势力、地点 */
+export type CardTemplateId = 'character' | 'worldview' | 'faction' | 'location' | string;
+
+export interface CharacterCard {
+  id: string;
+  book_id: string;
+  template_id: CardTemplateId;
+  name: string;
   sort_order: number;
   created_at: number;
   updated_at: number;

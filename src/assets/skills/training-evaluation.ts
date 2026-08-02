@@ -1,3 +1,8 @@
+/**
+ * @deprecated V1 训练评估 skill，已由 training-evaluation-v2.ts 替换。
+ * USE_TRAINING_V2_PILOT=true 时生产路径不再加载此 skill。
+ * 保留仅用于向后兼容和 V1 回退测试。
+ */
 import type { SkillMeta } from './index';
 
 export const meta: SkillMeta = {

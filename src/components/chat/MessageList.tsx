@@ -47,6 +47,16 @@ interface MessageListProps {
   onRetryLastMessage: () => void;
   onSaveToFile?: (message: Message) => void;
   onAdoptToChapter?: (message: Message) => void;
+  /** 系统卡片/TODO 回调使用：写入一条隐式用户消息 */
+  onInsertImplicitUserMessage?: (text: string) => void | Promise<void>;
+  /** Teacher 建议卡片：跳过此建议 */
+  onSkipTeacherSuggestion?: (suggestionId: string) => void | Promise<void>;
+  /** Teacher 建议卡片：开始练习 */
+  onStartPracticeFromSuggestion?: (suggestionId: string, syndromeId: string) => void | Promise<void>;
+  /** Teacher 建议卡片：查看详情 */
+  onViewSyndromeDetail?: (syndromeId: string, syndromeName: string) => void;
+  /** 跳转到学员画像（阶段升级/总结卡片使用）*/
+  onNavigateToStudentProfile?: () => void;
 }
 
 export function MessageList({
@@ -81,6 +91,11 @@ export function MessageList({
   onRetryLastMessage,
   onSaveToFile,
   onAdoptToChapter,
+  onInsertImplicitUserMessage,
+  onSkipTeacherSuggestion,
+  onStartPracticeFromSuggestion,
+  onViewSyndromeDetail,
+  onNavigateToStudentProfile,
 }: MessageListProps) {
   const { colors } = useThemeColors();
   const styles = useMemo(() => getStyles(colors), [colors]);
@@ -135,6 +150,11 @@ export function MessageList({
           onRetryLastMessage={onRetryLastMessage}
           onSaveToFile={onSaveToFile}
           onAdoptToChapter={onAdoptToChapter}
+          onInsertImplicitUserMessage={onInsertImplicitUserMessage}
+          onSkipTeacherSuggestion={onSkipTeacherSuggestion}
+          onStartPracticeFromSuggestion={onStartPracticeFromSuggestion}
+          onViewSyndromeDetail={onViewSyndromeDetail}
+          onNavigateToStudentProfile={onNavigateToStudentProfile}
         />
       );
     },
@@ -165,6 +185,11 @@ export function MessageList({
       onRetryLastMessage,
       onSaveToFile,
       onAdoptToChapter,
+      onInsertImplicitUserMessage,
+      onSkipTeacherSuggestion,
+      onStartPracticeFromSuggestion,
+      onViewSyndromeDetail,
+      onNavigateToStudentProfile,
     ]
   );
 

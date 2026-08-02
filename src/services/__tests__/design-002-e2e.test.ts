@@ -49,8 +49,8 @@ jest.mock('../skill-dispatcher', () => ({
   buildSystemPromptV2: jest.fn(() => ({
     systemPrompt: 'mock-system-prompt',
     l2Mode: 'off',
-    injectL3: () => null,
   })),
+  validatePrompt: jest.fn(() => ({ valid: true, errors: [], warnings: [] })),
 }));
 
 jest.mock('../../db/dao/basic-dao', () => ({
