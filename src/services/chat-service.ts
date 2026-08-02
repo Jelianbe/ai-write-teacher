@@ -108,6 +108,29 @@ export async function persistAttitude(
 }
 
 /**
+ * BEGINNER-PATH-ENHANCEMENT 批次1.1：大纲诊断模式关键词检测。
+ *
+ * 当用户消息包含大纲/结构/章节安排等关键词时，触发 outline L2 模式，
+ * 加载 outline-diagnosis skill。无状态设计——仅当轮触发，下一轮恢复原模式。
+ *
+ * 关键词保守匹配：避免"结构"等宽泛词误触发，使用精确组合（故事结构/剧情结构/整体结构）。
+ */
+const OUTLINE_KEYWORDS = [
+  '大纲',
+  '章节安排',
+  '帮我看看故事',
+  '故事结构',
+  '剧情结构',
+  '整体结构',
+  '故事规划',
+  '剧情规划',
+];
+
+function detectOutlineContext(content: string): boolean {
+  return OUTLINE_KEYWORDS.some(keyword => content.includes(keyword));
+}
+
+/**
  * P2-v3 B4：从用户消息解析 focus 切换意图（teaching-strategy §3.9 学员聚焦请求话术）。
  *
  * 只解析明确的 P\d+ 编号匹配（"我想练 P001"等），代词"这个"暂不实现（需上下文理解）。
@@ -203,6 +226,7 @@ export async function sendMessage(
       attitude: options.attitude,
       subphase: currentSubphase,
       isBeginner,
+      isOutlineContext: detectOutlineContext(content),
     });
 
     // 3.1 SK-8：生产路径 system prompt 验证（不阻断流程，仅记录问题）
