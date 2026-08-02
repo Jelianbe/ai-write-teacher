@@ -114,6 +114,11 @@ export async function persistAttitude(
  * 加载 outline-diagnosis skill。无状态设计——仅当轮触发，下一轮恢复原模式。
  *
  * 关键词保守匹配：避免"结构"等宽泛词误触发，使用精确组合（故事结构/剧情结构/整体结构）。
+ *
+ * P2 修复（代码4.5 token 经济性）：命中 OUTLINE_KEYWORDS 后再做一层轻量意图排除——
+ * 若同时命中「角色塑造类意图组合」（角色/人物/反派/主角 + 扁平/立体/怎么写/塑造等），
+ * 说明用户核心诉求是角色写作技巧而非大纲结构诊断，此时返回 false，避免不必要的
+ * outline L2 组 5 个 skill ≈15800 tokens 加载。
  */
 const OUTLINE_KEYWORDS = [
   '大纲',
@@ -126,8 +131,50 @@ const OUTLINE_KEYWORDS = [
   '剧情规划',
 ];
 
+/**
+ * 角色塑造意图命中词（两两组合判定）。
+ * 第一组：角色对象（主语角色），第二组：塑造诉求（谓语/形容词诉求）。
+ * 当「角色对象 AND 塑造诉求」同时出现在同一条用户消息中时，视为角色塑造类意图，
+ * 即使命中大纲关键词也不切 outline L2。
+ */
+const ROLE_INTENT_SUBJECTS = [
+  '反派',
+  '主角',
+  '角色',
+  '人物',
+  '配角',
+  '这个人',
+];
+const ROLE_INTENT_PREDICATES = [
+  '写得扁平',
+  '不立体',
+  '怎么写',
+  '塑造',
+  '写得很',
+  '写得太',
+  '怎么才能',
+  '怎么让',
+  '怎么把',
+  '写得有意思',
+  '写得不',
+];
+
 function detectOutlineContext(content: string): boolean {
-  return OUTLINE_KEYWORDS.some(keyword => content.includes(keyword));
+  const keywordHit = OUTLINE_KEYWORDS.some(keyword => content.includes(keyword));
+  if (!keywordHit) return false;
+
+  // 轻量意图排除：角色对象 + 塑造诉求 两两同时命中 → 视为角色写作，不切大纲模式
+  const subjectHit = ROLE_INTENT_SUBJECTS.some(s => content.includes(s));
+  if (subjectHit) {
+    const predicateHit = ROLE_INTENT_PREDICATES.some(p => content.includes(p));
+    if (predicateHit) {
+      // 例："我搭了个小故事的大纲，里面有个反派角色总写得很扁平，你帮我看看这个角色该怎么写才更有意思呀？"
+      // → 命中"大纲"（OUTLINE_KEYWORDS）+ 命中"反派/角色"（SUBJECT）+ 命中"写得很/怎么写"（PREDICATE）
+      // → 核心诉求是角色塑造，返回 false
+      return false;
+    }
+  }
+  return true;
 }
 
 /**
@@ -505,6 +552,13 @@ export async function sendMessage(
     // T-011: 4.3 FSRS 复习调度注入已移除（syndrome-scheduler 砍除）
     // 4.3 节原本调用 buildSchedulingText 把 FSRS 复习调度作为 system message 注入，
     // 现已确认 P1 阶段不需要间隔重复算法，移出 import 链避免死代码干扰
+
+    // 4.4 临场输出约束：在所有教学内容注入后、历史对话前追加
+    // 利用 LLM recency bias 确保表达密度规则不被后面的详细教学内容覆盖
+    messages.push({
+      role: 'system',
+      content: '# 临场输出约束（最高优先级）\n\n以上注入的教学知识、症候定义、训练素材是你的内部参考，不是让你一次性念给学员听。\n每次回复遵守当前态度档位的「表达密度」规则：一次只抛一个点，示范只给最小可感知的一例，删掉所有铺垫。\n学员问题多时按优先级分轮展开，不堆叠。',
+    });
 
     messages.push(
       ...history.map((m) => ({ role: m.role, content: m.content })),
