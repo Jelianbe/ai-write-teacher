@@ -4,16 +4,16 @@
 
 /** ── 素材类型配置 ── */
 export const MATERIAL_TYPE_CONFIG = {
-  pdf:     { icon: 'document', bgColor: '#D2CCFF' },
-  image:   { icon: 'image', bgColor: '#CCFFCC' },
-  bookmark:{ icon: 'bookmark', bgColor: '#CCE6FF' },
-  text:    { icon: 'create', bgColor: '#FFECCC' },
+  pdf:     { icon: 'document', bgColor: '#D5E8E0' },
+  image:   { icon: 'image', bgColor: '#D8E8DC' },
+  bookmark:{ icon: 'bookmark', bgColor: '#D0E0E0' },
+  text:    { icon: 'create', bgColor: '#E8DCC8' },
 } as const;
 
 export type MaterialType = keyof typeof MATERIAL_TYPE_CONFIG;
 
 /** ── 会话头像色板 ── */
-export const AVATAR_COLORS = ['#D2CCFF', '#CCE6FF', '#E5EAFF', '#FFECCC', '#E0E1E6'] as const;
+export const AVATAR_COLORS = ['#D5E8E0', '#D0E0E0', '#E0E4E0', '#E8DCC8', '#D8E8DC'] as const;
 
 export function getAvatarColor(index: number): string {
   return AVATAR_COLORS[index % AVATAR_COLORS.length];
@@ -90,6 +90,18 @@ export const CONTEXT_BUDGET = {
   MANUSCRIPT_PREVIEW_CHAPTER_COUNT: 2,
   /** 作品引用预览预算阈值（低于则不展示章节内容） */
   MIN_PREVIEW_BUDGET: 200,
+  /** 证据检索：前后各取的上下文字符半径 */
+  EVIDENCE_SNIPPET_RADIUS: 80,
+  /** 证据原文段落注入总字符预算 */
+  EVIDENCE_BUDGET: 3_000,
+  /** 最多取多少个症候的证据段落注入 */
+  EVIDENCE_MAX_SYNDROMES: 3,
+  /** 证据关键词最小长度（短于则跳过，避免 LIKE 误命中过多） */
+  EVIDENCE_MIN_KEYWORD_LEN: 4,
+  /** 检索键（引号/CJK长片段）最小长度 */
+  SEARCH_KEY_MIN_LEN: 4,
+  /** 检索键最多返回条数 */
+  SEARCH_KEY_MAX: 5,
 } as const;
 
 // ════════════════════════════════════════════════════════════
@@ -274,8 +286,10 @@ export const CHAPTER_LIMITS = {
 // ════════════════════════════════════════════════════════════
 
 export const TOKEN_ESTIMATE = {
-  /** 默认 token 预算上限 */
+  /** 默认 token 预算上限（硬限制，超过即视为错误） */
   MAX_BUDGET: 50_000,
+  /** 目标预算（软告警阈值，超过即提示优化，但不算错误） */
+  TARGET_BUDGET: 26_000,
   /** 中文 token/char 估算比例 */
   CHAR_TO_TOKEN_RATIO: 0.4,
   /** 预算紧张告警比例（已用 / 上限） */

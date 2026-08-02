@@ -18,7 +18,7 @@ import type { TeacherResult } from './teacher-validator';
 // ─── 测试夹具 ──────────────────────────────────────────────────
 
 const makeTrainingTask = (overrides: Record<string, unknown> = {}) => ({
-  target_syndrome_id: 'P003',
+  target_syndrome_id: 'P001',
   target_dimension: null,
   task_type: 'rewrite' as const,
   task_description: '请重写第三段，把情绪词替换为动作描写',
@@ -222,7 +222,7 @@ describe('checkTeacherConsistency', () => {
 
   it('produces error when natural_language leaks syndrome ID', () => {
     const obj = makeEncourageResult();
-    obj.natural_language = '这里出现了 P003 这类问题，可以试试别的方式。';
+    obj.natural_language = '这里出现了 P001 这类问题，可以试试别的方式。';
     const result = checkTeacherConsistency(obj);
     expect(result.passed).toBe(false);
     const leakViolation = result.violations.find(v => v.rule === 'NO_SYNDROME_ID_LEAK');
@@ -274,7 +274,7 @@ describe('validateTeacherOutput', () => {
 
   it('fails at consistency level when natural_language contains syndrome ID', () => {
     const obj = makeTrainResult();
-    obj.natural_language = '这段触发了 P003，可以换个写法。';
+    obj.natural_language = '这段触发了 P001，可以换个写法。';
     const result = validateTeacherOutput(obj);
     expect(result.passed).toBe(false);
     expect(result.schemaValidation.valid).toBe(true);
@@ -371,15 +371,15 @@ describe('detectSyndromeIdLeak', () => {
     expect(detectSyndromeIdLeak('这段写法可以调整。')).toEqual([]);
   });
 
-  it('detects syndrome ID like P003', () => {
-    expect(detectSyndromeIdLeak('这里出现了 P003 问题。')).toContain('P003');
+  it('detects syndrome ID like P001', () => {
+    expect(detectSyndromeIdLeak('这里出现了 P001 问题。')).toContain('P001');
   });
 
   it('R7: 不误匹配 P10 章节/P100 等非症候 ID（原 /P\\d{2,3}/ 会误报）', () => {
-    // P10/P100 是自然语言中的章节/百分比表达，不是症候 ID（症候 ID 范围 P003-P021）
+    // P10/P100 是自然语言中的章节/百分比表达，不是症候 ID（症候 ID 范围 P001-P019）
     expect(detectSyndromeIdLeak('请参考 P10 章节的写法')).toEqual([]);
     expect(detectSyndromeIdLeak('进度达到 P100 预期')).toEqual([]);
-    // 但 P003/P021 等真正的症候 ID 仍应被检测到
-    expect(detectSyndromeIdLeak('命中 P021')).toContain('P021');
+    // 但 P001/P019 等真正的症候 ID 仍应被检测到
+    expect(detectSyndromeIdLeak('命中 P019')).toContain('P019');
   });
 });

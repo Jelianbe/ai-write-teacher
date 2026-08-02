@@ -16,6 +16,7 @@ import type { Chapter, ChapterStatus } from '@/types/db';
 import { EmptyState } from '@/components/shared/EmptyState';
 import { Icon } from '@/components/shared/Icon';
 import { radius, spacing, typography, useThemeColors, type ThemeColors } from '@/config/theme';
+import { headerActionsStyles } from '@/components/shared/styles';
 import { UI_LIMITS } from '@/config/shared-constants';
 
 interface ChapterSectionProps {
@@ -124,25 +125,50 @@ export function ChapterSection({
 
   return (
     <>
-      <ScrollView
-        horizontal
-        showsHorizontalScrollIndicator={false}
-        style={styles.filterRow}
-        contentContainerStyle={styles.filterContent}
-      >
-        {FILTERS.map((f) => (
+      <View style={styles.filterAndActionsRow}>
+        <ScrollView
+          horizontal
+          showsHorizontalScrollIndicator={false}
+          style={styles.filterRow}
+          contentContainerStyle={styles.filterContent}
+        >
+          {FILTERS.map((f) => (
+            <TouchableOpacity accessibilityRole="button"
+              key={f}
+              style={[styles.filterChip, activeFilter === f && styles.filterChipActive]}
+              onPress={() => setActiveFilter(f)}
+              hitSlop={{ top: 6, bottom: 6, left: 2, right: 2 }}
+            >
+              <Text style={[styles.filterChipText, activeFilter === f && styles.filterChipTextActive]}>
+                {f}
+              </Text>
+            </TouchableOpacity>
+          ))}
+        </ScrollView>
+        <View style={styles.headerActions}>
           <TouchableOpacity accessibilityRole="button"
-            key={f}
-            style={[styles.filterChip, activeFilter === f && styles.filterChipActive]}
-            onPress={() => setActiveFilter(f)}
+            accessibilityLabel="追加章节"
+            accessibilityHint="从文件导入章节追加到作品"
+            style={styles.iconButton}
+            onPress={() => router.push({
+              pathname: '/import-confirm',
+              params: { manuscriptId, manuscriptTitle },
+            })}
+            hitSlop={{ top: 6, bottom: 6, left: 4, right: 4 }}
+          >
+            <Icon name="download" size={16} color={colors.textSecondary} />
+          </TouchableOpacity>
+          <TouchableOpacity accessibilityRole="button"
+            accessibilityLabel="新建章节"
+            accessibilityHint="创建一个新章节"
+            style={styles.addButtonCompact}
+            onPress={() => setShowCreateModal(true)}
             hitSlop={{ top: 6, bottom: 6, left: 2, right: 2 }}
           >
-            <Text style={[styles.filterChipText, activeFilter === f && styles.filterChipTextActive]}>
-              {f}
-            </Text>
+            <Icon name="add" size={16} color={colors.textOnBrand} />
           </TouchableOpacity>
-        ))}
-      </ScrollView>
+        </View>
+      </View>
 
       {chapters.length > UI_LIMITS.CHAPTER_LIST_INITIAL && (
         <View style={styles.searchBox}>
@@ -157,33 +183,6 @@ export function ChapterSection({
           />
         </View>
       )}
-
-      <View style={styles.sectionHeader}>
-        <Text style={styles.sectionTitle}>章节列表</Text>
-        <View style={styles.headerActions}>
-          <TouchableOpacity accessibilityRole="button"
-            accessibilityLabel="追加章节"
-            accessibilityHint="从文件导入章节追加到作品"
-            style={styles.importButton}
-            onPress={() => router.push({
-              pathname: '/import-confirm',
-              params: { manuscriptId, manuscriptTitle },
-            })}
-            hitSlop={{ top: 10, bottom: 10, left: 4, right: 4 }}
-          >
-            <Text style={styles.importButtonText}>导入</Text>
-          </TouchableOpacity>
-          <TouchableOpacity accessibilityRole="button"
-            accessibilityLabel="新建章节"
-            accessibilityHint="创建一个新章节"
-            style={styles.addButton}
-            onPress={() => setShowCreateModal(true)}
-            hitSlop={{ top: 6, bottom: 6, left: 2, right: 2 }}
-          >
-            <Text style={styles.addButtonText}>+ 新建</Text>
-          </TouchableOpacity>
-        </View>
-      </View>
 
       {filteredChapters.length === 0 ? (
         chapters.length === 0 ? (
@@ -336,18 +335,27 @@ export function ChapterSection({
 
 function getStyles(colors: ThemeColors) {
   return StyleSheet.create({
-  filterRow: {
-    maxHeight: spacing.xxl + spacing.md,
+  ...headerActionsStyles(),
+  filterAndActionsRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'space-between',
+    gap: spacing.md,
     marginBottom: spacing.base,
+  },
+  filterRow: {
+    flex: 1,
+    maxHeight: spacing.xxl + spacing.md,
   },
   filterContent: {
     flexDirection: 'row',
     gap: spacing.md,
     paddingVertical: spacing.sm,
+    alignItems: 'center',
   },
   filterChip: {
     paddingHorizontal: spacing.lg,
-    paddingVertical: spacing.md,
+    paddingVertical: spacing.sm,
     borderRadius: radius.xl,
     backgroundColor: colors.bgSubtle,
     borderWidth: 1,
@@ -392,27 +400,23 @@ function getStyles(colors: ThemeColors) {
     color: colors.textSecondary,
     fontWeight: '500',
   },
-  sectionHeader: {
-    flexDirection: 'row',
-    justifyContent: 'space-between',
+  iconButton: {
+    width: 36,
+    height: 36,
+    borderRadius: radius.md,
+    backgroundColor: colors.bgSubtle,
+    borderWidth: 1,
+    borderColor: colors.divider,
     alignItems: 'center',
-    marginBottom: spacing.base,
+    justifyContent: 'center',
   },
-  sectionTitle: {
-    fontSize: typography.headingSm.fontSize,
-    fontWeight: typography.headingSm.fontWeight,
-    color: colors.textPrimary,
-  },
-  addButton: {
-    paddingHorizontal: spacing.base,
-    paddingVertical: spacing.md,
+  addButtonCompact: {
+    width: 36,
+    height: 36,
+    borderRadius: radius.md,
     backgroundColor: colors.brand,
-    borderRadius: radius.base,
-  },
-  addButtonText: {
-    fontSize: typography.md.fontSize,
-    color: colors.textOnBrand,
-    fontWeight: '500',
+    alignItems: 'center',
+    justifyContent: 'center',
   },
   chapterCard: {
     backgroundColor: colors.bgSubtle,
@@ -585,21 +589,6 @@ function getStyles(colors: ThemeColors) {
   modalBtnConfirmText: {
     fontSize: typography.base.fontSize,
     color: colors.textOnBrand,
-    fontWeight: '500',
-  },
-  headerActions: {
-    flexDirection: 'row',
-    gap: spacing.md,
-  },
-  importButton: {
-    paddingHorizontal: spacing.base,
-    paddingVertical: spacing.sm,
-    backgroundColor: colors.bgSubtle,
-    borderRadius: radius.sm,
-  },
-  importButtonText: {
-    fontSize: typography.base.fontSize,
-    color: colors.textSecondary,
     fontWeight: '500',
   },
   });

@@ -68,8 +68,8 @@ describe('V2 试点端到端集成：system prompt 加载验证', () => {
       }
     });
 
-    it('L2 应包含 P003 索引条目（ID + 名称 + 一句话本质）', () => {
-      expect(systemPrompt).toContain('P003 | 情绪标签化');
+    it('L2 应包含 P001 索引条目（ID + 名称 + 一句话本质）', () => {
+      expect(systemPrompt).toContain('P001 | 情绪标签化');
       expect(systemPrompt).toContain('用情绪词替代具体感官描写');
     });
 
@@ -80,8 +80,8 @@ describe('V2 试点端到端集成：system prompt 加载验证', () => {
     });
 
     it('L3 检索（getTrainingContent）应返回焦点症候的完整教学知识', () => {
-      const trainingContent = getTrainingContent(['P003']);
-      expect(trainingContent).toContain('P003 情绪标签化');
+      const trainingContent = getTrainingContent(['P001']);
+      expect(trainingContent).toContain('P001 情绪标签化');
       expect(trainingContent).toContain('核心本质');
       expect(trainingContent).toContain('教学要点');
       expect(trainingContent).toContain('常见误区');
@@ -142,7 +142,7 @@ describe('V2 试点端到端集成：system prompt 加载验证', () => {
       expect(systemPrompt).not.toContain('# SKILL: 教学动作库');
     });
 
-    it('应包含 A004 现实锚点方法（P003 试点主用）', () => {
+    it('应包含 A004 现实锚点方法（P001 试点主用）', () => {
       expect(systemPrompt).toContain('A004 现实锚点');
     });
 

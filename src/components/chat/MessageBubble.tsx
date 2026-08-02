@@ -7,7 +7,7 @@ import { EvaluationReportPanel } from '../profile/EvaluationReportPanel';
 import { PhaseUpgradeCard, PartialAgreementCard, PhaseSummaryCard, DiagnosisFailedCard } from './message-cards';
 import { radius, spacing, typography, useThemeColors, type ThemeColors } from '@/config/theme';
 import { parseJson } from '@/db/index';
-import type { Message, DiagnosisResult, Syndrome, TeachingSubphase, ReferencedItem, MessageType, TeachingPhase, Severity } from '@/types/db';
+import type { Message, DiagnosisResult, Syndrome, TeachingSubphase, ReferencedItem, MessageType, TeachingPhase, Severity, TeacherSuggestion } from '@/types/db';
 import type { PracticeTask } from '@/store/practice-store';
 import type { TeachingState } from '@/types/profile';
 import type { EvaluationData, SyndromeEvaluationDetail } from '@/types/display';
@@ -42,6 +42,16 @@ interface MessageBubbleProps {
   onRetryLastMessage: () => void;
   onSaveToFile?: (message: Message) => void;
   onAdoptToChapter?: (message: Message) => void;
+  /** 插入隐式用户消息（系统卡片/TODO 回调使用）*/
+  onInsertImplicitUserMessage?: (text: string) => void | Promise<void>;
+  /** Teacher 建议卡片：跳过此建议 */
+  onSkipTeacherSuggestion?: (suggestionId: string) => void | Promise<void>;
+  /** Teacher 建议卡片：开始练习 */
+  onStartPracticeFromSuggestion?: (suggestionId: string, syndromeId: string) => void | Promise<void>;
+  /** Teacher 建议卡片：查看详情 */
+  onViewSyndromeDetail?: (syndromeId: string, syndromeName: string) => void;
+  /** 跳转到学员画像（阶段卡片使用）*/
+  onNavigateToStudentProfile?: () => void;
 }
 
 /** 格式化消息时间戳为 HH:mm */
@@ -83,6 +93,11 @@ export const MessageBubble = memo(function MessageBubble({
   onRetryLastMessage,
   onSaveToFile,
   onAdoptToChapter,
+  onInsertImplicitUserMessage,
+  onSkipTeacherSuggestion,
+  onStartPracticeFromSuggestion,
+  onViewSyndromeDetail,
+  onNavigateToStudentProfile,
 }: MessageBubbleProps) {
   const { colors } = useThemeColors();
   const styles = useMemo(() => getStyles(colors), [colors]);
@@ -107,10 +122,11 @@ export const MessageBubble = memo(function MessageBubble({
             fromPhase={payload.from}
             toPhase={payload.to}
             onContinue={() => {
-              // TODO: 调用 insertImplicitUserMessage 并刷新
+              onInsertImplicitUserMessage?.('继续教学');
             }}
             onViewProfile={() => {
-              // TODO: 导航到学员画像页面
+              onNavigateToStudentProfile?.();
+              onInsertImplicitUserMessage?.('查看学员画像');
             }}
           />
         );
@@ -125,11 +141,10 @@ export const MessageBubble = memo(function MessageBubble({
             syndromeName={payload.syndromeName}
             severity={payload.severity}
             onSubmit={(feedback: string) => {
-              // TODO: 调用 insertImplicitUserMessage 并刷新
-              console.log('[PartialAgreementCard] onSubmit', feedback);
+              onInsertImplicitUserMessage?.(`补充反馈：${feedback}`);
             }}
             onSkip={() => {
-              // TODO: 调用 insertImplicitUserMessage 并刷新
+              onInsertImplicitUserMessage?.('跳过补充反馈');
             }}
           />
         );
@@ -152,13 +167,14 @@ export const MessageBubble = memo(function MessageBubble({
             trend={payload.trend}
             syndromeChanges={payload.syndromeChanges}
             onContinueTraining={() => {
-              // TODO: 继续训练
+              onInsertImplicitUserMessage?.('继续训练');
             }}
             onViewProfile={() => {
-              // TODO: 查看学员画像
+              onNavigateToStudentProfile?.();
+              onInsertImplicitUserMessage?.('查看学员画像');
             }}
             onBackToChat={() => {
-              // TODO: 返回对话
+              onInsertImplicitUserMessage?.('返回对话');
             }}
           />
         );
@@ -171,10 +187,10 @@ export const MessageBubble = memo(function MessageBubble({
           <DiagnosisFailedCard
             failureCount={payload.failureCount}
             onAddContent={() => {
-              // TODO: 补充内容
+              onInsertImplicitUserMessage?.('补充内容供诊断');
             }}
             onContinueChat={() => {
-              // TODO: 继续对话
+              onInsertImplicitUserMessage?.('先不诊断，继续对话');
             }}
           />
         );
@@ -227,6 +243,84 @@ export const MessageBubble = memo(function MessageBubble({
             <View style={styles.referenceChangeInfo}>
               <Text style={styles.referenceChangeLabel}>{actionLabel}</Text>
               <Text style={styles.referenceChangeTitle}>{payload.refTitle}</Text>
+            </View>
+          </View>
+        );
+      })()}
+
+      {/* Teacher 教学建议卡片：开始练习 / 跳过此建议 / 查看详情 */}
+      {message.message_type === 'teacher_suggestion' && (() => {
+        const payload = parseCardPayload<{
+          suggestionId: string;
+          syndromeName: string;
+          syndromeId: string;
+          taskDescription: string;
+          difficulty: TeacherSuggestion['difficulty'];
+          taskType: TeacherSuggestion['task_type'];
+          source: TeacherSuggestion['source'];
+        }>('teacher_suggestion');
+        if (!payload) return null;
+        const difficultyLabel = payload.difficulty === 'easy' ? '简单' : payload.difficulty === 'medium' ? '中等' : '较难';
+        const taskTypeLabel = {
+          rewrite: '改写训练',
+          analyze: '分析训练',
+          compare: '对比训练',
+          generate: '创作训练',
+        }[payload.taskType] ?? payload.taskType;
+        return (
+          <View style={styles.teacherSuggestionCard}>
+            <View style={styles.teacherSuggestionHeader}>
+              <View style={styles.teacherSuggestionBadge}>
+                <Icon name="🎯" size={12} />
+                <Text style={styles.teacherSuggestionBadgeText}>教学建议</Text>
+              </View>
+              {payload.syndromeName ? (
+                <Text style={styles.teacherSuggestionSyndromeName}>{payload.syndromeName}</Text>
+              ) : null}
+            </View>
+            <View style={styles.teacherSuggestionMetaRow}>
+              <View style={styles.teacherSuggestionMetaChip}>
+                <Text style={styles.teacherSuggestionMetaText}>{taskTypeLabel}</Text>
+              </View>
+              <View style={styles.teacherSuggestionMetaChip}>
+                <Text style={styles.teacherSuggestionMetaText}>难度 · {difficultyLabel}</Text>
+              </View>
+            </View>
+            <Text style={styles.teacherSuggestionTaskDesc}>{payload.taskDescription}</Text>
+            <View style={styles.teacherSuggestionActions}>
+              <TouchableOpacity accessibilityRole="button"
+                style={[styles.teacherSuggestionBtn, styles.teacherSuggestionBtnPrimary]}
+                activeOpacity={0.85}
+                disabled={isStreaming}
+                onPress={() => {
+                  onStartPracticeFromSuggestion?.(payload.suggestionId, payload.syndromeId);
+                }}
+              >
+                <Icon name="▶" size={12} />
+                <Text style={styles.teacherSuggestionBtnPrimaryText}>开始练习</Text>
+              </TouchableOpacity>
+              <TouchableOpacity accessibilityRole="button"
+                style={[styles.teacherSuggestionBtn, styles.teacherSuggestionBtnTertiary]}
+                activeOpacity={0.75}
+                disabled={isStreaming}
+                onPress={() => {
+                  onSkipTeacherSuggestion?.(payload.suggestionId);
+                }}
+              >
+                <Text style={styles.teacherSuggestionBtnTertiaryText}>跳过此建议</Text>
+              </TouchableOpacity>
+              {payload.syndromeId ? (
+                <TouchableOpacity accessibilityRole="button"
+                  style={[styles.teacherSuggestionBtn, styles.teacherSuggestionBtnSecondary]}
+                  activeOpacity={0.75}
+                  disabled={isStreaming}
+                  onPress={() => {
+                    onViewSyndromeDetail?.(payload.syndromeId, payload.syndromeName);
+                  }}
+                >
+                  <Text style={styles.teacherSuggestionBtnSecondaryText}>查看详情</Text>
+                </TouchableOpacity>
+              ) : null}
             </View>
           </View>
         );
@@ -573,9 +667,119 @@ function getStyles(colors: ThemeColors) {
     },
     referenceChangeTitle: {
       fontSize: typography.md.fontSize,
-      fontWeight: '500',
+      fontWeight: '500' as const,
       color: colors.textPrimary,
       lineHeight: typography.md.lineHeight,
+    },
+
+    // ── Teacher 教学建议卡片 ──
+    teacherSuggestionCard: {
+      alignSelf: 'stretch',
+      backgroundColor: colors.bgSubtle,
+      borderRadius: radius.xl2,
+      borderWidth: 1,
+      borderColor: colors.border,
+      padding: spacing.md3,
+      marginBottom: spacing.md,
+      gap: spacing.md,
+    },
+    teacherSuggestionHeader: {
+      flexDirection: 'row',
+      alignItems: 'center',
+      justifyContent: 'space-between',
+      gap: spacing.md,
+    },
+    teacherSuggestionBadge: {
+      flexDirection: 'row',
+      alignItems: 'center',
+      gap: spacing.xs,
+      paddingHorizontal: spacing.md,
+      paddingVertical: spacing.xs,
+      borderRadius: radius.full,
+      backgroundColor: colors.brand,
+    },
+    teacherSuggestionBadgeText: {
+      fontSize: typography.xs.fontSize,
+      fontWeight: '600' as const,
+      color: colors.textOnBrand,
+      lineHeight: typography.xs.lineHeight,
+    },
+    teacherSuggestionSyndromeName: {
+      fontSize: typography.md.fontSize,
+      fontWeight: '600' as const,
+      color: colors.textPrimary,
+      lineHeight: typography.md.lineHeight,
+      flexShrink: 1,
+      textAlign: 'right',
+    },
+    teacherSuggestionMetaRow: {
+      flexDirection: 'row',
+      alignItems: 'center',
+      flexWrap: 'wrap',
+      gap: spacing.xs,
+    },
+    teacherSuggestionMetaChip: {
+      paddingHorizontal: spacing.md,
+      paddingVertical: spacing.xs,
+      borderRadius: radius.base,
+      backgroundColor: colors.bgCard,
+      borderWidth: 1,
+      borderColor: colors.border,
+    },
+    teacherSuggestionMetaText: {
+      fontSize: typography.xs.fontSize,
+      color: colors.textSecondary,
+      lineHeight: typography.xs.lineHeight,
+    },
+    teacherSuggestionTaskDesc: {
+      fontSize: typography.base.fontSize,
+      color: colors.textPrimary,
+      lineHeight: typography.base.lineHeight,
+      paddingVertical: spacing.xs,
+    },
+    teacherSuggestionActions: {
+      flexDirection: 'row',
+      alignItems: 'center',
+      flexWrap: 'wrap',
+      gap: spacing.md,
+    },
+    teacherSuggestionBtn: {
+      flexDirection: 'row',
+      alignItems: 'center',
+      justifyContent: 'center',
+      paddingHorizontal: spacing.md3,
+      paddingVertical: spacing.md,
+      borderRadius: radius.base,
+      gap: spacing.xs,
+    },
+    teacherSuggestionBtnPrimary: {
+      backgroundColor: colors.brand,
+    },
+    teacherSuggestionBtnPrimaryText: {
+      fontSize: typography.base.fontSize,
+      fontWeight: '600' as const,
+      color: colors.textOnBrand,
+      lineHeight: typography.base.lineHeight,
+    },
+    teacherSuggestionBtnSecondary: {
+      backgroundColor: colors.bgCard,
+      borderWidth: 1,
+      borderColor: colors.border,
+    },
+    teacherSuggestionBtnSecondaryText: {
+      fontSize: typography.base.fontSize,
+      fontWeight: '500' as const,
+      color: colors.textSecondary,
+      lineHeight: typography.base.lineHeight,
+    },
+    teacherSuggestionBtnTertiary: {
+      backgroundColor: 'transparent',
+    },
+    teacherSuggestionBtnTertiaryText: {
+      fontSize: typography.base.fontSize,
+      fontWeight: '500' as const,
+      color: colors.textMuted,
+      lineHeight: typography.base.lineHeight,
     },
   });
 }

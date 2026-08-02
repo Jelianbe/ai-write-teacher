@@ -1,3 +1,8 @@
+/**
+ * @deprecated V1 训练评估 skill，已由 training-evaluation-v2.ts 替换。
+ * USE_TRAINING_V2_PILOT=true 时生产路径不再加载此 skill。
+ * 保留仅用于向后兼容和 V1 回退测试。
+ */
 import type { SkillMeta } from './index';
 
 export const meta: SkillMeta = {
@@ -19,7 +24,7 @@ export const content = `# SKILL: 训练评估体系
 
 \`\`\`
 [训练评估（代码计算）]
-症候: P003
+症候: P001
 严重度变化: L2→L1
 趋势: improving
 综合判断: improving
@@ -71,7 +76,7 @@ LLM 需要了解的:
 \`\`\`
 [EVALUATION]
 {
-  "syndrome_id": "P003",
+  "syndrome_id": "P001",
   "name": "情绪标签化",
   "current_severity": "L2",
   "previous_severity": "L2",

@@ -336,12 +336,12 @@ describe('diagnosis-dao', () => {
   describe('getLatestTeachingFocus', () => {
     test('返回最新非 null 的 current_teaching_focus_id', async () => {
       mockDb.getFirstAsync.mockResolvedValueOnce({
-        current_teaching_focus_id: 'P019',
+        current_teaching_focus_id: 'P017',
       });
 
       const result = await getLatestTeachingFocus('s1');
 
-      expect(result).toBe('P019');
+      expect(result).toBe('P017');
       expect(mockDb.getFirstAsync).toHaveBeenCalledWith(
         expect.stringContaining('current_teaching_focus_id IS NOT NULL'),
         ['s1'],
@@ -371,12 +371,12 @@ describe('diagnosis-dao', () => {
 
     test('返回的 focus_id 来自最新一条（ORDER BY timestamp DESC）', async () => {
       mockDb.getFirstAsync.mockResolvedValueOnce({
-        current_teaching_focus_id: 'P004',
+        current_teaching_focus_id: 'P002',
       });
 
       const result = await getLatestTeachingFocus('s1');
 
-      expect(result).toBe('P004');
+      expect(result).toBe('P002');
       const sqlArg = mockDb.getFirstAsync.mock.calls[0][0] as string;
       expect(sqlArg).toMatch(/ORDER BY timestamp DESC/i);
     });
@@ -385,17 +385,17 @@ describe('diagnosis-dao', () => {
   describe('getRecentFocusHistory', () => {
     test('返回最近 N 条 focus 历史（按时间倒序）', async () => {
       mockDb.getAllAsync.mockResolvedValueOnce([
-        { current_teaching_focus_id: 'P019', timestamp: 1700000010 },
-        { current_teaching_focus_id: 'P004', timestamp: 1700000005 },
-        { current_teaching_focus_id: 'P019', timestamp: 1700000000 },
+        { current_teaching_focus_id: 'P017', timestamp: 1700000010 },
+        { current_teaching_focus_id: 'P002', timestamp: 1700000005 },
+        { current_teaching_focus_id: 'P017', timestamp: 1700000000 },
       ]);
 
       const result = await getRecentFocusHistory('s1', 3);
 
       expect(result).toHaveLength(3);
-      expect(result[0]).toEqual({ focus_id: 'P019', timestamp: 1700000010 });
-      expect(result[1]).toEqual({ focus_id: 'P004', timestamp: 1700000005 });
-      expect(result[2]).toEqual({ focus_id: 'P019', timestamp: 1700000000 });
+      expect(result[0]).toEqual({ focus_id: 'P017', timestamp: 1700000010 });
+      expect(result[1]).toEqual({ focus_id: 'P002', timestamp: 1700000005 });
+      expect(result[2]).toEqual({ focus_id: 'P017', timestamp: 1700000000 });
     });
 
     test('默认 limit=3', async () => {
@@ -435,12 +435,12 @@ describe('diagnosis-dao', () => {
 
     test('返回字段映射正确（current_teaching_focus_id → focus_id）', async () => {
       mockDb.getAllAsync.mockResolvedValueOnce([
-        { current_teaching_focus_id: 'P021', timestamp: 1700000020 },
+        { current_teaching_focus_id: 'P019', timestamp: 1700000020 },
       ]);
 
       const result = await getRecentFocusHistory('s1');
 
-      expect(result[0]).toHaveProperty('focus_id', 'P021');
+      expect(result[0]).toHaveProperty('focus_id', 'P019');
       expect(result[0]).toHaveProperty('timestamp', 1700000020);
       // 不应保留原始的 current_teaching_focus_id 字段
       expect(result[0]).not.toHaveProperty('current_teaching_focus_id');

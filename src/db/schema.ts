@@ -2,7 +2,7 @@
  * 建表语句（11 张表）— 严格对应 PRD-V2.1-数据模型规格.md（含 V2.1.1 增补 session_reference、V2.1.2 app_state/error_logs）。
  * R2 修正：teacher_suggestion（第 12 张）和 editor_observation（第 13 张）从 SCHEMA_V1 移除，
  * 只保留在 migrations.ts v8/v9 中——与 attached_files（v5）模式一致，遵守"SCHEMA_V1 不变"铁律。
- * 总表数 14：SCHEMA_V1 内 11 张 + attached_files(v5) + teacher_suggestion(v8) + editor_observation(v9)。
+ * 总表数 16：SCHEMA_V1 内 11 张 + attached_files(v5) + teacher_suggestion(v8) + editor_observation(v9) + character_cards(v13) + character_card_fields(v13)。
  * 用 TS 字符串常量而非 .sql 文件：RN/Metro 默认不打包 .sql，字符串最省事。
  * 所有 CREATE 都带 IF NOT EXISTS，作为迁移 v1 的内容执行。
  */

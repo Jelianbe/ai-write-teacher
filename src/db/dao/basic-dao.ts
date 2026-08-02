@@ -279,6 +279,31 @@ export async function setOnboardingCompleted(completed: boolean): Promise<void> 
   );
 }
 
+// ---------- app_state 通用 key-value ----------
+/**
+ * 从 app_state 表读取指定 key 的值。
+ * @returns 未找到时返回 null
+ */
+export async function getAppStateByKey(key: string): Promise<string | null> {
+  const db = await getDb();
+  const result = await db.getFirstAsync<{ value: string }>(
+    `SELECT value FROM app_state WHERE key = ? LIMIT 1`,
+    [key],
+  );
+  return result?.value ?? null;
+}
+
+/**
+ * 向 app_state 表写入/覆盖指定 key 的值（UPSERT）。
+ */
+export async function setAppStateByKey(key: string, value: string): Promise<void> {
+  const db = await getDb();
+  await db.runAsync(
+    `INSERT OR REPLACE INTO app_state (key, value, updated_at) VALUES (?, ?, ?)`,
+    [key, value, nowSec()],
+  );
+}
+
 // ---------- chapter content adoption ----------
 export async function adoptContentToChapter(
   chapterId: string,

@@ -49,8 +49,8 @@ jest.mock('../skill-dispatcher', () => ({
   buildSystemPromptV2: jest.fn(() => ({
     systemPrompt: 'mock-system-prompt',
     l2Mode: 'off',
-    injectL3: () => null,
   })),
+  validatePrompt: jest.fn(() => ({ valid: true, errors: [], warnings: [] })),
 }));
 
 jest.mock('../../db/dao/basic-dao', () => ({
@@ -420,7 +420,7 @@ describe('E2E-1: L1 - AI 输出 suggested_beginner_level → 落库', () => {
       makeDiagnosisStreamResponse({
         syndromes: [
           {
-            syndrome_id: 'P003',
+            syndrome_id: 'P001',
             name: '情绪标签化',
             severity: 'L2',
             evidence: ['片段'],
@@ -469,7 +469,7 @@ describe('E2E-2: L3 - phase-mapper-resolver 互斥校验', () => {
       makeDiagnosisStreamResponse({
         syndromes: [
           {
-            syndrome_id: 'P003',
+            syndrome_id: 'P001',
             name: '情绪标签化',
             severity: 'L2',
             evidence: ['片段'],
@@ -507,26 +507,26 @@ describe('E2E-2: L3 - phase-mapper-resolver 互斥校验', () => {
 
 describe('E2E-3: L4 - training-evaluator 输出注入上下文', () => {
   it('2 条 DiagnosisRecord 含目标症候 → messages 含 buildEvaluationSummary 输出', async () => {
-    // 初始状态：有活跃症候 P003
+    // 初始状态：有活跃症候 P001
     e2eDb.setActiveProblems([
       {
-        syndrome_id: 'P003',
+        syndrome_id: 'P001',
         syndrome_name: '情绪标签化',
         severity: 'L2',
       },
     ]);
 
-    // teaching_history 含 2 条 DiagnosisRecord（均含 P003，满足 diagnosisCount >= 2）
+    // teaching_history 含 2 条 DiagnosisRecord（均含 P001，满足 diagnosisCount >= 2）
     const olderRecord: DiagnosisRecord = {
       type: 'diagnosis',
-      syndromes: ['P003'],
+      syndromes: ['P001'],
       maxSeverity: 'L3',
       timestamp: 100,
       sessionId: 'session-1',
     };
     const newerRecord: DiagnosisRecord = {
       type: 'diagnosis',
-      syndromes: ['P003'],
+      syndromes: ['P001'],
       maxSeverity: 'L2',
       timestamp: 200,
       sessionId: 'session-1',
@@ -540,13 +540,13 @@ describe('E2E-3: L4 - training-evaluator 输出注入上下文', () => {
     await runSendMessage();
 
     // 真源对照 L4：messages 中含 buildEvaluationSummary 输出
-    // buildEvaluationSummary 输出格式："[训练评估（代码计算）]\n症候: P003\n..."
+    // buildEvaluationSummary 输出格式："[训练评估（代码计算）]\n症候: P001\n..."
     const systemMsgs = capturedMessages.filter((m) => m.role === 'system');
     const evalMsg = systemMsgs.find(
       (m) => m.content.includes('训练评估') || m.content.includes('症候'),
     );
     expect(evalMsg).toBeDefined();
-    expect(evalMsg!.content).toContain('P003');
+    expect(evalMsg!.content).toContain('P001');
   });
 });
 
@@ -554,10 +554,10 @@ describe('E2E-3: L4 - training-evaluator 输出注入上下文', () => {
 
 describe('E2E-4: L5 - TrainingRecord 持久化', () => {
   it('FEEDBACK + "达标" + 有 activeProblems → appendTeachingHistory type=training result=passed', async () => {
-    // 初始状态：有活跃症候 P003
+    // 初始状态：有活跃症候 P001
     e2eDb.setActiveProblems([
       {
-        syndrome_id: 'P003',
+        syndrome_id: 'P001',
         syndrome_name: '情绪标签化',
         severity: 'L2',
       },
@@ -575,7 +575,7 @@ describe('E2E-4: L5 - TrainingRecord 持久化', () => {
     const record = mockedAppendTeachingHistory.mock.calls[0][1];
     expect(record.type).toBe('training');
     expect(record.result).toBe('passed');
-    expect(record.syndromeId).toBe('P003');
+    expect(record.syndromeId).toBe('P001');
     expect(record.sessionId).toBe('session-1');
   });
 });
@@ -590,34 +590,34 @@ describe('E2E-5: L6 - N3→N2 自动降级', () => {
       current_phase: 'P0_ENGAGE',
     });
 
-    // 活跃症候 P003（用于 focusSyndromeId 计算）
+    // 活跃症候 P001（用于 focusSyndromeId 计算）
     e2eDb.setActiveProblems([
       {
-        syndrome_id: 'P003',
+        syndrome_id: 'P001',
         syndrome_name: '情绪标签化',
         severity: 'L2',
       },
     ]);
 
-    // teaching_history 含 3 条 failed TrainingRecord（目标症候 P003）
+    // teaching_history 含 3 条 failed TrainingRecord（目标症候 P001）
     const failedRecords: TrainingRecord[] = [
       {
         type: 'training',
-        syndromeId: 'P003',
+        syndromeId: 'P001',
         result: 'failed',
         timestamp: 100,
         sessionId: 'session-1',
       },
       {
         type: 'training',
-        syndromeId: 'P003',
+        syndromeId: 'P001',
         result: 'failed',
         timestamp: 200,
         sessionId: 'session-1',
       },
       {
         type: 'training',
-        syndromeId: 'P003',
+        syndromeId: 'P001',
         result: 'failed',
         timestamp: 300,
         sessionId: 'session-1',
@@ -632,7 +632,7 @@ describe('E2E-5: L6 - N3→N2 自动降级', () => {
       makeDiagnosisStreamResponse({
         syndromes: [
           {
-            syndrome_id: 'P003',
+            syndrome_id: 'P001',
             name: '情绪标签化',
             severity: 'L2',
             evidence: ['片段'],
@@ -672,10 +672,10 @@ describe('E2E-6: L6 边界 - 不降级', () => {
       current_phase: 'P0_ENGAGE',
     });
 
-    // 活跃症候 P003
+    // 活跃症候 P001
     e2eDb.setActiveProblems([
       {
-        syndrome_id: 'P003',
+        syndrome_id: 'P001',
         syndrome_name: '情绪标签化',
         severity: 'L2',
       },
@@ -685,14 +685,14 @@ describe('E2E-6: L6 边界 - 不降级', () => {
     const failedRecords: TrainingRecord[] = [
       {
         type: 'training',
-        syndromeId: 'P003',
+        syndromeId: 'P001',
         result: 'failed',
         timestamp: 100,
         sessionId: 'session-1',
       },
       {
         type: 'training',
-        syndromeId: 'P003',
+        syndromeId: 'P001',
         result: 'failed',
         timestamp: 200,
         sessionId: 'session-1',
@@ -707,7 +707,7 @@ describe('E2E-6: L6 边界 - 不降级', () => {
       makeDiagnosisStreamResponse({
         syndromes: [
           {
-            syndrome_id: 'P003',
+            syndrome_id: 'P001',
             name: '情绪标签化',
             severity: 'L2',
             evidence: ['片段'],

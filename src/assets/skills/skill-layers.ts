@@ -110,7 +110,7 @@ export const L2_SKILL_MAP: Record<L2Mode, string[]> = {
  *   - coaching-actions     → coaching-actions-v2（diagnosis 模式也会替换）
  *
  * V2 设计理念：用领域知识和教学原则替代固定话术与流水线脚本，解放 AI 自主判断能力。
- * 试点范围：先验证 P003（情绪标签化），通过后逐条迁移其他症候。
+ * 试点范围：先验证 P001（情绪标签化），通过后逐条迁移其他症候。
  *
  * 切换方式：修改此常量即可。无需改动其他文件——getL2SkillIds() 会自动应用。
  */
@@ -198,11 +198,11 @@ export function resolveL2Mode(ctx: SkillLoadContext): L2Mode {
 
 // ─── L3 检索层 ───────────────────────────────────────────────
 
-/** 症候 ID 列表（P003-P021，H001/H002 已合并至 P013） */
+/** 症候 ID 列表（P001-P019，A1 编号重排后；H001/H002 已合并至 P011） */
 export const SYNDROME_IDS = [
-  'P003', 'P004', 'P005', 'P006', 'P007',
-  'P008', 'P009', 'P010', 'P011', 'P012', 'P013',
-  'P014', 'P015', 'P016', 'P017', 'P018', 'P019', 'P020', 'P021',
+  'P001', 'P002', 'P003', 'P004', 'P005',
+  'P006', 'P007', 'P008', 'P009', 'P010', 'P011',
+  'P012', 'P013', 'P014', 'P015', 'P016', 'P017', 'P018', 'P019',
 ] as const;
 
 export type SyndromeId = (typeof SYNDROME_IDS)[number];

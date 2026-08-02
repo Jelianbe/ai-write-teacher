@@ -6,12 +6,12 @@ import { useBookStore } from '@/store/book-store';
 import { useFocusRefresh } from '@/hooks/useFocusRefresh';
 import { logWarn } from '@/services/error-logger';
 import { EmptyState } from '@/components/shared/EmptyState';
-import { Breadcrumb } from '@/components/shared/Breadcrumb';
 import { MoreMenuSheet } from '@/components/modals/MoreMenuSheet';
 import { ManuscriptHeader } from '@/components/manuscript/ManuscriptHeader';
 import { ChapterSection } from '@/components/manuscript/ChapterSection';
 import { ConversationSection } from '@/components/manuscript/ConversationSection';
 import { FileSection } from '@/components/manuscript/FileSection';
+import { CardSection } from '@/components/cards/CardSection';
 import { colors, spacing } from '@/config/theme';
 
 export default function ManuscriptDetailPage() {
@@ -114,15 +114,10 @@ export default function ManuscriptDetailPage() {
   return (
     <View style={styles.container}>
       <ScrollView contentContainerStyle={styles.scrollContent}>
-        <Breadcrumb
-          items={[
-            { label: '书架', onPress: () => router.push('/bookshelf') },
-            { label: title || '作品详情' },
-          ]}
-        />
         <ManuscriptHeader
           title={title || '作品详情'}
-          subtitle={`${manuscript?.genre || ''}${manuscript?.genre ? ' · ' : ''}${chapters.length} 个章节`}
+          subtitle={manuscript?.genre || ''}
+          chapterCount={chapters.length}
           manuscriptId={manuscriptId}
           activeTab={activeTab}
           onTabPress={handleTabPress}
@@ -149,6 +144,13 @@ export default function ManuscriptDetailPage() {
 
         {activeTab === '文件' && (
           <FileSection
+            manuscriptId={manuscriptId}
+            manuscriptTitle={title || ''}
+          />
+        )}
+
+        {activeTab === '卡片' && (
+          <CardSection
             manuscriptId={manuscriptId}
             manuscriptTitle={title || ''}
           />

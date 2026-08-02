@@ -232,7 +232,7 @@ describe('runProgressiveDiagnosis', () => {
       JSON.stringify({
         notes: [
           {
-            syndromeId: 'P003',
+            syndromeId: 'P001',
             description: '情绪标签化问题',
             evidence: ['他生气地走开了'],
             severity: 'L2',
@@ -279,8 +279,8 @@ describe('runProgressiveDiagnosis', () => {
       makeStreamChatMock(['诊断结果']),
     );
     (listActiveProblems as jest.Mock).mockResolvedValue([
-      { syndrome_id: 'P003', syndrome_name: '情绪标签化', severity: 'L2' },
-      { syndrome_id: 'P005', syndrome_name: '视角漂移', severity: 'L1' },
+      { syndrome_id: 'P001', syndrome_name: '情绪标签化', severity: 'L2' },
+      { syndrome_id: 'P003', syndrome_name: '视角漂移', severity: 'L1' },
     ]);
 
     const options: ProgressiveDiagnosisOptions = {
@@ -333,7 +333,7 @@ describe('runProgressiveDiagnosis', () => {
         JSON.stringify({
           notes: [
             {
-              syndromeId: 'P003',
+              syndromeId: 'P001',
               description: '问题',
               evidence: ['x'],
               severity: 'L1',

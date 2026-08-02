@@ -8,12 +8,14 @@ import {
   StyleSheet,
   Alert,
 } from 'react-native';
+import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { pickDocument, readFileContent, parseDocument, type ParsedFile } from '@/services/file-parser';
 import { createManuscript, createChapter } from '@/db/dao/basic-dao';
 import { addReference } from '@/db/dao/reference-dao';
 import { getDb } from '@/db/index';
 import { useChatStore } from '@/store/chat-store';
 import { spacing, radius, typography, useThemeColors, type ThemeColors } from '@/config/theme';
+import { sheetButtonStyles } from '@/components/shared/styles';
 import { Icon } from '@/components/shared/Icon';
 
 interface WorkImportModalProps {
@@ -62,6 +64,7 @@ export function WorkImportModal({ visible, onClose, onUploadComplete }: WorkImpo
 
   const { currentSessionId, createAndSwitchSession } = useChatStore();
   const { colors } = useThemeColors();
+  const insets = useSafeAreaInsets();
   const styles = useMemo(() => getStyles(colors), [colors]);
 
   const handlePickFile = async () => {
@@ -213,7 +216,7 @@ export function WorkImportModal({ visible, onClose, onUploadComplete }: WorkImpo
           onPress={onClose}
         >
           <TouchableOpacity accessibilityRole="button"
-            style={styles.bottomSheet}
+            style={[styles.bottomSheet, { paddingBottom: Math.max(spacing.xl, insets.bottom) }]}
             activeOpacity={1}
             onPress={(e) => e.stopPropagation()}
           >
@@ -325,6 +328,7 @@ export function WorkImportModal({ visible, onClose, onUploadComplete }: WorkImpo
 }
 
 function getStyles(colors: ThemeColors) {
+  const sheetBtns = sheetButtonStyles(colors);
   return StyleSheet.create({
     overlay: {
       flex: 1,
@@ -474,13 +478,7 @@ function getStyles(colors: ThemeColors) {
       gap: spacing.base,
       marginTop: spacing.lg,
     },
-    pasteConfirmBtn: {
-      flex: 1,
-      paddingVertical: 14,
-      backgroundColor: colors.brand,
-      borderRadius: radius.xl,
-      alignItems: 'center',
-    },
+    pasteConfirmBtn: sheetBtns.primaryBtn,
     pasteConfirmText: {
       fontSize: typography.lg.fontSize,
       color: colors.textOnBrand,

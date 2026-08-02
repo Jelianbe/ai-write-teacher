@@ -94,18 +94,18 @@ describe('SyndromeDetailModal 组件', () => {
 
   describe('严重度颜色', () => {
     it('L1 → 绿色', () => {
-      const colorMap = { L1: '#22c55e', L2: '#f59e0b', L3: '#ef4444' };
-      expect(colorMap.L1).toBe('#22c55e');
+      const colorMap = { L1: '#5B8C6F', L2: '#B8956E', L3: '#C45B5B' };
+      expect(colorMap.L1).toBe('#5B8C6F');
     });
 
     it('L2 → 橙色', () => {
-      const colorMap = { L1: '#22c55e', L2: '#f59e0b', L3: '#ef4444' };
-      expect(colorMap.L2).toBe('#f59e0b');
+      const colorMap = { L1: '#5B8C6F', L2: '#B8956E', L3: '#C45B5B' };
+      expect(colorMap.L2).toBe('#B8956E');
     });
 
     it('L3 → 红色', () => {
-      const colorMap = { L1: '#22c55e', L2: '#f59e0b', L3: '#ef4444' };
-      expect(colorMap.L3).toBe('#ef4444');
+      const colorMap = { L1: '#5B8C6F', L2: '#B8956E', L3: '#C45B5B' };
+      expect(colorMap.L3).toBe('#C45B5B');
     });
   });
 

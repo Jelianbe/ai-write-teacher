@@ -17,7 +17,7 @@ export interface ConfirmationRecord {
   syndromes: string[];
   syndromeName: string;
   severity?: string;
-  action: 'confirmed' | 'disputed';
+  action: 'confirmed' | 'disputed' | 'partial_confirmed';
   timestamp: number;
   sessionId: string;
 }
@@ -61,14 +61,14 @@ async function ensureStudentModel(sessionId: string): Promise<string> {
 
 export async function appendTeachingHistory(
   sessionId: string,
-  record: unknown,
+  record: TeachingHistoryRecord,
 ): Promise<void> {
   const db = await getDb();
   const row = await db.getFirstAsync<{ teaching_history: string }>(
     `SELECT teaching_history FROM student_model WHERE session_id = ? LIMIT 1`,
     [sessionId],
   );
-  const history = parseJson<unknown[]>(row?.teaching_history ?? '[]', []);
+  const history = parseJson<TeachingHistoryRecord[]>(row?.teaching_history ?? '[]', []);
   history.push(record);
   await db.runAsync(
     `UPDATE student_model SET teaching_history = ?, updated_at = ? WHERE session_id = ?`,

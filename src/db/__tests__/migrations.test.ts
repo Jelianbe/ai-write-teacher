@@ -329,8 +329,8 @@ describe('migrations v11 / v12', () => {
   }
 
   describe('B1.4 验收：v11 migration 基础功能', () => {
-    test('TARGET_VERSION 至少为 v12', () => {
-      expect(TARGET_VERSION).toBe(12);
+    test('TARGET_VERSION 至少为 v13', () => {
+      expect(TARGET_VERSION).toBe(13);
     });
 
     test('v11 migration 存在于 MIGRATIONS 数组', () => {
@@ -514,10 +514,10 @@ describe('migrations v11 / v12', () => {
   });
 
   describe('B1.4 验收：版本连续性', () => {
-    test('MIGRATIONS 版本号连续（1 到 12，无跳号）', () => {
+    test('MIGRATIONS 版本号连续（1 到 13，无跳号）', () => {
       const versions = MIGRATIONS.map((m) => m.version);
-      expect(versions).toHaveLength(12);
-      for (let i = 0; i < 12; i++) {
+      expect(versions).toHaveLength(13);
+      for (let i = 0; i < 13; i++) {
         expect(versions[i]).toBe(i + 1);
       }
     });

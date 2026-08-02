@@ -19,7 +19,7 @@ const makeValidTrainObj = (overrides: Record<string, unknown> = {}) => ({
   teaching_reason: 'Diagnosis 命中 L2 症候，需要针对性训练',
   natural_language: '这段写法里情绪主要靠直接说出来，可以试试让动作和表情承担更多。',
   training_task: {
-    target_syndrome_id: 'P003',
+    target_syndrome_id: 'P001',
     target_dimension: null,
     task_type: 'rewrite',
     task_description: '请重写第三段，把情绪词替换为动作描写',

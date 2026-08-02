@@ -1,4 +1,4 @@
-import { useEffect, useState, useCallback } from 'react';
+import { useEffect, useState, useCallback, useMemo } from 'react';
 import {
   View,
   Text,
@@ -10,6 +10,7 @@ import {
   Alert,
 } from 'react-native';
 import { useRouter } from 'expo-router';
+import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { useChatStore } from '@/store/chat-store';
 import { useBookStore } from '@/store/book-store';
 import { useFocusRefresh } from '@/hooks/useFocusRefresh';
@@ -66,6 +67,7 @@ const BOOK_ICON_STYLES = [
 
 export default function BookshelfPage() {
   const router = useRouter();
+  const insets = useSafeAreaInsets();
   const { currentSessionId } = useChatStore();
   const {
     manuscripts,
@@ -80,6 +82,11 @@ export default function BookshelfPage() {
   const [newDescription, setNewDescription] = useState('');
   const [newGenre, setNewGenre] = useState('');
   const [loading, setLoading] = useState(true);
+
+  const containerPaddingTop = useMemo(
+    () => insets.top + spacing.lg,
+    [insets.top]
+  );
 
   // 初次挂载加载（currentSessionId 从 store 实时读取，避免依赖变化导致重复加载）
   useEffect(() => {
@@ -159,7 +166,7 @@ export default function BookshelfPage() {
 
 
   return (
-    <ScrollView contentContainerStyle={styles.container}>
+    <ScrollView contentContainerStyle={[styles.container, { paddingTop: containerPaddingTop }]}>
       {/* Navbar: 搜索 + 标题 + 新建 */}
       <View style={styles.navbar}>
         <TouchableOpacity accessibilityRole="button"
@@ -318,7 +325,7 @@ const styles = StyleSheet.create({
     flexDirection: 'row',
     alignItems: 'center',
     justifyContent: 'space-between',
-    paddingVertical: spacing.md,
+    paddingBottom: spacing.md,
     marginBottom: spacing.lg,
   },
   navbarBtn: {

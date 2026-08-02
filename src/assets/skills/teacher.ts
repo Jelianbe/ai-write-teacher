@@ -55,7 +55,7 @@ export const content = `# SKILL: 教学决策（Teacher Decision）
 
 ## 三、training_task 字段（仅 guide/train）
 
-- target_syndrome_id：Diagnosis 分支填症候 ID（如 P003）；Editor 分支填 null
+- target_syndrome_id：Diagnosis 分支填症候 ID（如 P001）；Editor 分支填 null
 - target_dimension：Editor 分支填观察维度（如 character_agency）；Diagnosis 分支填 null
 - task_type：rewrite（重写）/ analyze（分析）/ compare（对比）/ generate（生成）
 - task_description：具体任务描述（一句话，可执行）
@@ -72,7 +72,7 @@ export const content = `# SKILL: 教学决策（Teacher Decision）
 ## 五、自然语言反馈规范
 
 - 含态度档位话术（doubao 温和 / yuesheng 锐利 / sensei 严格）
-- 不暴露症候 ID（P003 等）
+- 不暴露症候 ID（P001 等）
 - 不使用判决词（"应该"/"必须"/"务必"/"重写"等）
 - 先肯定优点，再提改进点（encourage 档位尤其重要）
 
@@ -85,7 +85,7 @@ export const content = `# SKILL: 教学决策（Teacher Decision）
   "teaching_reason": "为什么选这个教学动作",
   "natural_language": "给学员的自然语言反馈",
   "training_task": {
-    "target_syndrome_id": "P003 | null",
+    "target_syndrome_id": "P001 | null",
     "target_dimension": "character_agency | null",
     "task_type": "rewrite | analyze | compare | generate",
     "task_description": "具体任务描述",

@@ -77,7 +77,7 @@ describe('student-model-dao', () => {
 
       await appendTeachingHistory('s1', {
         type: 'confirmation',
-        syndromes: ['P003'],
+        syndromes: ['P001'],
         syndromeName: 'Test',
         action: 'disputed',
         timestamp: 1700000000,

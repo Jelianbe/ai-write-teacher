@@ -1,4 +1,4 @@
-import { useState, useCallback } from 'react';
+import { useState, useCallback, useMemo } from 'react';
 import {
   View,
   Text,
@@ -8,6 +8,7 @@ import {
 } from 'react-native';
 import { useRouter } from 'expo-router';
 import { MaterialIcons } from '@expo/vector-icons';
+import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { getDb } from '@/db';
 import { listManuscripts } from '@/db/dao/basic-dao';
 import type { Chapter, Manuscript } from '@/types/db';
@@ -43,8 +44,14 @@ function formatRelativeTime(timestamp: number): string {
 
 export default function WritingTab() {
   const router = useRouter();
+  const insets = useSafeAreaInsets();
   const [loading, setLoading] = useState(true);
   const [chapters, setChapters] = useState<RecentChapter[]>([]);
+
+  const containerPaddingTop = useMemo(
+    () => insets.top + spacing.lg,
+    [insets.top]
+  );
 
   const loadRecentChapters = useCallback(async () => {
     try {
@@ -106,7 +113,7 @@ export default function WritingTab() {
   );
 
   return (
-    <View style={styles.container}>
+    <View style={[styles.container, { paddingTop: containerPaddingTop }]}>
       {/* 顶部：标题 + 对话入口 */}
       <View style={styles.header}>
         <View>
@@ -170,7 +177,6 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     justifyContent: 'space-between',
     paddingHorizontal: spacing.lg,
-    paddingTop: spacing.lg,
     paddingBottom: spacing.base,
     borderBottomWidth: 1,
     borderBottomColor: colors.divider,

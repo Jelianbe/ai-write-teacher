@@ -10,7 +10,9 @@ import {
 } from 'react-native';
 import { createAttachedFile } from '@/db/dao/file-dao';
 import { useBookStore } from '@/store/book-store';
+import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { spacing, radius, typography, useThemeColors, type ThemeColors } from '@/config/theme';
+import { sheetButtonStyles } from '@/components/shared/styles';
 import type { FileRole } from '@/types/db';
 
 interface SaveToFileSheetProps {
@@ -39,6 +41,7 @@ export function SaveToFileSheet({
   suggestedFileName,
 }: SaveToFileSheetProps) {
   const { colors } = useThemeColors();
+  const insets = useSafeAreaInsets();
   const styles = useMemo(() => getStyles(colors), [colors]);
   const [fileRole, setFileRole] = useState<FileRole>(suggestedRole || 'general');
   const [fileName, setFileName] = useState(suggestedFileName || '');
@@ -96,7 +99,7 @@ export function SaveToFileSheet({
         onPress={onClose}
       >
         <TouchableOpacity accessibilityRole="button"
-          style={styles.bottomSheet}
+          style={[styles.bottomSheet, { paddingBottom: Math.max(spacing.xl, insets.bottom) }]}
           activeOpacity={1}
           onPress={(e) => e.stopPropagation()}
         >
@@ -162,6 +165,7 @@ export function SaveToFileSheet({
 }
 
 function getStyles(colors: ThemeColors) {
+  const sheetBtns = sheetButtonStyles(colors);
   return StyleSheet.create({
   overlay: {
     flex: 1,
@@ -244,28 +248,10 @@ function getStyles(colors: ThemeColors) {
     gap: spacing.base,
     marginTop: spacing.xl,
   },
-  cancelBtn: {
-    flex: 1,
-    paddingVertical: 14,
-    backgroundColor: colors.bgTint,
-    borderRadius: radius.xl,
-    alignItems: 'center',
-  },
-  cancelText: {
-    fontSize: typography.lg.fontSize,
-    color: colors.textSecondary,
-    fontWeight: '500',
-  },
-  saveBtn: {
-    flex: 1,
-    paddingVertical: 14,
-    backgroundColor: colors.brand,
-    borderRadius: radius.xl,
-    alignItems: 'center',
-  },
-  saveBtnDisabled: {
-    opacity: 0.6,
-  },
+  cancelBtn: sheetBtns.secondaryBtn,
+  cancelText: sheetBtns.secondaryBtnText,
+  saveBtn: sheetBtns.primaryBtn,
+  saveBtnDisabled: sheetBtns.btnDisabled,
   saveText: {
     fontSize: typography.lg.fontSize,
     color: colors.textOnBrand,

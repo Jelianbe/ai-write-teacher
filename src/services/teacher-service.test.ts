@@ -19,7 +19,7 @@ const makeTeacherResult = (overrides: Record<string, unknown> = {}) => ({
   teaching_reason: '有明确改进空间',
   natural_language: '这段可以从角色动作入手优化。',
   training_task: {
-    target_syndrome_id: 'P003',
+    target_syndrome_id: 'P001',
     target_dimension: 'character_agency',
     task_type: 'rewrite',
     task_description: '改写第2段，用动作展示情绪',
@@ -88,7 +88,7 @@ function makeDiagnosisResult(): Omit<DiagnosisResult, 'session_id' | 'message_id
   return {
     syndromes: [
       {
-        syndrome_id: 'P003',
+        syndrome_id: 'P001',
         name: '情绪标签化',
         severity: 'L2',
         evidence: ['她很开心'],
@@ -185,7 +185,7 @@ describe('callTeacherStream', () => {
       const callArgs = (streamChat as jest.Mock).mock.calls[0][0];
       const userMsg = callArgs.find((m: { role: string }) => m.role === 'user');
       expect(userMsg.content).toContain('诊断结果');
-      expect(userMsg.content).toContain('P003');
+      expect(userMsg.content).toContain('P001');
     });
   });
 

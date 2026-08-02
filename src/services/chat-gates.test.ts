@@ -19,6 +19,8 @@ import {
   shouldTriggerTeacherForEditor,
   shouldTriggerTeacherForDiagnosis,
   persistTeacherSuggestion,
+  SYNDROME_ID_COMPAT,
+  normalizeSyndromeId,
 } from './chat-gates';
 
 jest.mock('../db/dao/teacher-suggestion-dao', () => ({
@@ -58,7 +60,7 @@ function makeTeacherResult(
     teaching_reason: 'reason',
     natural_language: 'feedback',
     training_task: {
-      target_syndrome_id: 'P003',
+      target_syndrome_id: 'P001',
       target_dimension: 'character_agency',
       task_type: 'rewrite',
       task_description: 'desc',
@@ -324,5 +326,48 @@ describe('persistTeacherSuggestion', () => {
         difficulty: 'medium',
       }),
     );
+  });
+});
+
+// ─── A1 编号重排兼容性测试 ─────────────────────────────────
+
+describe('SYNDROME_ID_COMPAT 编号兼容映射（A1 编号重排）', () => {
+  it('旧编号 P003 → 新编号 P001', () => {
+    expect(SYNDROME_ID_COMPAT['P003']).toBe('P001');
+  });
+
+  it('旧编号 P021 → 新编号 P019', () => {
+    expect(SYNDROME_ID_COMPAT['P021']).toBe('P019');
+  });
+
+  it('覆盖全部 19 个旧编号（P003-P021）', () => {
+    expect(Object.keys(SYNDROME_ID_COMPAT)).toHaveLength(19);
+    for (let i = 3; i <= 21; i++) {
+      const oldId = `P${String(i).padStart(3, '0')}`;
+      expect(SYNDROME_ID_COMPAT[oldId]).toBeDefined();
+    }
+  });
+});
+
+describe('normalizeSyndromeId 标准化函数', () => {
+  it('旧编号 P003 → 标准化为新编号 P001', () => {
+    expect(normalizeSyndromeId('P003')).toBe('P001');
+  });
+
+  it('新编号 P001 → 原样返回', () => {
+    expect(normalizeSyndromeId('P001')).toBe('P001');
+  });
+
+  it('未知编号 → 原样返回（不阻断流程）', () => {
+    expect(normalizeSyndromeId('P999')).toBe('P999');
+    expect(normalizeSyndromeId('UNKNOWN')).toBe('UNKNOWN');
+  });
+
+  it('映射规则一致性：新 = 旧 - 2（P003→P001 ... P021→P019）', () => {
+    for (let i = 3; i <= 21; i++) {
+      const oldId = `P${String(i).padStart(3, '0')}`;
+      const expectedNewId = `P${String(i - 2).padStart(3, '0')}`;
+      expect(normalizeSyndromeId(oldId)).toBe(expectedNewId);
+    }
   });
 });

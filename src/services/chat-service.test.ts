@@ -35,8 +35,8 @@ jest.mock('./skill-dispatcher', () => ({
   buildSystemPromptV2: jest.fn(() => ({
     systemPrompt: 'mock-system-prompt',
     l2Mode: 'off',
-    injectL3: () => null,
   })),
+  validatePrompt: jest.fn(() => ({ valid: true, errors: [], warnings: [] })),
 }));
 
 jest.mock('../db/dao/basic-dao', () => ({
@@ -741,7 +741,7 @@ describe('sendMessage - 阶段迁移写入链路 (DESIGN-002 B1)', () => {
         callback({ content: '诊断正文', isDone: false });
         callback({
           content:
-            '[YS_DIAGNOSIS]\n{"syndromes":[{"syndrome_id":"P003","name":"情绪标签化","severity":"L2","evidence":["片段"],"explanation":"解释"}],"suggested_actions":["A001"],"confidence":0.85}\n[/YS_DIAGNOSIS]',
+            '[YS_DIAGNOSIS]\n{"syndromes":[{"syndrome_id":"P001","name":"情绪标签化","severity":"L2","evidence":["片段"],"explanation":"解释"}],"suggested_actions":["A001"],"confidence":0.85}\n[/YS_DIAGNOSIS]',
           isDone: false,
         });
         callback({ content: '', isDone: true });
@@ -1029,7 +1029,7 @@ describe('sendMessage - Teacher 门控 (P4-008 批 5)', () => {
         callback({ content: '诊断正文', isDone: false });
         callback({
           content:
-            '[YS_DIAGNOSIS]\n{"syndromes":[{"syndrome_id":"P003","name":"情绪标签化","severity":"L2","evidence":["片段"],"explanation":"解释"}],"suggested_actions":["A001"],"confidence":0.85}\n[/YS_DIAGNOSIS]',
+            '[YS_DIAGNOSIS]\n{"syndromes":[{"syndrome_id":"P001","name":"情绪标签化","severity":"L2","evidence":["片段"],"explanation":"解释"}],"suggested_actions":["A001"],"confidence":0.85}\n[/YS_DIAGNOSIS]',
           isDone: false,
         });
         callback({ content: '', isDone: true });
@@ -1040,7 +1040,7 @@ describe('sendMessage - Teacher 门控 (P4-008 批 5)', () => {
     const l2Diagnosis = {
       syndromes: [
         {
-          syndrome_id: 'P003',
+          syndrome_id: 'P001',
           name: '情绪标签化',
           severity: 'L2',
           evidence: ['片段'],
@@ -1184,7 +1184,7 @@ describe('sendMessage - Teacher 门控 (P4-008 批 5)', () => {
         callback({ content: '诊断正文', isDone: false });
         callback({
           content:
-            '[YS_DIAGNOSIS]\n{"syndromes":[{"syndrome_id":"P003","name":"情绪标签化","severity":"L2","evidence":["片段"],"explanation":"解释"}],"suggested_actions":["A001"],"confidence":0.85}\n[/YS_DIAGNOSIS]',
+            '[YS_DIAGNOSIS]\n{"syndromes":[{"syndrome_id":"P001","name":"情绪标签化","severity":"L2","evidence":["片段"],"explanation":"解释"}],"suggested_actions":["A001"],"confidence":0.85}\n[/YS_DIAGNOSIS]',
           isDone: false,
         });
         callback({ content: '', isDone: true });
@@ -1194,7 +1194,7 @@ describe('sendMessage - Teacher 门控 (P4-008 批 5)', () => {
     const l2Diagnosis = {
       syndromes: [
         {
-          syndrome_id: 'P003',
+          syndrome_id: 'P001',
           name: '情绪标签化',
           severity: 'L2',
           evidence: ['片段'],

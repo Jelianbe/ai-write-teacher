@@ -11,7 +11,7 @@
  */
 
 import { addMessage } from '@/db/dao/basic-dao';
-import type { MessageType, TeachingPhase, Severity } from '@/types/db';
+import type { MessageType, TeachingPhase, Severity, TeacherSuggestion } from '@/types/db';
 import type { SyndromeEvaluationDetail } from '@/types/display';
 
 // ─── 卡片 Payload 类型定义 ───
@@ -174,6 +174,46 @@ export async function insertImplicitUserMessage(
     'user',
     `（${text}）`,
     'chat' as MessageType,
+  );
+  return messageId;
+}
+
+// ─── Teacher 教学建议卡片 ──────────────────────────────────────
+
+/**
+ * Teacher 教学建议卡片 Payload。
+ * 显示症候名称而非代号，包含开始练习/跳过此建议/查看详情三按钮。
+ */
+export interface TeacherSuggestionCardPayload {
+  /** teacher_suggestion 表行 ID，用于跳过/开始练习时定位 */
+  suggestionId: string;
+  /** 症候名称（用户可见，非代号）；无对应症候（如维度级训练）时为空字符串 */
+  syndromeName: string;
+  /** 症候代号（P001 等），用于查看详情跳转；无则空 */
+  syndromeId: string;
+  /** 训练任务描述（展示给用户） */
+  taskDescription: string;
+  /** 难度：easy/medium/hard */
+  difficulty: TeacherSuggestion['difficulty'];
+  /** 任务类型：rewrite/analyze/compare/generate */
+  taskType: TeacherSuggestion['task_type'];
+  /** 来源：editor/diagnosis（仅调试用，可省略展示） */
+  source: TeacherSuggestion['source'];
+}
+
+/**
+ * 写入 teacher_suggestion DB 记录后，向消息流插入一张可交互的教学建议卡片。
+ * 卡片三按钮：开始练习 / 跳过此建议 / 查看详情。
+ */
+export async function insertTeacherSuggestionCard(
+  sessionId: string,
+  payload: TeacherSuggestionCardPayload,
+): Promise<string> {
+  const messageId = await addMessage(
+    sessionId,
+    'system',
+    JSON.stringify(payload),
+    'teacher_suggestion' as MessageType,
   );
   return messageId;
 }

@@ -1,264 +1,261 @@
 /**
- * TraeWork Design Token 集中管理
- * 提取自 chat-detail.html / bookshelf.html / chat-list.html 设计稿
- * 后续新增样式应优先引用本文件，禁止硬编码颜色值。
+ * 月色竹青 Design Token 集中管理
  *
- * T-034 暗色模式（批 1：基础设施铺路）：
- * - lightColors：原 colors 重命名，值不变
- * - darkColors：与 lightColors 同结构，暗色对应值
- * - colors：保留为 lightColors 别名，确保批 1 不破坏现有 80 个文件的 import { colors }
- * - ThemeProvider/useThemeColors：批 2-4 业务组件切换到 hook 时使用
+ * 设计理念：「月笙」= 月色 + 笙（竹制古典乐器）
+ * 主色深墨竹青 #2D5A52，呼应品牌名中的「笙」——竹之色。
+ * 严重度用矿物色体系：竹绿 / 琥珀金 / 朱砂红，取代 Tailwind 鲜色。
+ * 所有中性色微微向青绿倾斜，形成统一的「月下竹林」色温。
+ *
+ * 暗色模式：月夜竹林意象，深墨青黑底 + 月白文字 + 月色竹青强调。
  */
 
 import { createElement, createContext, useContext, useMemo } from 'react';
 import { useColorScheme } from 'react-native';
 
-// ── 浅色 token（原 colors 重命名，值保持不变）──
+// ── 浅色 token：月色竹青 ──
 export const lightColors = {
-  // ── 背景层 ──
-  bgApp: '#FFFFFF',
+  // ── 背景层（冷青灰白系，微微向竹青倾斜）──
+  bgApp: '#F7F8F6',
   bgCard: '#FFFFFF',
-  bgSubtle: '#F5F5F5',
-  bgMuted: '#E5E5E5',
-  bgOverlayL1: 'rgba(115, 115, 115, 0.08)',
-  bgOverlayL2: 'rgba(115, 115, 115, 0.12)',
-  bgInvert: '#262626',
-  bgInvertHover: '#404040',
-  bgInvertActive: '#171717',
+  bgSubtle: '#F0F2F0',
+  bgMuted: '#E5E8E5',
+  bgOverlayL1: 'rgba(31, 36, 33, 0.06)',
+  bgOverlayL2: 'rgba(31, 36, 33, 0.10)',
+  bgInvert: '#1A2421',
+  bgInvertHover: '#243530',
+  bgInvertActive: '#0F1513',
 
-  // ── 文字 ──
-  textPrimary: '#171717',
-  textSecondary: '#404040',
-  textTertiary: '#737373',
-  textMuted: '#404040',
-  textDisabled: '#A1A1A1',
+  // ── 文字（墨青黑系，比纯黑柔和）──
+  textPrimary: '#1F2421',
+  textSecondary: '#4A5249',
+  textTertiary: '#6B7269',
+  textMuted: '#6B7269',
+  textDisabled: '#A8ACA6',
   textOnBrand: '#FFFFFF',
-  textBrand: '#4B3FE3',
-  // ── 品牌色上的文字/分隔（用于品牌色背景上的次级文字）──
+  textBrand: '#2D5A52',
   textOnBrandSecondary: 'rgba(255, 255, 255, 0.7)',
   textOnBrandEmphasis: 'rgba(255, 255, 255, 0.85)',
   textOnBrandMuted: 'rgba(255, 255, 255, 0.6)',
   dividerOnBrand: 'rgba(255, 255, 255, 0.2)',
 
-  // ── 品牌色 ──
-  brand: '#4B3FE3',
-  brandHover: '#6A6FFF',
-  brandActive: '#3F31C6',
-  brandDisabled: 'rgba(75, 63, 227, 0.22)',
-  brandSoft: '#E5EAFF',
-  brandBorder: 'rgba(115, 115, 115, 0.12)',
+  // ── 品牌色：深墨竹青 ──
+  brand: '#2D5A52',
+  brandHover: '#3A6B62',
+  brandActive: '#244943',
+  brandDisabled: 'rgba(45, 90, 82, 0.22)',
+  brandSoft: '#E8F0ED',
+  brandBorder: 'rgba(45, 90, 82, 0.18)',
 
-  // ── 严重度 (TraeWork 状态色) ──
+  // ── 严重度（矿物色系：竹绿 / 琥珀金 / 朱砂红）──
   severity: {
-    L1: '#15A877',
-    L2: '#E27900',
-    L3: '#E8463A',
+    L1: '#5B8C6F',
+    L2: '#B8956E',
+    L3: '#C45B5B',
   },
   severityBg: {
-    L1: 'rgba(64, 176, 139, 0.12)',
-    L2: 'rgba(226, 121, 0, 0.12)',
-    L3: 'rgba(232, 70, 58, 0.12)',
+    L1: 'rgba(91, 140, 111, 0.12)',
+    L2: 'rgba(184, 149, 110, 0.12)',
+    L3: 'rgba(196, 91, 91, 0.12)',
   },
 
-  // ── 状态色 ──
-  success: '#15A877',
-  successHover: '#2FB287',
-  successActive: '#1E8B56',
-  successSoft: 'rgba(21, 168, 119, 0.12)',
-  warning: '#E27900',
-  warningHover: '#F39A35',
-  warningActive: '#C46F11',
-  danger: '#E8463A',
-  dangerHover: '#EA574C',
-  dangerActive: '#C9382F',
-  dangerText: '#E8463A',
-  dangerBg: 'rgba(232, 70, 58, 0.12)',
-  dangerBorder: 'rgba(232, 70, 58, 0.16)',
-  info: '#2F74FF',
+  // ── 状态色（统一矿物色系）──
+  success: '#5B8C6F',
+  successHover: '#6FA082',
+  successActive: '#4A7A5E',
+  successSoft: 'rgba(91, 140, 111, 0.12)',
+  warning: '#B8956E',
+  warningHover: '#C9A67E',
+  warningActive: '#A6845D',
+  danger: '#C45B5B',
+  dangerHover: '#D06B6B',
+  dangerActive: '#AE4D4D',
+  dangerText: '#C45B5B',
+  dangerBg: 'rgba(196, 91, 91, 0.12)',
+  dangerBorder: 'rgba(196, 91, 91, 0.16)',
+  info: '#5B8C8C',
 
-  // ── 状态徽章色（章节状态等，与 success/warning 色相不同）──
+  // ── 状态徽章色 ──
   statusBadge: {
-    draft: '#9CA3AF', // 灰色（草稿）
-    revising: '#F59E0B', // amber-500（修改中）
-    complete: '#22C55E', // green-500（已完成）
-  },
-
-  // ── 软色背景（用于 Banner/Tag）──
-  warningSoft: 'rgba(226, 121, 0, 0.12)', // 等同 severityBg.L2
-  warningSoftBg: '#FFEDD5', // 练习阶段纯色背景（SubphaseIndicator）
-  warningBorder: '#FCD34D',
-  infoSoft: '#DBEAFE', // 诊断阶段纯色背景（SubphaseIndicator）
-  infoBorder: '#93C5FD',
-
-  // ── 阶段色 ──
-  phase: {
-    P0_ENGAGE: '#4B3FE3',
-    P1_WORLD: '#E27900',
-    P2_PRACTICE_LOOP: '#15A877',
-    P3_TRAINING: '#2F74FF',
-    P4_REVIEW: '#9570FF',
-  },
-
-  // ── 卡片专用背景 ──
-  bgSoftest: '#F9FAFB',
-  bgTint: '#F3F4F6',
-
-  // ── 结果状态背景色（阶段总结/评估报告用）──
-  resultBg: {
-    passed: '#DCFCE7',
-    partial: '#FEF3C7',
-    failed: '#FEE2E2',
-    default: '#EEF2FF',
-  },
-
-  // ── 提示/建议区域 ──
-  suggestBg: '#FEFCE8',
-  suggestText: '#713F12',
-  suggestTitle: '#854D0E',
-  suggestBullet: '#CA8A04',
-
-  // ── 练习目标区域 ──
-  goalBg: '#ECFDF5',
-  goalText: '#065F46',
-
-  // ── 分隔线 / 边框 ──
-  divider: 'rgba(115, 115, 115, 0.12)',
-  border: 'rgba(115, 115, 115, 0.12)',
-  borderStrong: 'rgba(115, 115, 115, 0.18)',
-  borderSoft: 'rgba(115, 115, 115, 0.12)',
-  borderSolid: '#E5E7EB',
-  borderContrast: '#000000',
-
-  // ── 遮罩层（Modal/Sheet 背景） ──
-  overlayStrong: 'rgba(0, 0, 0, 0.5)',
-  overlayStronger: 'rgba(0, 0, 0, 0.55)',
-  overlayMedium: 'rgba(0, 0, 0, 0.4)',
-  overlayLight: 'rgba(0, 0, 0, 0.32)',
-  overlaySubtle: 'rgba(0, 0, 0, 0.04)',
-
-  // ── 页面背景 / 文字辅助色（progress-detail 等页面用） ──
-  bgPageTint: '#F9F8FB',
-  textGrayStrong: '#1F2937',
-  dangerDeep: '#991B1B',
-  indigo: '#6366F1',
-} as const;
-
-// ── 暗色 token（与 lightColors 同结构）──
-export const darkColors = {
-  // ── 背景层（暗色：深灰/黑）──
-  bgApp: '#0F0F0F',
-  bgCard: '#1A1A1A',
-  bgSubtle: '#262626',
-  bgMuted: '#404040',
-  bgOverlayL1: 'rgba(255, 255, 255, 0.06)',
-  bgOverlayL2: 'rgba(255, 255, 255, 0.10)',
-  bgInvert: '#F5F5F5',
-  bgInvertHover: '#E5E5E5',
-  bgInvertActive: '#FFFFFF',
-
-  // ── 文字（暗色：浅色文字）──
-  textPrimary: '#F5F5F5',
-  textSecondary: '#D4D4D4',
-  textTertiary: '#A3A3A3',
-  textMuted: '#D4D4D4',
-  textDisabled: '#525252',
-  textOnBrand: '#FFFFFF',
-  textBrand: '#A5A0FF',
-  textOnBrandSecondary: 'rgba(255, 255, 255, 0.7)',
-  textOnBrandEmphasis: 'rgba(255, 255, 255, 0.85)',
-  textOnBrandMuted: 'rgba(255, 255, 255, 0.6)',
-  dividerOnBrand: 'rgba(255, 255, 255, 0.2)',
-
-  // ── 品牌色（暗色：保持品牌识别，略调亮）──
-  brand: '#6A6FFF',
-  brandHover: '#8585FF',
-  brandActive: '#5A55E0',
-  brandDisabled: 'rgba(106, 111, 255, 0.22)',
-  brandSoft: 'rgba(106, 111, 255, 0.15)',
-  brandBorder: 'rgba(255, 255, 255, 0.12)',
-
-  // ── 严重度（暗色：略调亮以保证对比度）──
-  severity: {
-    L1: '#3DD598',
-    L2: '#F5A623',
-    L3: '#FF6B6B',
-  },
-  severityBg: {
-    L1: 'rgba(61, 213, 152, 0.15)',
-    L2: 'rgba(245, 166, 35, 0.15)',
-    L3: 'rgba(255, 107, 107, 0.15)',
-  },
-
-  // ── 状态色（暗色：略调亮）──
-  success: '#3DD598',
-  successHover: '#5AE0A8',
-  successActive: '#2EB87F',
-  successSoft: 'rgba(61, 213, 152, 0.15)',
-  warning: '#F5A623',
-  warningHover: '#FFB84D',
-  warningActive: '#D48818',
-  danger: '#FF6B6B',
-  dangerHover: '#FF8585',
-  dangerActive: '#E05252',
-  dangerText: '#FF6B6B',
-  dangerBg: 'rgba(255, 107, 107, 0.15)',
-  dangerBorder: 'rgba(255, 107, 107, 0.20)',
-  info: '#5B9BFF',
-
-  // ── 状态徽章色（暗色：调亮）──
-  statusBadge: {
-    draft: '#6B7280',
-    revising: '#FBBF24',
-    complete: '#4ADE80',
+    draft: '#8A9089',
+    revising: '#B8956E',
+    complete: '#5B8C6F',
   },
 
   // ── 软色背景 ──
-  warningSoft: 'rgba(245, 166, 35, 0.15)',
-  warningSoftBg: 'rgba(245, 166, 35, 0.15)', // 练习阶段半透明背景（暗色）
-  warningBorder: '#FCD34D',
-  infoSoft: 'rgba(91, 155, 255, 0.15)', // 诊断阶段半透明背景（暗色）
-  infoBorder: '#93C5FD',
+  warningSoft: 'rgba(184, 149, 110, 0.12)',
+  warningSoftBg: '#F5EFE6',
+  warningBorder: '#D4B896',
+  infoSoft: '#E6F0F0',
+  infoBorder: '#9CC4C4',
 
-  // ── 阶段色（暗色：调亮）──
+  // ── 阶段色 ──
   phase: {
-    P0_ENGAGE: '#6A6FFF',
-    P1_WORLD: '#F5A623',
-    P2_PRACTICE_LOOP: '#3DD598',
-    P3_TRAINING: '#5B9BFF',
-    P4_REVIEW: '#B09CFF',
+    P0_ENGAGE: '#2D5A52',
+    P1_WORLD: '#B8956E',
+    P2_PRACTICE_LOOP: '#5B8C6F',
+    P3_TRAINING: '#5B8C8C',
+    P4_REVIEW: '#8A7A9E',
   },
 
   // ── 卡片专用背景 ──
-  bgSoftest: '#1F1F1F',
-  bgTint: '#262626',
+  bgSoftest: '#F7F8F6',
+  bgTint: '#F0F2F0',
 
-  // ── 结果状态背景色（暗色：深色背景）──
+  // ── 结果状态背景色 ──
   resultBg: {
-    passed: 'rgba(61, 213, 152, 0.15)',
-    partial: 'rgba(245, 166, 35, 0.15)',
-    failed: 'rgba(255, 107, 107, 0.15)',
-    default: 'rgba(106, 111, 255, 0.15)',
+    passed: '#E8F0ED',
+    partial: '#F5EFE6',
+    failed: '#F5E6E6',
+    default: '#E6F0F0',
   },
 
-  // ── 提示/建议区域（暗色）──
-  suggestBg: 'rgba(245, 166, 35, 0.10)',
-  suggestText: '#FCD34D',
-  suggestTitle: '#FBBF24',
-  suggestBullet: '#F59E0B',
+  // ── 提示/建议区域 ──
+  suggestBg: '#F5EFE6',
+  suggestText: '#6B5A3E',
+  suggestTitle: '#8A6F4A',
+  suggestBullet: '#B8956E',
 
-  // ── 练习目标区域（暗色）──
-  goalBg: 'rgba(61, 213, 152, 0.10)',
-  goalText: '#3DD598',
+  // ── 练习目标区域 ──
+  goalBg: '#E8F0ED',
+  goalText: '#3A6B5E',
 
-  // ── 分隔线 / 边框（暗色：浅色半透明）──
+  // ── 分隔线 / 边框（青灰系）──
+  divider: '#E0E4E0',
+  border: 'rgba(31, 36, 33, 0.12)',
+  borderStrong: '#C8CFC8',
+  borderSoft: '#E0E4E0',
+  borderSolid: '#D0D5D0',
+  borderContrast: '#000000',
+
+  // ── 遮罩层 ──
+  overlayStrong: 'rgba(15, 21, 19, 0.5)',
+  overlayStronger: 'rgba(15, 21, 19, 0.55)',
+  overlayMedium: 'rgba(15, 21, 19, 0.4)',
+  overlayLight: 'rgba(15, 21, 19, 0.32)',
+  overlaySubtle: 'rgba(15, 21, 19, 0.04)',
+
+  // ── 页面背景 / 文字辅助色 ──
+  bgPageTint: '#F7F8F6',
+  textGrayStrong: '#1F2421',
+  dangerDeep: '#8A3D3D',
+} as const;
+
+// ── 暗色 token：月夜竹林 ──
+export const darkColors = {
+  // ── 背景层（月夜深墨青黑）──
+  bgApp: '#0F1513',
+  bgCard: '#1A2421',
+  bgSubtle: '#242E2A',
+  bgMuted: '#2E3835',
+  bgOverlayL1: 'rgba(255, 255, 255, 0.06)',
+  bgOverlayL2: 'rgba(255, 255, 255, 0.10)',
+  bgInvert: '#E8EFEB',
+  bgInvertHover: '#D5DDD8',
+  bgInvertActive: '#FFFFFF',
+
+  // ── 文字（月白系）──
+  textPrimary: '#E8EFEB',
+  textSecondary: '#B8C4BE',
+  textTertiary: '#8A968F',
+  textMuted: '#6B7269',
+  textDisabled: '#4A5249',
+  textOnBrand: '#FFFFFF',
+  textBrand: '#6B9C8F',
+  textOnBrandSecondary: 'rgba(255, 255, 255, 0.7)',
+  textOnBrandEmphasis: 'rgba(255, 255, 255, 0.85)',
+  textOnBrandMuted: 'rgba(255, 255, 255, 0.6)',
+  dividerOnBrand: 'rgba(255, 255, 255, 0.2)',
+
+  // ── 品牌色（月色竹青，暗色调亮）──
+  brand: '#6B9C8F',
+  brandHover: '#7FAEA2',
+  brandActive: '#5A8B7E',
+  brandDisabled: 'rgba(107, 156, 143, 0.22)',
+  brandSoft: 'rgba(107, 156, 143, 0.15)',
+  brandBorder: 'rgba(107, 156, 143, 0.25)',
+
+  // ── 严重度（暗色调亮保证对比度）──
+  severity: {
+    L1: '#7BAE8F',
+    L2: '#D4B896',
+    L3: '#D67474',
+  },
+  severityBg: {
+    L1: 'rgba(123, 174, 143, 0.15)',
+    L2: 'rgba(212, 184, 150, 0.15)',
+    L3: 'rgba(214, 116, 116, 0.15)',
+  },
+
+  // ── 状态色 ──
+  success: '#7BAE8F',
+  successHover: '#8FC0A2',
+  successActive: '#6B9C7E',
+  successSoft: 'rgba(123, 174, 143, 0.15)',
+  warning: '#D4B896',
+  warningHover: '#E2C6A8',
+  warningActive: '#BFA67E',
+  danger: '#D67474',
+  dangerHover: '#E28484',
+  dangerActive: '#C06262',
+  dangerText: '#D67474',
+  dangerBg: 'rgba(214, 116, 116, 0.15)',
+  dangerBorder: 'rgba(214, 116, 116, 0.20)',
+  info: '#7BAEAE',
+
+  // ── 状态徽章色 ──
+  statusBadge: {
+    draft: '#6B7269',
+    revising: '#D4B896',
+    complete: '#7BAE8F',
+  },
+
+  // ── 软色背景 ──
+  warningSoft: 'rgba(212, 184, 150, 0.15)',
+  warningSoftBg: 'rgba(212, 184, 150, 0.15)',
+  warningBorder: '#D4B896',
+  infoSoft: 'rgba(123, 174, 174, 0.15)',
+  infoBorder: '#7BAEAE',
+
+  // ── 阶段色 ──
+  phase: {
+    P0_ENGAGE: '#6B9C8F',
+    P1_WORLD: '#D4B896',
+    P2_PRACTICE_LOOP: '#7BAE8F',
+    P3_TRAINING: '#7BAEAE',
+    P4_REVIEW: '#A5A0C8',
+  },
+
+  // ── 卡片专用背景 ──
+  bgSoftest: '#0F1513',
+  bgTint: '#242E2A',
+
+  // ── 结果状态背景色 ──
+  resultBg: {
+    passed: 'rgba(123, 174, 143, 0.15)',
+    partial: 'rgba(212, 184, 150, 0.15)',
+    failed: 'rgba(214, 116, 116, 0.15)',
+    default: 'rgba(107, 156, 143, 0.15)',
+  },
+
+  // ── 提示/建议区域 ──
+  suggestBg: 'rgba(212, 184, 150, 0.10)',
+  suggestText: '#D4B896',
+  suggestTitle: '#E2C6A8',
+  suggestBullet: '#D4B896',
+
+  // ── 练习目标区域 ──
+  goalBg: 'rgba(123, 174, 143, 0.10)',
+  goalText: '#7BAE8F',
+
+  // ── 分隔线 / 边框 ──
   divider: 'rgba(255, 255, 255, 0.10)',
   border: 'rgba(255, 255, 255, 0.10)',
   borderStrong: 'rgba(255, 255, 255, 0.18)',
   borderSoft: 'rgba(255, 255, 255, 0.10)',
-  borderSolid: '#404040',
+  borderSolid: '#2E3835',
   borderContrast: '#FFFFFF',
 
-  // ── 遮罩层（暗色：保持不变）──
+  // ── 遮罩层 ──
   overlayStrong: 'rgba(0, 0, 0, 0.7)',
   overlayStronger: 'rgba(0, 0, 0, 0.75)',
   overlayMedium: 'rgba(0, 0, 0, 0.6)',
@@ -266,10 +263,9 @@ export const darkColors = {
   overlaySubtle: 'rgba(0, 0, 0, 0.20)',
 
   // ── 页面背景 / 文字辅助色 ──
-  bgPageTint: '#0A0A0A',
-  textGrayStrong: '#F5F5F5',
-  dangerDeep: '#FCA5A5',
-  indigo: '#818CF8',
+  bgPageTint: '#0F1513',
+  textGrayStrong: '#E8EFEB',
+  dangerDeep: '#D67474',
 } as const;
 
 // ── 向后兼容别名（批 2-4 才会切换业务组件到 useThemeColors）──
@@ -399,6 +395,8 @@ export const fontFamily = {
   // iOS 通过 Expo 自动回退到 SF Pro / PingFang SC
   default: '"Roboto", "Noto Sans SC", system-ui, sans-serif',
   heading: '"Roboto", "Noto Sans SC", system-ui, sans-serif',
+  // 宋体：文学调性标题用（呼应「月笙」品牌，来源 D0 设计真源 colors_and_type.css）
+  serif: '"Noto Serif SC", "Source Han Serif SC", "STSong", Georgia, serif',
   mono: '"Roboto Mono", "JetBrains Mono", ui-monospace, monospace',
 };
 

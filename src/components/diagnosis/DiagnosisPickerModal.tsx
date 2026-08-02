@@ -9,6 +9,7 @@ import {
   Alert,
 } from 'react-native';
 import { useRouter } from 'expo-router';
+import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { spacing, radius, typography, useThemeColors, type ThemeColors } from '@/config/theme';
 import { listManuscripts, listChapters } from '@/db/dao/basic-dao';
 import type { Manuscript, Chapter } from '@/types/db';
@@ -40,6 +41,7 @@ interface DiagnosisPickerModalProps {
 
 export default function DiagnosisPickerModal({ visible, onClose }: DiagnosisPickerModalProps) {
   const { colors } = useThemeColors();
+  const insets = useSafeAreaInsets();
   const styles = useMemo(() => getStyles(colors), [colors]);
   const router = useRouter();
   const [manuscripts, setManuscripts] = useState<Manuscript[]>([]);
@@ -111,7 +113,7 @@ export default function DiagnosisPickerModal({ visible, onClose }: DiagnosisPick
         onPress={onClose}
       >
         <TouchableOpacity accessibilityRole="button"
-          style={styles.modalContent}
+          style={[styles.modalContent, { paddingBottom: Math.max(spacing.xl, insets.bottom) }]}
           activeOpacity={1}
           onPress={(e) => e.stopPropagation()}
         >

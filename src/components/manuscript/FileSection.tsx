@@ -14,6 +14,7 @@ import { Icon } from '@/components/shared/Icon';
 import { MaterialUploadSheet } from '@/components/modals/MaterialUploadSheet';
 import { FileViewerModal } from '@/components/manuscript/FileViewerModal';
 import { spacing, radius, typography, useThemeColors, type ThemeColors } from '@/config/theme';
+import { sectionHeaderStyles } from '@/components/shared/styles';
 import type { AttachedFile, FileRole } from '@/types/db';
 
 interface FileSectionProps {
@@ -168,19 +169,9 @@ export function FileSection({ manuscriptId, manuscriptTitle }: FileSectionProps)
 
 function getStyles(colors: ThemeColors) {
   return StyleSheet.create({
+  ...sectionHeaderStyles(colors),
   container: {
     minHeight: 300,
-  },
-  sectionHeader: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    justifyContent: 'space-between',
-    marginBottom: spacing.base,
-  },
-  sectionTitle: {
-    fontSize: typography.lg.fontSize,
-    fontWeight: '600',
-    color: colors.textPrimary,
   },
   uploadBtn: {
     paddingHorizontal: spacing.base,

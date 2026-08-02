@@ -71,7 +71,7 @@ function makeDiagnosis(overrides: Partial<DiagnosisResult> = {}): Omit<
   return {
     syndromes: [
       {
-        syndrome_id: 'P003',
+        syndrome_id: 'P001',
         name: '情绪标签化',
         severity: 'L2' as Severity,
         evidence: ['test'],
@@ -133,14 +133,14 @@ describe('commitDiagnosisWithHistory', () => {
     const diagnosis = makeDiagnosis({
       syndromes: [
         {
-          syndrome_id: 'P003',
+          syndrome_id: 'P001',
           name: '严重问题',
           severity: 'L3' as Severity,
           evidence: ['test'],
           explanation: '',
         },
         {
-          syndrome_id: 'P004',
+          syndrome_id: 'P002',
           name: '轻微问题',
           severity: 'L1' as Severity,
           evidence: ['test'],
@@ -159,14 +159,14 @@ describe('commitDiagnosisWithHistory', () => {
     const diagnosis = makeDiagnosis({
       syndromes: [
         {
-          syndrome_id: 'P005',
+          syndrome_id: 'P003',
           name: '中等问题',
           severity: 'L2' as Severity,
           evidence: ['test'],
           explanation: '',
         },
         {
-          syndrome_id: 'P006',
+          syndrome_id: 'P004',
           name: '轻微问题',
           severity: 'L1' as Severity,
           evidence: ['test'],
@@ -250,14 +250,14 @@ describe('commitDiagnosisWithHistory', () => {
     const diagnosis = makeDiagnosis({
       syndromes: [
         {
-          syndrome_id: 'P003',
+          syndrome_id: 'P001',
           name: '情绪标签化',
           severity: 'L2' as Severity,
           evidence: ['test'],
           explanation: '',
         },
         {
-          syndrome_id: 'P005',
+          syndrome_id: 'P003',
           name: '视角漂移',
           severity: 'L1' as Severity,
           evidence: ['test'],
@@ -269,21 +269,21 @@ describe('commitDiagnosisWithHistory', () => {
     await commitDiagnosisWithHistory(diagnosis, 'session-1', 'msg-1');
 
     const [, record] = (appendTeachingHistory as jest.Mock).mock.calls[0];
-    expect(record.syndromes).toEqual(['P003', 'P005']);
+    expect(record.syndromes).toEqual(['P001', 'P003']);
   });
 
-  it('should handle new extended syndromes (P014-P021)', async () => {
+  it('should handle new extended syndromes (P012-P019)', async () => {
     const diagnosis = makeDiagnosis({
       syndromes: [
         {
-          syndrome_id: 'P014',
+          syndrome_id: 'P012',
           name: '结尾乏力症',
           severity: 'L2' as Severity,
           evidence: ['test evidence'],
           explanation: '',
         },
         {
-          syndrome_id: 'P018',
+          syndrome_id: 'P016',
           name: '人设崩塌症',
           severity: 'L3' as Severity,
           evidence: ['test evidence 2'],
@@ -296,7 +296,7 @@ describe('commitDiagnosisWithHistory', () => {
 
     expect(commitDiagnosis).toHaveBeenCalledTimes(1);
     const [, record] = (appendTeachingHistory as jest.Mock).mock.calls[0];
-    expect(record.syndromes).toEqual(['P014', 'P018']);
+    expect(record.syndromes).toEqual(['P012', 'P016']);
     expect(record.maxSeverity).toBe('L3');
   });
 });
@@ -315,7 +315,7 @@ describe('B3c-2: shouldUnlockSyndrome', () => {
   it('B1: 0 条 TrainingRecord → consecutiveFailedTrainings=0, shouldUnlock=false', async () => {
     getTeachingHistory.mockResolvedValue([]);
 
-    const result = await shouldUnlockSyndrome('session-1', 'P003');
+    const result = await shouldUnlockSyndrome('session-1', 'P001');
 
     expect(result.consecutiveFailedTrainings).toBe(0);
     expect(result.shouldUnlock).toBe(false);
@@ -323,12 +323,12 @@ describe('B3c-2: shouldUnlockSyndrome', () => {
 
   it('B2: 3 条 failed TrainingRecord → consecutiveFailedTrainings=3, shouldUnlock=true', async () => {
     getTeachingHistory.mockResolvedValue([
-      { type: 'training', syndromeId: 'P003', result: 'failed', timestamp: 1700000001, sessionId: 'session-1' },
-      { type: 'training', syndromeId: 'P003', result: 'failed', timestamp: 1700000002, sessionId: 'session-1' },
-      { type: 'training', syndromeId: 'P003', result: 'failed', timestamp: 1700000003, sessionId: 'session-1' },
+      { type: 'training', syndromeId: 'P001', result: 'failed', timestamp: 1700000001, sessionId: 'session-1' },
+      { type: 'training', syndromeId: 'P001', result: 'failed', timestamp: 1700000002, sessionId: 'session-1' },
+      { type: 'training', syndromeId: 'P001', result: 'failed', timestamp: 1700000003, sessionId: 'session-1' },
     ]);
 
-    const result = await shouldUnlockSyndrome('session-1', 'P003');
+    const result = await shouldUnlockSyndrome('session-1', 'P001');
 
     expect(result.consecutiveFailedTrainings).toBe(3);
     expect(result.shouldUnlock).toBe(true);
@@ -336,12 +336,12 @@ describe('B3c-2: shouldUnlockSyndrome', () => {
 
   it('B3: 2 条 failed + 1 条 passed（按时间正序）→ consecutiveFailedTrainings=0', async () => {
     getTeachingHistory.mockResolvedValue([
-      { type: 'training', syndromeId: 'P003', result: 'failed', timestamp: 1700000001, sessionId: 'session-1' },
-      { type: 'training', syndromeId: 'P003', result: 'failed', timestamp: 1700000002, sessionId: 'session-1' },
-      { type: 'training', syndromeId: 'P003', result: 'passed', timestamp: 1700000003, sessionId: 'session-1' },
+      { type: 'training', syndromeId: 'P001', result: 'failed', timestamp: 1700000001, sessionId: 'session-1' },
+      { type: 'training', syndromeId: 'P001', result: 'failed', timestamp: 1700000002, sessionId: 'session-1' },
+      { type: 'training', syndromeId: 'P001', result: 'passed', timestamp: 1700000003, sessionId: 'session-1' },
     ]);
 
-    const result = await shouldUnlockSyndrome('session-1', 'P003');
+    const result = await shouldUnlockSyndrome('session-1', 'P001');
 
     expect(result.consecutiveFailedTrainings).toBe(0);
     expect(result.shouldUnlock).toBe(false);
@@ -349,14 +349,14 @@ describe('B3c-2: shouldUnlockSyndrome', () => {
 
   it('B4: 5 条 failed TrainingRecord（其他症候）→ 不计入本症候统计', async () => {
     getTeachingHistory.mockResolvedValue([
-      { type: 'training', syndromeId: 'P004', result: 'failed', timestamp: 1700000001, sessionId: 'session-1' },
-      { type: 'training', syndromeId: 'P004', result: 'failed', timestamp: 1700000002, sessionId: 'session-1' },
-      { type: 'training', syndromeId: 'P004', result: 'failed', timestamp: 1700000003, sessionId: 'session-1' },
-      { type: 'training', syndromeId: 'P004', result: 'failed', timestamp: 1700000004, sessionId: 'session-1' },
-      { type: 'training', syndromeId: 'P004', result: 'failed', timestamp: 1700000005, sessionId: 'session-1' },
+      { type: 'training', syndromeId: 'P002', result: 'failed', timestamp: 1700000001, sessionId: 'session-1' },
+      { type: 'training', syndromeId: 'P002', result: 'failed', timestamp: 1700000002, sessionId: 'session-1' },
+      { type: 'training', syndromeId: 'P002', result: 'failed', timestamp: 1700000003, sessionId: 'session-1' },
+      { type: 'training', syndromeId: 'P002', result: 'failed', timestamp: 1700000004, sessionId: 'session-1' },
+      { type: 'training', syndromeId: 'P002', result: 'failed', timestamp: 1700000005, sessionId: 'session-1' },
     ]);
 
-    const result = await shouldUnlockSyndrome('session-1', 'P003');
+    const result = await shouldUnlockSyndrome('session-1', 'P001');
 
     expect(result.consecutiveFailedTrainings).toBe(0);
     expect(result.shouldUnlock).toBe(false);

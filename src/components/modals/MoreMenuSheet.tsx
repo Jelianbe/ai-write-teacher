@@ -1,6 +1,7 @@
 import { useMemo } from 'react';
 import { View, Text, TouchableOpacity, Modal, StyleSheet } from 'react-native';
 import { useRouter } from 'expo-router';
+import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { spacing, radius, typography, useThemeColors, type ThemeColors } from '@/config/theme';
 import { Icon } from '@/components/shared/Icon';
 import { showToast } from '@/store/toast-store';
@@ -28,6 +29,7 @@ export function MoreMenuSheet({
   onDelete,
 }: MoreMenuSheetProps) {
   const { colors } = useThemeColors();
+  const insets = useSafeAreaInsets();
   const styles = useMemo(() => getStyles(colors), [colors]);
   const router = useRouter();
 
@@ -60,7 +62,7 @@ export function MoreMenuSheet({
         activeOpacity={1}
         onPress={onClose}
       >
-        <View style={styles.sheet}>
+        <View style={[styles.sheet, { paddingBottom: Math.max(spacing.xxl, insets.bottom) }]}>
           {/* Handle bar */}
           <View style={styles.handleBar} />
 

@@ -4,7 +4,7 @@
   "description": "症候→教学动作映射配置，供 TeachingStrategyRouter 和 Teaching Agent 消费",
   "mappings": [
     {
-      "syndromeId": "P003",
+      "syndromeId": "P001",
       "syndromeName": "情绪标签化",
       "type": "expressive_deficit",
       "discoverable": true,
@@ -15,7 +15,7 @@
       "coachingQuestion": "如果是真人，会怎么表现这种情绪？"
     },
     {
-      "syndromeId": "P004",
+      "syndromeId": "P002",
       "syndromeName": "信息倾泻症（含原 P001 子类型）",
       "type": "structural_disorder",
       "discoverable": false,
@@ -26,7 +26,7 @@
       "coachingQuestion": "主角是怎么知道这些的？"
     },
     {
-      "syndromeId": "P005",
+      "syndromeId": "P003",
       "syndromeName": "视角漂移",
       "type": "structural_disorder",
       "discoverable": "partial",
@@ -37,7 +37,7 @@
       "coachingQuestion": "主角知道吗？主角能看到吗？"
     },
     {
-      "syndromeId": "P006",
+      "syndromeId": "P004",
       "syndromeName": "节奏停滞",
       "type": "structural_disorder",
       "discoverable": false,
@@ -48,7 +48,7 @@
       "coachingQuestion": "这段最核心的冲突是什么？读者在等什么？"
     },
     {
-      "syndromeId": "P007",
+      "syndromeId": "P005",
       "syndromeName": "句式节奏单一",
       "type": "structural_disorder",
       "discoverable": false,
@@ -59,7 +59,7 @@
       "coachingQuestion": "如果换一种结构写，读者会有什么感觉？"
     },
     {
-      "syndromeId": "P009",
+      "syndromeId": "P007",
       "syndromeName": "角色空心化（含原 P002 子症状）",
       "type": "motivation_deficit",
       "discoverable": true,
@@ -70,7 +70,7 @@
       "coachingQuestion": "他为什么要这么做？他想要什么？如果不做会怎样？"
     },
     {
-      "syndromeId": "P010",
+      "syndromeId": "P008",
       "syndromeName": "OC平面化",
       "type": "expressive_deficit",
       "discoverable": true,
@@ -81,7 +81,7 @@
       "coachingQuestion": "如果这个角色遇到意外，ta会做出什么别人不会做的选择？"
     },
     {
-      "syndromeId": "P011",
+      "syndromeId": "P009",
       "syndromeName": "对话疲劳症",
       "type": "expressive_deficit",
       "discoverable": true,
@@ -92,7 +92,7 @@
       "coachingQuestion": "如果把这段对话改成只用一句描述+一个动作，你觉得最少需要留下几段对话？"
     },
     {
-      "syndromeId": "P012",
+      "syndromeId": "P010",
       "syndromeName": "张力不足症",
       "type": "structural_disorder",
       "discoverable": false,
@@ -103,7 +103,7 @@
       "coachingQuestion": "如果主角在这场冲突中输了，最坏的结果是什么？这个结果读者关心吗？"
     },
     {
-      "syndromeId": "P013",
+      "syndromeId": "P011",
       "syndromeName": "开篇平庸症",
       "type": "structural_disorder",
       "discoverable": false,
@@ -114,7 +114,7 @@
       "coachingQuestion": "如果只能留前三句话来抓住读者，你会留哪三句？"
     },
     {
-      "syndromeId": "P008",
+      "syndromeId": "P006",
       "syndromeName": "语言堆砌",
       "type": "expressive_deficit",
       "discoverable": false,
@@ -125,7 +125,7 @@
       "coachingQuestion": "如果删掉这段描写的形容词，还有多少有效信息？"
     },
     {
-      "syndromeId": "P014",
+      "syndromeId": "P012",
       "syndromeName": "结尾乏力症",
       "type": "structural_disorder",
       "discoverable": true,
@@ -136,7 +136,7 @@
       "coachingQuestion": "这章结尾给读者留下了什么感觉？如果只能留一句话？"
     },
     {
-      "syndromeId": "P015",
+      "syndromeId": "P013",
       "syndromeName": "高潮疲软症",
       "type": "structural_disorder",
       "discoverable": true,
@@ -147,7 +147,7 @@
       "coachingQuestion": "这段高潮中，主角最痛苦的抉择是什么？"
     },
     {
-      "syndromeId": "P016",
+      "syndromeId": "P014",
       "syndromeName": "情节巧合过多症",
       "type": "structural_disorder",
       "discoverable": true,
@@ -158,7 +158,7 @@
       "coachingQuestion": "如果去掉这个巧合，角色自己能推动故事吗？"
     },
     {
-      "syndromeId": "P017",
+      "syndromeId": "P015",
       "syndromeName": "伏笔失效症",
       "type": "structural_disorder",
       "discoverable": false,
@@ -169,7 +169,7 @@
       "coachingQuestion": "这条伏笔的埋设、铺陈、回收，哪一步出了问题？"
     },
     {
-      "syndromeId": "P018",
+      "syndromeId": "P016",
       "syndromeName": "人设崩塌症",
       "type": "structural_disorder",
       "discoverable": true,
@@ -180,7 +180,7 @@
       "coachingQuestion": "这个角色从第一章到现在，核心选择有没有矛盾？"
     },
     {
-      "syndromeId": "P019",
+      "syndromeId": "P017",
       "syndromeName": "情感失真症",
       "type": "expressive_deficit",
       "discoverable": true,
@@ -191,7 +191,7 @@
       "coachingQuestion": "如果这个角色是真人，在这个情境下ta的第一反应会是什么？"
     },
     {
-      "syndromeId": "P020",
+      "syndromeId": "P018",
       "syndromeName": "过渡生硬症",
       "type": "structural_disorder",
       "discoverable": true,
@@ -202,7 +202,7 @@
       "coachingQuestion": "读者能看到从A场景到B场景的关联吗？"
     },
     {
-      "syndromeId": "P021",
+      "syndromeId": "P019",
       "syndromeName": "跳跃叙事/过度概括症",
       "type": "structural_disorder",
       "discoverable": true,

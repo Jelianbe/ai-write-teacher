@@ -233,6 +233,33 @@ export const MIGRATIONS: Migration[] = [
       }
     },
   },
+  {
+    version: 13,
+    name: 'add_character_cards_tables',
+    up: async (db) => {
+      await db.execAsync(`
+        CREATE TABLE IF NOT EXISTS character_cards (
+          id            TEXT PRIMARY KEY,
+          book_id       TEXT NOT NULL REFERENCES manuscripts(id) ON DELETE CASCADE,
+          template_id   TEXT NOT NULL DEFAULT 'character',
+          name          TEXT NOT NULL DEFAULT '',
+          sort_order    INTEGER NOT NULL DEFAULT 0,
+          created_at    INTEGER NOT NULL DEFAULT (unixepoch()),
+          updated_at    INTEGER NOT NULL DEFAULT (unixepoch())
+        );
+        CREATE INDEX IF NOT EXISTS idx_character_cards_book ON character_cards(book_id, sort_order);
+
+        CREATE TABLE IF NOT EXISTS character_card_fields (
+          id            TEXT PRIMARY KEY,
+          card_id       TEXT NOT NULL REFERENCES character_cards(id) ON DELETE CASCADE,
+          field_key     TEXT NOT NULL,
+          field_value   TEXT NOT NULL DEFAULT '',
+          created_at    INTEGER NOT NULL DEFAULT (unixepoch())
+        );
+        CREATE INDEX IF NOT EXISTS idx_character_card_fields_card ON character_card_fields(card_id, field_key);
+      `);
+    },
+  },
 ];
 
 /** 目标版本 = 迁移表里最大的 version */

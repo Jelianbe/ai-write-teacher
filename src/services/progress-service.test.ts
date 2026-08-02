@@ -176,7 +176,7 @@ describe('getDiagnosisHistory', () => {
             explanation: '',
           },
           {
-            syndrome_id: 'P003',
+            syndrome_id: 'P001',
             name: '问题3',
             severity: 'L3',
             evidence: [],
@@ -259,7 +259,7 @@ describe('getProblemStats', () => {
   it('字段映射正确（syndrome_id → syndromeId 等）', async () => {
     mockDb.getAllAsync.mockResolvedValue([
       {
-        syndrome_id: 'P003',
+        syndrome_id: 'P001',
         syndrome_name: '视角漂移',
         severity: 'L3',
         status: 'resolved',
@@ -271,7 +271,7 @@ describe('getProblemStats', () => {
     const stats = await getProblemStats('session-1');
 
     expect(stats[0]).toEqual({
-      syndromeId: 'P003',
+      syndromeId: 'P001',
       syndromeName: '视角漂移',
       severity: 'L3',
       status: 'resolved',

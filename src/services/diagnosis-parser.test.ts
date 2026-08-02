@@ -254,7 +254,7 @@ describe('teaching_plan parsing (P2-v3 B3)', () => {
   it('解析完整 teaching_plan：current_teaching_focus_id + focus_reason 被正确提取', () => {
     const json = makeValidDiagnosisJson({
       teaching_plan: {
-        current_teaching_focus_id: 'P019',
+        current_teaching_focus_id: 'P017',
         focus_reason: '角色情绪表达缺少具体行为支撑',
         next_step: '强化角色内心描写',
       },
@@ -262,14 +262,14 @@ describe('teaching_plan parsing (P2-v3 B3)', () => {
     const raw = wrap('display', json);
     const result = parseDiagnosis(raw);
     expect(result.diagnosis).not.toBeNull();
-    expect(result.diagnosis!.current_teaching_focus_id).toBe('P019');
+    expect(result.diagnosis!.current_teaching_focus_id).toBe('P017');
     expect(result.diagnosis!.focus_reason).toBe('角色情绪表达缺少具体行为支撑');
   });
 
   it('teaching_plan.next_step 被忽略（不映射到 DiagnosisResult，仅用于回写 next_focus）', () => {
     const json = makeValidDiagnosisJson({
       teaching_plan: {
-        current_teaching_focus_id: 'P019',
+        current_teaching_focus_id: 'P017',
         focus_reason: 'reason',
         next_step: '强化角色内心描写',
       },
@@ -303,7 +303,7 @@ describe('teaching_plan parsing (P2-v3 B3)', () => {
   it('AI 只输出 teaching_plan.next_step 不输出 next_focus 时，next_focus 被回写', () => {
     const json = makeValidDiagnosisJson({
       teaching_plan: {
-        current_teaching_focus_id: 'P019',
+        current_teaching_focus_id: 'P017',
         focus_reason: 'reason',
         next_step: '强化角色内心描写',
       },
@@ -312,14 +312,14 @@ describe('teaching_plan parsing (P2-v3 B3)', () => {
     const raw = wrap('display', json);
     const result = parseDiagnosis(raw);
     expect(result.diagnosis!.next_focus).toBe('强化角色内心描写');
-    expect(result.diagnosis!.current_teaching_focus_id).toBe('P019');
+    expect(result.diagnosis!.current_teaching_focus_id).toBe('P017');
   });
 
   it('teaching_plan.next_step 与 next_focus 同时存在且不一致时，以 teaching_plan.next_step 为准（设计 5.8.4）', () => {
     const json = makeValidDiagnosisJson({
       next_focus: '原 next_focus 值',
       teaching_plan: {
-        current_teaching_focus_id: 'P019',
+        current_teaching_focus_id: 'P017',
         focus_reason: 'reason',
         next_step: 'teaching_plan 的 next_step',
       },
@@ -359,7 +359,7 @@ describe('teaching_plan parsing (P2-v3 B3)', () => {
   it('teaching_plan.focus_reason 为非 string 类型时，结果为 null', () => {
     const json = makeValidDiagnosisJson({
       teaching_plan: {
-        current_teaching_focus_id: 'P019',
+        current_teaching_focus_id: 'P017',
         focus_reason: 456, // 非 string
         next_step: 'step',
       },
@@ -383,7 +383,7 @@ describe('teaching_plan parsing (P2-v3 B3)', () => {
   it('teaching_plan.next_step 为非 string 类型时，不回写 next_focus', () => {
     const json = makeValidDiagnosisJson({
       teaching_plan: {
-        current_teaching_focus_id: 'P019',
+        current_teaching_focus_id: 'P017',
         focus_reason: 'reason',
         next_step: 789, // 非 string
       },
@@ -409,8 +409,8 @@ describe('teaching_plan parsing (P2-v3 B3)', () => {
     const json = makeValidDiagnosisJson({
       next_focus: '自然语言 next_focus',
       teaching_plan: {
-        current_teaching_focus_id: 'P019',
-        focus_reason: '为什么选 P019',
+        current_teaching_focus_id: 'P017',
+        focus_reason: '为什么选 P017',
         next_step: 'teaching_plan 的 next_step',
       },
     });
@@ -418,8 +418,8 @@ describe('teaching_plan parsing (P2-v3 B3)', () => {
     const result = parseDiagnosis(raw);
     // 设计 5.8.4：两者都有且不一致时，以 teaching_plan.next_step 为准
     expect(result.diagnosis!.next_focus).toBe('teaching_plan 的 next_step');
-    expect(result.diagnosis!.current_teaching_focus_id).toBe('P019');
-    expect(result.diagnosis!.focus_reason).toBe('为什么选 P019');
+    expect(result.diagnosis!.current_teaching_focus_id).toBe('P017');
+    expect(result.diagnosis!.focus_reason).toBe('为什么选 P017');
   });
 });
 

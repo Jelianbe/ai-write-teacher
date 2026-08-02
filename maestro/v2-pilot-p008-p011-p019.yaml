@@ -1,0 +1,128 @@
+# V2 批次 1 E2E：验证 P008/P011/P019 教学效果
+#
+# 验证点：
+#   1. UI 链路通（书架 → 作品 → 章节 → 编辑器 → 诊断 → 聊天页）
+#   2. LLM 能识别 P008/P011/P019 症候（需配置 API Key）
+#   3. AI 教学响应使用 V2 知识库（应包含"核心本质"、"教学要点"等关键词）
+#   4. 训练模式下 AI 能自主组织教学语言（不依赖固定话术）
+#
+# 运行：maestro test maestro/v2-pilot-p008-p011-p019.yaml
+# 前置：BlueStacks 5 或实机已启动，App 已安装，Metro 运行中
+# 清理：首次跑可加 clearState: true 重置状态
+
+appId: com.yuesheng.writingcoach
+---
+# ── 步骤 0: 启动 App（保留状态，复用已有作品）──
+- launchApp:
+    clearState: false
+- waitForAnimationToEnd:
+    timeout: 3000
+
+# ── 步骤 1: 跳过 onboarding（首次启动才有）──
+- runFlow:
+    when:
+      visible: "跳过"
+    commands:
+      - tapOn: "跳过"
+      - waitForAnimationToEnd:
+          timeout: 3000
+
+# ── 步骤 2: 跳过问卷（首次启动才有）──
+- runFlow:
+    when:
+      visible: "跳过问卷"
+    commands:
+      - tapOn: "跳过问卷"
+      - waitForAnimationToEnd:
+          timeout: 3000
+
+# ── 步骤 3: 切换到书架 Tab（如果在别的 Tab）──
+- runFlow:
+    when:
+      visible: "书架"
+    commands:
+      - tapOn: "书架"
+      - waitForAnimationToEnd:
+          timeout: 3000
+
+# ── 步骤 4: 书架为空时新建作品 ──
+- runFlow:
+    when:
+      visible: "新建作品"
+    commands:
+      - tapOn: "新建作品"
+      - waitForAnimationToEnd:
+          timeout: 3000
+      - tapOn:
+          text: "给你的作品起个名字"
+      - inputText: "V2试点测试"
+      - tapOn: "创建作品"
+      - waitForAnimationToEnd:
+          timeout: 3000
+
+# ── 步骤 5: 进入第一个作品（书架非空时点击作品卡片）──
+# 用 index: 0 点第一个可点击的稿件卡片（避免与 navbar 按钮冲突）
+- runFlow:
+    when:
+      notVisible: "新建作品"
+    commands:
+      - tapOn:
+          index: 2
+      - waitForAnimationToEnd:
+          timeout: 3000
+
+# ── 步骤 6: 在作品详情页新建章节 ──
+- tapOn: "新建章节"
+- waitForAnimationToEnd:
+    timeout: 2000
+
+# ── 步骤 7: 输入章节标题 ──
+- tapOn:
+    text: "输入章节标题"
+- inputText: "批次1症候测试"
+- tapOn: "创建"
+- waitForAnimationToEnd:
+    timeout: 3000
+
+# ── 步骤 8: 验证编辑器加载（章节内容输入框可见）──
+- assertVisible:
+    text: "章节标题"
+    timeout: 5000
+- assertVisible:
+    text: "开始写作..."
+    timeout: 3000
+
+# ── 步骤 9: 输入章节内容（包含 P008/P011/P019）──
+# 从文件读取测试文本：maestro/fixtures/test-p008-p011-p019.txt
+- tapOn:
+    text: "开始写作..."
+- inputText: "她迈着轻盈的步伐，如同春风中摇曳的柳枝，缓缓走进这个装饰华丽、金碧辉煌、光彩夺目的房间。房间里摆放着各种各样、形态各异、色彩斑斓的装饰品，每一件都闪烁着璀璨夺目的光芒，仿佛在诉说着一个个古老而又神秘的传说故事。窗外的阳光如金色的丝线般穿透云层，洒落在大地上，照亮了这片充满生机与活力的土地。你来了。他说。我来了。她说。为什么要来？因为我想来。你不想来。我想来。那你为什么要来？因为我必须来。为什么必须来？因为这是我的责任。你的责任是什么？我的责任是来这里。来这里做什么？来这里见你。她突然放声大笑，笑声在房间里回荡。刚才还悲痛欲绝的她此刻变得无比开心，仿佛什么都没发生过一样。她转过身，眼角甚至还带着泪痕，脸上却绽放出灿烂的笑容：没关系，一切都会好起来的！就在一分钟前，她还在为失去最好的朋友而痛哭流涕，现在却能如此轻松地笑着说会好起来。"
+- waitForAnimationToEnd:
+    timeout: 2000
+
+# ── 步骤 10: 点击"提交诊断"（PageHeader 右侧按钮）──
+- tapOn: "提交诊断"
+- waitForAnimationToEnd:
+    timeout: 2000
+
+# ── 步骤 11: 确认 modal → 点击"开始诊断" ──
+- assertVisible: "开始诊断"
+- tapOn: "开始诊断"
+- waitForAnimationToEnd:
+    timeout: 5000
+
+# ── 步骤 12: 验证跳转到聊天页（不崩溃）──
+# 聊天页应显示月笙欢迎语或消息输入框
+- assertVisible:
+    text: ".*月笙.*|.*消息输入框.*|.*开始新的写作.*"
+    timeout: 10000
+
+# ── V2 批次 1 UI 链路验证完成 ──
+# 后续需要真实 API Key 配置验证：
+#   1. 聊天页自动发送诊断消息 → LLM 返回 → 诊断卡片可见
+#   2. 验证诊断结果包含 P008/P011/P019（严重度 L2/L3）
+#   3. 观察教学响应是否包含 V2 知识库关键词：
+#      - "投入产出比意识"（P008）
+#      - "角色声音区分度"（P011）
+#      - "真人对照检验"（P019）
+#   4. 训练模式下观察 AI 是否自主组织教学语言（非固定话术）

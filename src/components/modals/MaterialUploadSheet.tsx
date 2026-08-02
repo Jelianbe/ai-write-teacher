@@ -11,7 +11,9 @@ import {
 import { pickDocument, readFileContent } from '@/services/file-parser';
 import { createAttachedFile } from '@/db/dao/file-dao';
 import { useBookStore } from '@/store/book-store';
+import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { spacing, radius, typography, useThemeColors, type ThemeColors } from '@/config/theme';
+import { sheetButtonStyles } from '@/components/shared/styles';
 import { Icon } from '@/components/shared/Icon';
 import type { FileRole } from '@/types/db';
 
@@ -51,6 +53,7 @@ const UPLOAD_TEXT = {
 
 export function MaterialUploadSheet({ visible, onClose, bookId, bookTitle }: MaterialUploadSheetProps) {
   const { colors } = useThemeColors();
+  const insets = useSafeAreaInsets();
   const styles = useMemo(() => getStyles(colors), [colors]);
   const [uploading, setUploading] = useState(false);
   const [progressText, setProgressText] = useState('');
@@ -172,7 +175,7 @@ export function MaterialUploadSheet({ visible, onClose, bookId, bookTitle }: Mat
           onPress={onClose}
         >
           <TouchableOpacity accessibilityRole="button"
-            style={styles.bottomSheet}
+            style={[styles.bottomSheet, { paddingBottom: Math.max(spacing.xl, insets.bottom) }]}
             activeOpacity={1}
             onPress={(e) => e.stopPropagation()}
           >
@@ -328,6 +331,7 @@ export function MaterialUploadSheet({ visible, onClose, bookId, bookTitle }: Mat
 }
 
 function getStyles(colors: ThemeColors) {
+  const sheetBtns = sheetButtonStyles(colors);
   return StyleSheet.create({
   overlay: {
     flex: 1,
@@ -457,25 +461,9 @@ function getStyles(colors: ThemeColors) {
     gap: spacing.base,
     marginTop: spacing.lg2,
   },
-  cancelBtn: {
-    flex: 1,
-    paddingVertical: 14,
-    backgroundColor: colors.bgTint,
-    borderRadius: radius.xl,
-    alignItems: 'center',
-  },
-  cancelText: {
-    fontSize: typography.lg.fontSize,
-    color: colors.textSecondary,
-    fontWeight: '500',
-  },
-  saveBtn: {
-    flex: 1,
-    paddingVertical: 14,
-    backgroundColor: colors.brand,
-    borderRadius: radius.xl,
-    alignItems: 'center',
-  },
+  cancelBtn: sheetBtns.secondaryBtn,
+  cancelText: sheetBtns.secondaryBtnText,
+  saveBtn: sheetBtns.primaryBtn,
   saveText: {
     fontSize: typography.lg.fontSize,
     color: colors.textOnBrand,

@@ -21,30 +21,21 @@
  */
 
 import { SKILL_REGISTRY } from '@/assets/skills';
-import { SYNDROME_INDEX_CONTENT, getSyndromeContent } from '@/assets/skills/syndrome-diagnosis';
-import { TECHNIQUE_INDEX_CONTENT, getTechniqueContent, getTechniquesBySyndrome } from '@/assets/skills/technique-library';
+import { SYNDROME_INDEX_CONTENT } from '@/assets/skills/syndrome-diagnosis';
+import { TECHNIQUE_INDEX_CONTENT } from '@/assets/skills/technique-library';
+import { TRAINING_INDEX_CONTENT } from '@/assets/skills/training-templates-v2';
 import {
   L1_SKILL_IDS,
-  L2_SKILL_MAP,
   resolveL2Mode,
+  getL2SkillIds,
   type L2Mode,
   type SkillLoadContext,
-  type L3RetrievalContext,
 } from '@/assets/skills/skill-layers';
 import type { AttitudeLevel, TeachingPhase } from '@/types/db';
 import {
-  getSession,
-  switchAttitude as lifecycleSwitchAttitude,
-  clearInjections,
-  getInjectionsByPosition,
-  assembleContent,
   setVirtualContent,
   type ValidationResult,
 } from './skill-lifecycle';
-import {
-  runInjectionPipeline,
-  type PipelineInput,
-} from './context-injector';
 import { TOKEN_ESTIMATE } from '@/config/shared-constants';
 
 // ─── 常量 ─────────────────────────────────────────────────────
@@ -84,9 +75,21 @@ const POSITION_GUIDANCE = `## 内容位置判断（必读）
 /** 可配置的 token 预算上限 */
 const MAX_TOKEN_BUDGET = TOKEN_ESTIMATE.MAX_BUDGET;
 
+/** 零基础学员专属提示（C-LAYER T1：BEGINNER_N0_GUIDANCE） */
+const BEGINNER_N0_GUIDANCE = `【零基础教学路径提示】
+
+当前学员为"零基础"状态（N0-N2 生成式教学路径）。
+
+教学原则：
+1. 先"生成"再"诊断"：优先让学员写出东西，不要急于给问题和修正
+2. 保护信心 > 追求质量：即使写得不好，也应该用三句话起步、渐进引导的方式推进
+3. 不教复杂技法：N0-N2 阶段禁用 P001-P019 症候体系的技术性修正话术
+4. 过渡点：当学员自然产出超过 3 段完整场景后，再渐进引入诊断式反馈`;
+
 /** 虚拟 skill 内容初始化 */
 setVirtualContent('syndrome-diagnosis-index', SYNDROME_INDEX_CONTENT);
 setVirtualContent('technique-library-index', TECHNIQUE_INDEX_CONTENT);
+setVirtualContent('training-templates-index', TRAINING_INDEX_CONTENT);
 
 // ─── 接口 ─────────────────────────────────────────────────────
 
@@ -96,17 +99,6 @@ export interface SystemPromptResult {
   systemPrompt: string;
   /** 当前生效的 L2 模式（供调用方了解加载了哪些技能组） */
   l2Mode: L2Mode;
-  /**
-   * L3 检索注入函数。
-   * 调用方在确定了活跃症候/聚焦技法后调用此函数，
-   * 返回应追加到 system prompt 末尾的详细内容。
-   *
-   * 用法示例：
-   *   const result = buildSystemPromptV2(ctx);
-   *   const l3Content = result.injectL3({ activeSyndromeIds: ['P003', 'P005'] });
-   *   const finalPrompt = result.systemPrompt + l3Content;
-   */
-  injectL3: (ctx: L3RetrievalContext) => string;
 }
 
 // T-010: V3 编排版已移除（零调用方死代码，原 119-267 行）
@@ -152,7 +144,7 @@ export function buildSystemPromptV2(ctx: SkillLoadContext): SystemPromptResult {
   // L2: 按需层 — 根据教学语境选择一组 skill
   // ═══════════════════════════════════════════════════════════
   const l2Mode = resolveL2Mode(ctx);
-  const l2SkillIds = L2_SKILL_MAP[l2Mode] ?? [];
+  const l2SkillIds = getL2SkillIds(l2Mode);
 
   if (__DEV__) {
     console.log(`[skill:L2] mode=${l2Mode}, skills=[${l2SkillIds.join(', ')}]`);
@@ -171,6 +163,12 @@ export function buildSystemPromptV2(ctx: SkillLoadContext): SystemPromptResult {
       if (__DEV__) console.log(`[skill:L2] technique-library-index (virtual)`);
       continue;
     }
+    // 虚拟 skill：training-templates-index（不存在于 SKILL_REGISTRY，V2 训练索引）
+    if (skillId === 'training-templates-index') {
+      chunks.push(TRAINING_INDEX_CONTENT);
+      if (__DEV__) console.log(`[skill:L2] training-templates-index (virtual)`);
+      continue;
+    }
 
     const skill = SKILL_REGISTRY[skillId];
     if (skill) {
@@ -184,6 +182,11 @@ export function buildSystemPromptV2(ctx: SkillLoadContext): SystemPromptResult {
   // 位置判断引导语（L1 末尾，始终注入）
   chunks.push(POSITION_GUIDANCE);
 
+  // 零基础提示（C-LAYER T1：BEGINNER_N0_GUIDANCE）
+  if (ctx.isBeginner) {
+    chunks.push(BEGINNER_N0_GUIDANCE);
+  }
+
   // 拼接
   const systemPrompt = chunks.join(SKILL_SEPARATOR);
 
@@ -192,47 +195,10 @@ export function buildSystemPromptV2(ctx: SkillLoadContext): SystemPromptResult {
     console.log(`[skill] total estimated tokens: ~${estimatedTokens}`);
   }
 
-  // ═══════════════════════════════════════════════════════════
-  // L3: 检索函数（返回后由调用方按需调用）
-  // ═══════════════════════════════════════════════════════════
-  const injectL3 = (l3Ctx: L3RetrievalContext): string => {
-    const parts: string[] = [];
+  // L3 注入已迁移至 chat-service.ts，由 buildStructuredSyndromeContext（症候+技法）
+  // 和 getTrainingContent（训练知识）统一负责，不再由 buildSystemPromptV2 返回。
 
-    // 症候详情（诊断/训练模式都需要）
-    if (l3Ctx.activeSyndromeIds && l3Ctx.activeSyndromeIds.length > 0) {
-      const syndromeDetail = getSyndromeContent(l3Ctx.activeSyndromeIds);
-      if (syndromeDetail) {
-        parts.push(syndromeDetail);
-        if (__DEV__) {
-          console.log(`[skill:L3] syndromes: [${l3Ctx.activeSyndromeIds.join(', ')}]`);
-        }
-      }
-    }
-
-    // 技法详情
-    if (l3Ctx.focusedTechniqueIds && l3Ctx.focusedTechniqueIds.length > 0) {
-      const techniqueDetail = getTechniqueContent(l3Ctx.focusedTechniqueIds);
-      if (techniqueDetail) {
-        parts.push(techniqueDetail);
-        if (__DEV__) {
-          console.log(`[skill:L3] techniques: [${l3Ctx.focusedTechniqueIds.join(', ')}]`);
-        }
-      }
-    } else if (l3Ctx.activeSyndromeIds && l3Ctx.activeSyndromeIds.length > 0 && l2Mode === 'training') {
-      // 训练模式下，如果没有指定技法，则根据症候自动检索对应技法
-      const techniqueDetail = getTechniquesBySyndrome(l3Ctx.activeSyndromeIds);
-      if (techniqueDetail) {
-        parts.push(techniqueDetail);
-        if (__DEV__) {
-          console.log(`[skill:L3] auto-derived techniques from syndromes: [${l3Ctx.activeSyndromeIds.join(', ')}]`);
-        }
-      }
-    }
-
-    return parts.length > 0 ? '\n\n' + parts.join('\n\n---\n\n') : '';
-  };
-
-  return { systemPrompt, l2Mode, injectL3 };
+  return { systemPrompt, l2Mode };
 }
 
 // ─── 向后兼容接口（旧版全量加载，供测试和渐进迁移使用）───────
@@ -290,77 +256,21 @@ function shouldLoadSkillLegacy(
 }
 
 // ─── 编排辅助函数 ─────────────────────────────────────────────
-
-/**
- * 动态切换态度档位（无需重建整个 prompt）。
- * 用于运行时 attitude 变化时仅替换态度 skill。
- *
- * @returns 新的 system prompt（仅当态度变化时），否则 null
- */
-export function rebuildForAttitudeSwitch(
-  sessionId: string,
-  newAttitude: AttitudeLevel,
-): string | null {
-  const session = getSession(sessionId);
-  if (!session) return null;
-
-  if (session.attitude === newAttitude) return null;
-
-  lifecycleSwitchAttitude(session, newAttitude);
-
-  // 重新拼装（轻量，只改了态度 skill）
-  const assembled = assembleContent(session);
-  const chunks: string[] = [];
-
-  for (const s of assembled.l1Skills) chunks.push(s.content);
-
-  const beforeInjections = getInjectionsByPosition(session, 'before-l2');
-  for (const inj of beforeInjections) chunks.push(inj.content);
-
-  for (const s of assembled.l2Skills) chunks.push(s.content);
-
-  const afterInjections = [
-    ...getInjectionsByPosition(session, 'after-l2'),
-    ...getInjectionsByPosition(session, 'end'),
-  ];
-  for (const inj of afterInjections) chunks.push(inj.content);
-
-  chunks.push(POSITION_GUIDANCE);
-
-  const prompt = chunks.join(SKILL_SEPARATOR);
-
-  if (__DEV__) {
-    console.log(`[skill] attitude switched: ${session.attitude}→${newAttitude}`);
-  }
-
-  return prompt;
-}
-
-/**
- * 清空指定会话的注入块（切换教学阶段时调用）。
- */
-export function clearSessionInjections(sessionId: string, source?: 'training-evaluator' | 'gap-analyzer'): void {
-  const session = getSession(sessionId);
-  if (!session) return;
-  clearInjections(session, source as import('./skill-lifecycle').InjectionSource);
-}
-
-/**
- * 注入代码引擎结果到已有会话（不重建 prompt）。
- * 调用方在数据到达时更新注入块，下次 build 时自动生效。
- */
-export function injectEngineResults(
-  sessionId: string,
-  pipelineInput: PipelineInput,
-): void {
-  const session = getSession(sessionId);
-  if (!session) return;
-  runInjectionPipeline(session, pipelineInput);
-}
+// SK-2+SK-3+SK-6: 已移除 3 个零调用方死函数：
+//   - rebuildForAttitudeSwitch（动态切换态度档位）
+//   - clearSessionInjections（清空会话注入块）
+//   - injectEngineResults（注入代码引擎结果）
+// 这三个函数均依赖会话生命周期编排层（skill-lifecycle/context-injector），
+// 但生产路径使用无状态的 buildSystemPromptV2，从未调用它们。
 
 /**
  * 验证当前会话的 system prompt。
  * 可在发送给 LLM 前调用以进行最终验证。
+ *
+ * 三档阈值：
+ *   - TARGET_BUDGET（默认 26000）：软告警，提示优化 prompt 结构
+ *   - MAX_BUDGET * WARNING_RATIO（默认 0.8 = 40000）：预算紧张告警
+ *   - MAX_BUDGET（默认 50000）：硬限制，超过即视为错误
  */
 export function validatePrompt(prompt: string): ValidationResult {
   const errors: string[] = [];
@@ -372,10 +282,14 @@ export function validatePrompt(prompt: string): ValidationResult {
   }
 
   const tokenEstimate = Math.round(prompt.length * TOKEN_ESTIMATE.CHAR_TO_TOKEN_RATIO);
+  const targetBudget = TOKEN_ESTIMATE.TARGET_BUDGET;
   if (tokenEstimate > MAX_TOKEN_BUDGET) {
     errors.push(`Token 估算超限: ~${tokenEstimate}/${MAX_TOKEN_BUDGET}`);
   } else if (tokenEstimate > MAX_TOKEN_BUDGET * TOKEN_ESTIMATE.WARNING_RATIO) {
     warnings.push(`Token 预算紧张: ~${tokenEstimate}/${MAX_TOKEN_BUDGET}`);
+  } else if (tokenEstimate > targetBudget) {
+    // SK-7：超过目标预算但未到紧张阈值，提示优化
+    warnings.push(`Token 超过目标预算: ~${tokenEstimate}/${targetBudget}（建议优化 prompt 结构）`);
   }
 
   // 检查必要段是否存在

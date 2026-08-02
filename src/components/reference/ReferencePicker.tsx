@@ -8,6 +8,7 @@ import {
   ScrollView,
   TextInput,
 } from 'react-native';
+import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { listManuscripts, listChapters } from '@/db/dao/basic-dao';
 import { listAttachedFiles } from '@/db/dao/file-dao';
 import { buildMentionPath } from '@/services/mention-parser';
@@ -43,6 +44,7 @@ export function ReferencePicker({ visible, onClose, onSelect, onSelectMention, m
   const [loadingFiles, setLoadingFiles] = useState(false);
   const debounceTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
   const { colors } = useThemeColors();
+  const insets = useSafeAreaInsets();
   const styles = useMemo(() => getStyles(colors), [colors]);
 
   // 搜索防抖：避免每次按键触发全文扫描
@@ -193,7 +195,7 @@ export function ReferencePicker({ visible, onClose, onSelect, onSelectMention, m
         onPress={onClose}
       >
         <TouchableOpacity accessibilityRole="button"
-          style={styles.bottomSheet}
+          style={[styles.bottomSheet, { paddingBottom: Math.max(spacing.xl, insets.bottom) }]}
           activeOpacity={1}
           onPress={(e) => e.stopPropagation()}
         >

@@ -232,12 +232,12 @@ describe('validateNaturalLanguage', () => {
   // Combined
   it('detects multiple violation types simultaneously', () => {
     const result = validateNaturalLanguage(
-      '你应该修改 P012。' + '\n' + 'A'.repeat(90) + '\n加油！',
+      '你应该修改 P010。' + '\n' + 'A'.repeat(90) + '\n加油！',
       'sensei',
     );
     const types = result.fixes.map((f) => f.type);
     expect(types).toContain('V-02'); // 你应该
-    expect(types).toContain('V-03'); // P012
+    expect(types).toContain('V-03'); // P010
     expect(types).toContain('V-01'); // long para
     expect(types).toContain('V-04'); // 加油 in sensei
   });
@@ -392,7 +392,7 @@ describe('teaching_plan schema (P2-v3 B3)', () => {
     const obj = {
       ...makeValidDiagnosisObj(),
       teaching_plan: {
-        current_teaching_focus_id: 'P019',
+        current_teaching_focus_id: 'P017',
         focus_reason: '角色情绪表达缺少具体行为支撑',
         next_step: '强化角色内心描写',
       },
@@ -400,7 +400,7 @@ describe('teaching_plan schema (P2-v3 B3)', () => {
     const result = validateDiagnosisSchema(obj);
     expect(result.valid).toBe(true);
     expect(result.data!.teaching_plan).toBeDefined();
-    expect(result.data!.teaching_plan!.current_teaching_focus_id).toBe('P019');
+    expect(result.data!.teaching_plan!.current_teaching_focus_id).toBe('P017');
     expect(result.data!.teaching_plan!.focus_reason).toBe('角色情绪表达缺少具体行为支撑');
     expect(result.data!.teaching_plan!.next_step).toBe('强化角色内心描写');
   });
@@ -442,13 +442,13 @@ describe('teaching_plan schema (P2-v3 B3)', () => {
     const obj = {
       ...makeValidDiagnosisObj(),
       teaching_plan: {
-        current_teaching_focus_id: 'P019',
+        current_teaching_focus_id: 'P017',
         // focus_reason 和 next_step 缺失
       },
     };
     const result = validateDiagnosisSchema(obj);
     expect(result.valid).toBe(true);
-    expect(result.data!.teaching_plan!.current_teaching_focus_id).toBe('P019');
+    expect(result.data!.teaching_plan!.current_teaching_focus_id).toBe('P017');
   });
 
   // ---------- validateDiagnosisOutput 对象映射 ----------
@@ -457,14 +457,14 @@ describe('teaching_plan schema (P2-v3 B3)', () => {
     const obj = {
       ...makeValidDiagnosisObj(),
       teaching_plan: {
-        current_teaching_focus_id: 'P019',
+        current_teaching_focus_id: 'P017',
         focus_reason: 'reason',
         next_step: 'step',
       },
     };
     const result = validateDiagnosisOutput('text', obj);
     expect(result.diagnosis).not.toBeNull();
-    expect(result.diagnosis!.current_teaching_focus_id).toBe('P019');
+    expect(result.diagnosis!.current_teaching_focus_id).toBe('P017');
     expect(result.diagnosis!.focus_reason).toBe('reason');
   });
 
@@ -480,7 +480,7 @@ describe('teaching_plan schema (P2-v3 B3)', () => {
     const obj = {
       ...makeValidDiagnosisObj(),
       teaching_plan: {
-        current_teaching_focus_id: 'P019',
+        current_teaching_focus_id: 'P017',
         focus_reason: 'reason',
         next_step: '强化角色内心描写',
       },
@@ -496,7 +496,7 @@ describe('teaching_plan schema (P2-v3 B3)', () => {
       ...makeValidDiagnosisObj(),
       next_focus: '原 next_focus',
       teaching_plan: {
-        current_teaching_focus_id: 'P019',
+        current_teaching_focus_id: 'P017',
         focus_reason: 'reason',
         next_step: 'teaching_plan 的 next_step',
       },
@@ -509,7 +509,7 @@ describe('teaching_plan schema (P2-v3 B3)', () => {
     const obj = {
       ...makeValidDiagnosisObj(),
       teaching_plan: {
-        current_teaching_focus_id: 'P019',
+        current_teaching_focus_id: 'P017',
         focus_reason: 'reason',
         next_step: null,
       },
@@ -536,7 +536,7 @@ describe('teaching_plan schema (P2-v3 B3)', () => {
     const obj = {
       ...makeValidDiagnosisObj(),
       teaching_plan: {
-        current_teaching_focus_id: 'P019',
+        current_teaching_focus_id: 'P017',
         // focus_reason 缺失
         next_step: 'step',
       },
@@ -557,15 +557,15 @@ describe('teaching_plan schema (P2-v3 B3)', () => {
       ...makeValidDiagnosisObj(),
       next_focus: '自然语言 next_focus',
       teaching_plan: {
-        current_teaching_focus_id: 'P019',
-        focus_reason: '为什么选 P019',
+        current_teaching_focus_id: 'P017',
+        focus_reason: '为什么选 P017',
         next_step: 'teaching_plan next_step',
       },
     };
     const result = validateDiagnosisOutput('text', obj);
     expect(result.diagnosis!.next_focus).toBe('自然语言 next_focus');
-    expect(result.diagnosis!.current_teaching_focus_id).toBe('P019');
-    expect(result.diagnosis!.focus_reason).toBe('为什么选 P019');
+    expect(result.diagnosis!.current_teaching_focus_id).toBe('P017');
+    expect(result.diagnosis!.focus_reason).toBe('为什么选 P017');
   });
 });
 

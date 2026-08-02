@@ -26,5 +26,27 @@ jest.mock('expo-sqlite', () => ({
   }),
 }));
 
+jest.mock('react-native-safe-area-context', () => ({
+  SafeAreaProvider: ({ children }: { children: any }) => children,
+  SafeAreaView: ({ children, style }: { children: any; style?: any }) => {
+    const React = require('react');
+    const { View } = require('react-native');
+    return React.createElement(View, { style }, children);
+  },
+  useSafeAreaInsets: () => ({
+    top: 0,
+    bottom: 0,
+    left: 0,
+    right: 0,
+  }),
+  useSafeAreaFrame: () => ({
+    x: 0,
+    y: 0,
+    width: 390,
+    height: 844,
+  }),
+  SafeAreaConsumer: ({ children }: { children: any }) => children({ top: 0, bottom: 0, left: 0, right: 0 }),
+}));
+
 // 全局设置 console.warn 为静默（可选）
 // global.console.warn = jest.fn();

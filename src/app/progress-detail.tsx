@@ -176,7 +176,7 @@ const styles = StyleSheet.create({
     marginBottom: spacing.base,
   },
   reportButton: {
-    backgroundColor: colors.indigo,
+    backgroundColor: colors.brand,
     paddingVertical: spacing.md3,
     borderRadius: radius.lg,
     alignItems: 'center',

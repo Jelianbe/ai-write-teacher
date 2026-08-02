@@ -3,6 +3,7 @@ import { useState, useEffect, useMemo } from 'react';
 import { getAttachedFile, deleteAttachedFile, updateAttachedFile } from '@/db/dao/file-dao';
 import { useBookStore } from '@/store/book-store';
 import { spacing, radius, typography, useThemeColors, type ThemeColors } from '@/config/theme';
+import { sheetButtonStyles } from '@/components/shared/styles';
 import { Skeleton } from '@/components/shared/Skeleton';
 import type { AttachedFile, FileRole } from '@/types/db';
 
@@ -168,6 +169,7 @@ export function FileViewerModal({ visible, fileId, bookId, onClose }: FileViewer
 }
 
 function getStyles(colors: ThemeColors) {
+  const sheetBtns = sheetButtonStyles(colors);
   return StyleSheet.create({
   container: {
     flex: 1,
@@ -250,13 +252,7 @@ function getStyles(colors: ThemeColors) {
     borderTopWidth: 1,
     borderTopColor: colors.divider,
   },
-  actionBtn: {
-    flex: 1,
-    paddingVertical: 14,
-    backgroundColor: colors.bgTint,
-    borderRadius: radius.xl,
-    alignItems: 'center',
-  },
+  actionBtn: sheetBtns.secondaryBtn,
   actionBtnText: {
     fontSize: typography.base.fontSize,
     color: colors.textSecondary,
