@@ -127,6 +127,7 @@ dev-docs/
 screen*.png
 ui.xml
 editor-b64.txt
+screenshots/
 
 # 临时base64编码文件
 *-b64.txt
