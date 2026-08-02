@@ -13,7 +13,8 @@ const SEVERITY_LABELS: Record<Severity, string> = {
 };
 
 const PROFICIENCY_LABELS: Record<ProficiencyLevel, string> = {
-  beginner: '初级写手',
+  beginner: '零基础',
+  elementary: '初级写手',
   intermediate: '中级写手',
   advanced: '高级写手',
 };

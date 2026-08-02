@@ -1,6 +1,6 @@
 export type Severity = 'L1' | 'L2' | 'L3';
 export type Trend = 'improving' | 'worsening' | 'stable' | 'unknown';
-export type ProficiencyLevel = 'beginner' | 'intermediate' | 'advanced';
+export type ProficiencyLevel = 'beginner' | 'elementary' | 'intermediate' | 'advanced';
 export type CognitiveStyle = 'analytical' | 'intuitive' | 'mixed';
 export type TeachingState = 'identified' | 'in_progress' | 'consolidating' | 'mastered';
 
@@ -30,7 +30,7 @@ export interface ProfileTextResult {
 }
 
 export interface OnboardingData {
-  proficiency: 'beginner' | 'intermediate' | 'advanced';
+  proficiency: 'beginner' | 'elementary' | 'intermediate' | 'advanced';
   focusAreas: string[];
   cognitiveStyle: 'analytical' | 'intuitive' | 'mixed';
   writingGoal: string;

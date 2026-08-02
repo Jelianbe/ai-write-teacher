@@ -2,7 +2,7 @@
  * OnboardingQuestionnaire 组件测试 — Phase C
  *
  * 验证：
- * 1. 4 步骤导航逻辑
+ * 1. 3 步骤导航逻辑
  * 2. 每步 canProceed 逻辑
  * 3. 多选 toggle
  * 4. 跳过/完成回调
@@ -40,15 +40,15 @@ describe('OnboardingQuestionnaire 组件', () => {
     });
 
     it('最后一步显示"开始写作之旅"按钮', () => {
-      const TOTAL_STEPS = 4;
+      const TOTAL_STEPS = 3;
       const step = TOTAL_STEPS - 1;
       const isLastStep = step === TOTAL_STEPS - 1;
       expect(isLastStep).toBe(true);
     });
 
     it('非最后一步显示"下一题"按钮', () => {
-      const TOTAL_STEPS = 4;
-      const step = 2;
+      const TOTAL_STEPS = 3;
+      const step = 1;
       const isLastStep = step === TOTAL_STEPS - 1;
       expect(isLastStep).toBe(false);
     });
@@ -68,7 +68,6 @@ describe('OnboardingQuestionnaire 组件', () => {
     });
 
     it('Q2: focusAreas 可多选也可不选 → 始终可继续', () => {
-      // Q2 的 canProceed 始终返回 true
       const canProceed = true;
       expect(canProceed).toBe(true);
     });
@@ -82,18 +81,6 @@ describe('OnboardingQuestionnaire 组件', () => {
     it('Q3: cognitiveStyle 已选 → 可以继续', () => {
       const cognitiveStyle = 'intuitive';
       const canProceed = cognitiveStyle !== null;
-      expect(canProceed).toBe(true);
-    });
-
-    it('Q4: writingGoal 为 null → 不能继续', () => {
-      const writingGoal = null;
-      const canProceed = writingGoal !== null;
-      expect(canProceed).toBe(false);
-    });
-
-    it('Q4: writingGoal 已选 → 可以继续', () => {
-      const writingGoal = '提升文笔表达';
-      const canProceed = writingGoal !== null;
       expect(canProceed).toBe(true);
     });
   });
@@ -127,16 +114,14 @@ describe('OnboardingQuestionnaire 组件', () => {
     it('所有必选项已填 → 触发 onComplete', () => {
       const proficiency = 'intermediate';
       const cognitiveStyle = 'analytical';
-      const writingGoal = '讲好完整故事';
-      const canComplete = !!proficiency && !!cognitiveStyle && !!writingGoal;
+      const canComplete = !!proficiency && !!cognitiveStyle;
       expect(canComplete).toBe(true);
     });
 
     it('有必选项未填 → onComplete 不触发', () => {
       const proficiency = 'intermediate';
       const cognitiveStyle = null;
-      const writingGoal = '讲好完整故事';
-      const canComplete = !!proficiency && !!cognitiveStyle && !!writingGoal;
+      const canComplete = !!proficiency && !!cognitiveStyle;
       expect(canComplete).toBe(false);
     });
 
@@ -145,7 +130,7 @@ describe('OnboardingQuestionnaire 组件', () => {
         proficiency: 'beginner' as const,
         focusAreas: ['人物塑造'],
         cognitiveStyle: 'intuitive' as const,
-        writingGoal: '提升文笔表达',
+        writingGoal: '',
         completedAt: Math.floor(Date.now() / 1000),
       };
       expect(data.completedAt).toBeGreaterThan(0);
@@ -161,14 +146,14 @@ describe('OnboardingQuestionnaire 组件', () => {
   });
 
   describe('进度指示器', () => {
-    it('TOTAL_STEPS=4', () => {
-      const TOTAL_STEPS = 4;
-      expect(TOTAL_STEPS).toBe(4);
+    it('TOTAL_STEPS=3', () => {
+      const TOTAL_STEPS = 3;
+      expect(TOTAL_STEPS).toBe(3);
     });
 
     it('当前步骤圆点为 active 样式', () => {
-      const step = 2;
-      const dots = [0, 1, 2, 3];
+      const step = 1;
+      const dots = [0, 1, 2];
       dots.forEach((i) => {
         const isActive = i === step;
         const isCompleted = i < step;
@@ -179,7 +164,7 @@ describe('OnboardingQuestionnaire 组件', () => {
 
     it('所有步骤都能正确标识状态', () => {
       const step = 0;
-      const TOTAL = 4;
+      const TOTAL = 3;
       const states: string[] = [];
       for (let i = 0; i < TOTAL; i++) {
         if (i === step) states.push('active');
@@ -189,24 +174,18 @@ describe('OnboardingQuestionnaire 组件', () => {
       expect(states[0]).toBe('active');
       expect(states[1]).toBe('pending');
       expect(states[2]).toBe('pending');
-      expect(states[3]).toBe('pending');
     });
   });
 
-  describe('Q1-Q4 选项', () => {
-    it('Q1 有 3 个选项', () => {
-      const options = ['beginner', 'intermediate', 'advanced'];
-      expect(options).toHaveLength(3);
+  describe('Q1-Q3 选项', () => {
+    it('Q1 有 4 个水平档位', () => {
+      const options = ['beginner', 'elementary', 'intermediate', 'advanced'];
+      expect(options).toHaveLength(4);
     });
 
     it('Q3 有 3 个学习风格', () => {
       const styles = ['intuitive', 'analytical', 'mixed'];
       expect(styles).toHaveLength(3);
-    });
-
-    it('Q4 有 4 个目标选项', () => {
-      const goals = ['提升文笔表达', '讲好完整故事', '构建独特世界观', '塑造立体角色'];
-      expect(goals).toHaveLength(4);
     });
   });
 });

@@ -32,6 +32,9 @@ describe('mapProficiencyToBeginnerLevel', () => {
   it('beginner → N0_ENGAGE', () => {
     expect(mapProficiencyToBeginnerLevel('beginner')).toBe('N0_ENGAGE');
   });
+  it('elementary → N1_ELEMENTS', () => {
+    expect(mapProficiencyToBeginnerLevel('elementary')).toBe('N1_ELEMENTS');
+  });
   it('intermediate → N2_SCENE', () => {
     expect(mapProficiencyToBeginnerLevel('intermediate')).toBe('N2_SCENE');
   });
@@ -52,6 +55,12 @@ describe('submitOnboarding', () => {
     const data: OnboardingData = { ...baseData, proficiency: 'intermediate' };
     await submitOnboarding('s-2', data);
     expect(mockUpdateBeginnerLevel).toHaveBeenCalledWith('s-2', 'N2_SCENE');
+  });
+
+  it('elementary 用户：映射 N1_ELEMENTS', async () => {
+    const data: OnboardingData = { ...baseData, proficiency: 'elementary' };
+    await submitOnboarding('s-2b', data);
+    expect(mockUpdateBeginnerLevel).toHaveBeenCalledWith('s-2b', 'N1_ELEMENTS');
   });
 
   it('advanced 用户：映射 N3_DIAGNOSE', async () => {

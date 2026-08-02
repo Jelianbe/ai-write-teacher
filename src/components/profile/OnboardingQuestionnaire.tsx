@@ -20,12 +20,29 @@ interface OnboardingQuestionnaireProps {
 
 const { width: SCREEN_WIDTH } = Dimensions.get('window');
 
-const TOTAL_STEPS = 4;
+const TOTAL_STEPS = 3;
 
-const Q1_OPTIONS: Array<{ value: OnboardingData['proficiency']; label: string }> = [
-  { value: 'beginner', label: '刚开始写作' },
-  { value: 'intermediate', label: '写过一些短篇' },
-  { value: 'advanced', label: '有长篇创作经验' },
+const Q1_OPTIONS: Array<{ value: OnboardingData['proficiency']; sample: string; hint: string }> = [
+  {
+    value: 'beginner',
+    sample: '今天天气很好。我去了公园。公园里有很多人在跑步。我坐在椅子上看了一会儿。',
+    hint: '简单陈述句，能写但干巴巴',
+  },
+  {
+    value: 'elementary',
+    sample: '他推开门走进教室。老师在讲台上讲课。他找了个位置坐下来。',
+    hint: '有主语和动作，但缺少细节',
+  },
+  {
+    value: 'intermediate',
+    sample: '雨下得很大，她站在公交站台等车。远处一辆公交车驶来，溅起一片水花。她上了车找了个靠窗的位置。',
+    hint: '能搭建场景，但句子之间缺因果',
+  },
+  {
+    value: 'advanced',
+    sample: '深夜的办公室只剩李明一个人。他盯着屏幕，揉了揉发酸的眼睛，叹了口气又打开一罐咖啡。窗外的灯火通明，但他无暇顾及。',
+    hint: '有场景有细节，基本通顺',
+  },
 ];
 
 const Q2_OPTIONS = ['人物塑造', '情节设计', '文笔修辞', '世界观构建'];
@@ -34,13 +51,6 @@ const Q3_OPTIONS: Array<{ value: OnboardingData['cognitiveStyle']; label: string
   { value: 'intuitive', label: '快速迭代，多练少讲' },
   { value: 'analytical', label: '深度讲解，先理解再练' },
   { value: 'mixed', label: '边练边讲' },
-];
-
-const Q4_OPTIONS = [
-  '提升文笔表达',
-  '讲好完整故事',
-  '构建独特世界观',
-  '塑造立体角色',
 ];
 
 export function OnboardingQuestionnaire({
@@ -54,7 +64,6 @@ export function OnboardingQuestionnaire({
   const [proficiency, setProficiency] = useState<OnboardingData['proficiency'] | null>(null);
   const [focusAreas, setFocusAreas] = useState<string[]>([]);
   const [cognitiveStyle, setCognitiveStyle] = useState<OnboardingData['cognitiveStyle'] | null>(null);
-  const [writingGoal, setWritingGoal] = useState<string | null>(null);
   const scrollViewRef = useRef<ScrollView>(null);
 
   const goToStep = useCallback((index: number) => {
@@ -75,16 +84,16 @@ export function OnboardingQuestionnaire({
   }, [step, goToStep]);
 
   const handleComplete = useCallback(() => {
-    if (proficiency && cognitiveStyle && writingGoal) {
+    if (proficiency && cognitiveStyle) {
       onComplete({
         proficiency,
         focusAreas,
         cognitiveStyle,
-        writingGoal,
+        writingGoal: '',
         completedAt: Math.floor(Date.now() / 1000),
       });
     }
-  }, [proficiency, focusAreas, cognitiveStyle, writingGoal, onComplete]);
+  }, [proficiency, focusAreas, cognitiveStyle, onComplete]);
 
   const toggleFocusArea = useCallback((area: string) => {
     setFocusAreas((prev) =>
@@ -97,11 +106,9 @@ export function OnboardingQuestionnaire({
       case 0:
         return proficiency !== null;
       case 1:
-        return true; // focusAreas 可多选也可不选
+        return true;
       case 2:
         return cognitiveStyle !== null;
-      case 3:
-        return writingGoal !== null;
       default:
         return false;
     }
@@ -148,15 +155,15 @@ export function OnboardingQuestionnaire({
           >
             {/* Q1 */}
             <View style={styles.page}>
-              <Text style={styles.questionTitle}>Q1. 你的写作经验如何？</Text>
-              <Text style={styles.questionSubtitle}>选择最符合你当前情况的选项</Text>
-              <View style={styles.optionsList}>
+              <Text style={styles.questionTitle}>Q1. 下面哪段文字最接近你的写作水平？</Text>
+              <Text style={styles.questionSubtitle}>选一个最接近的就行</Text>
+              <ScrollView style={styles.q1ScrollList} contentContainerStyle={styles.optionsList}>
                 {Q1_OPTIONS.map((opt) => {
                   const selected = proficiency === opt.value;
                   return (
                     <TouchableOpacity accessibilityRole="button"
                       key={opt.value}
-                      style={[styles.radioCard, selected && styles.radioCardActive]}
+                      style={[styles.sampleCard, selected && styles.sampleCardActive]}
                       onPress={() => setProficiency(opt.value)}
                       activeOpacity={0.7}
                       hitSlop={{ top: 4, bottom: 4, left: 2, right: 2 }}
@@ -164,13 +171,16 @@ export function OnboardingQuestionnaire({
                       <View style={[styles.radioCircle, selected && styles.radioCircleActive]}>
                         {selected && <View style={styles.radioCircleInner} />}
                       </View>
-                      <Text style={[styles.radioLabel, selected && styles.radioLabelActive]}>
-                        {opt.label}
-                      </Text>
+                      <View style={styles.sampleContent}>
+                        <Text style={[styles.sampleText, selected && styles.sampleTextActive]}>
+                          {opt.sample}
+                        </Text>
+                        <Text style={styles.sampleHint}>{opt.hint}</Text>
+                      </View>
                     </TouchableOpacity>
                   );
                 })}
-              </View>
+              </ScrollView>
             </View>
 
             {/* Q2 */}
@@ -220,33 +230,6 @@ export function OnboardingQuestionnaire({
                       </View>
                       <Text style={[styles.radioLabel, selected && styles.radioLabelActive]}>
                         {opt.label}
-                      </Text>
-                    </TouchableOpacity>
-                  );
-                })}
-              </View>
-            </View>
-
-            {/* Q4 */}
-            <View style={styles.page}>
-              <Text style={styles.questionTitle}>Q4. 你当前的写作目标？</Text>
-              <Text style={styles.questionSubtitle}>选择你最想达成的目标</Text>
-              <View style={styles.optionsList}>
-                {Q4_OPTIONS.map((opt) => {
-                  const selected = writingGoal === opt;
-                  return (
-                    <TouchableOpacity accessibilityRole="button"
-                      key={opt}
-                      style={[styles.radioCard, selected && styles.radioCardActive]}
-                      onPress={() => setWritingGoal(opt)}
-                      activeOpacity={0.7}
-                      hitSlop={{ top: 4, bottom: 4, left: 2, right: 2 }}
-                    >
-                      <View style={[styles.radioCircle, selected && styles.radioCircleActive]}>
-                        {selected && <View style={styles.radioCircleInner} />}
-                      </View>
-                      <Text style={[styles.radioLabel, selected && styles.radioLabelActive]}>
-                        {opt}
                       </Text>
                     </TouchableOpacity>
                   );
@@ -373,6 +356,39 @@ function getStyles(colors: ThemeColors) {
   },
   optionsList: {
     gap: spacing.md,
+  },
+  q1ScrollList: {
+    flex: 1,
+  },
+  sampleCard: {
+    flexDirection: 'row',
+    alignItems: 'flex-start',
+    padding: spacing.lg,
+    backgroundColor: colors.bgSubtle,
+    borderRadius: radius.lg,
+    borderWidth: 2,
+    borderColor: 'transparent',
+    gap: spacing.md,
+  },
+  sampleCardActive: {
+    borderColor: colors.brand,
+    backgroundColor: colors.brandSoft,
+  },
+  sampleContent: {
+    flex: 1,
+  },
+  sampleText: {
+    fontSize: typography.sm.fontSize,
+    lineHeight: 20,
+    color: colors.textSecondary,
+  },
+  sampleTextActive: {
+    color: colors.textPrimary,
+  },
+  sampleHint: {
+    fontSize: typography.xs.fontSize,
+    color: colors.textMuted,
+    marginTop: spacing.xs,
   },
   radioCard: {
     flexDirection: 'row',

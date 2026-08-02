@@ -8,7 +8,7 @@ import { OnboardingQuestionnaire } from '@/components/profile/OnboardingQuestion
 import { SaveToFileSheet } from '@/components/modals/SaveToFileSheet';
 import type { RefType } from '@/types/db';
 import type { SessionWithPhase } from '@/db/dao/basic-dao';
-import { updateOnboardingData } from '@/db/dao/student-model-dao';
+import { submitOnboarding } from '@/services/onboarding-flow';
 import type { StudentProfileView } from '@/types/display';
 import type { SyndromeTracked } from '@/services/syndrome-tracker.service';
 
@@ -144,12 +144,12 @@ export function ChatModals({
           if (!currentSessionId) {
             return;
           }
-          await updateOnboardingData(currentSessionId, data);
+          await submitOnboarding(currentSessionId, data);
           onCloseOnboarding();
         }}
         onSkip={() => {
           if (currentSessionId) {
-            void updateOnboardingData(currentSessionId, {
+            void submitOnboarding(currentSessionId, {
               proficiency: 'beginner',
               focusAreas: [],
               cognitiveStyle: 'mixed',

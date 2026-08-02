@@ -18,12 +18,12 @@ import type { BeginnerLevel } from '../types/db';
 /**
  * proficiency → beginner_level 映射。
  *
- * 用户二次确认的映射规则（C-LAYER §2.2）：
  * - beginner     → N0_ENGAGE（零基础三句话开始）
+ * - elementary   → N1_ELEMENTS（能写句子但缺要素，进句子练习）
  * - intermediate → N2_SCENE（跳过 N0-N1，进场景练习）
  * - advanced     → N3_DIAGNOSE（跳过 N0-N2，直接诊断）
  *
- * N1_ELEMENTS / N4_INDEPENDENT 由 AI 按训练完成度推进，不由问卷直接设置。
+ * N4_INDEPENDENT 由 AI 按训练完成度推进，不由问卷直接设置。
  */
 export function mapProficiencyToBeginnerLevel(
   p: ProficiencyLevel,
@@ -31,6 +31,8 @@ export function mapProficiencyToBeginnerLevel(
   switch (p) {
     case 'beginner':
       return 'N0_ENGAGE';
+    case 'elementary':
+      return 'N1_ELEMENTS';
     case 'intermediate':
       return 'N2_SCENE';
     case 'advanced':
