@@ -158,19 +158,9 @@ describe('V2 skill 注册验证', () => {
     expect(SKILL_REGISTRY['coaching-actions-v2'].meta.group).toBe('coaching');
   });
 
-  it('v2 skill 的 estimatedTokens 应小于对应 v1 版本（验证 token 优化）', () => {
-    // training-loop/text-surgery/training-evaluation/coaching-actions：v2 知识型定义应比 v1 脚本型更小
-    const comparisons = [
-      ['training-loop', 'training-loop-v2'],
-      ['training-evaluation', 'training-evaluation-v2'],
-      ['text-surgery', 'text-surgery-v2'],
-      ['coaching-actions', 'coaching-actions-v2'],
-    ] as const;
-    for (const [v1, v2] of comparisons) {
-      const v1Tokens = SKILL_REGISTRY[v1].meta.estimatedTokens;
-      const v2Tokens = SKILL_REGISTRY[v2].meta.estimatedTokens;
-      expect(v2Tokens).toBeLessThan(v1Tokens);
-    }
+  it('v2 skill 的 estimatedTokens 应在合理范围内（v1 已删除，仅验证 v2 体积）', () => {
+    // v1 训练 skill 已在 BEGINNER-PATH-ENHANCEMENT 批次 1.2 中删除
+    // 此处仅验证 v2 skill 的 token 体积在合理范围内
 
     // training-templates 特殊：v2 采用 index+L3 拆分——L2 只加载索引（~1500 tokens），
     // 19 条症候完整知识（核心本质/教学要点/常见误区/严重度/素材库）作为 L3 检索源按焦点注入。
@@ -178,5 +168,11 @@ describe('V2 skill 注册验证', () => {
     const v2TrainingTokens = SKILL_REGISTRY['training-templates-v2'].meta.estimatedTokens;
     expect(v2TrainingTokens).toBeLessThanOrEqual(2000); // index 版（~1500）
     expect(v2TrainingTokens).toBeLessThan(5000); // 远小于全量版（原 8550）
+
+    // 其他 v2 skill 应有合理的 token 估算（非零正数）
+    expect(SKILL_REGISTRY['training-loop-v2'].meta.estimatedTokens).toBeGreaterThan(0);
+    expect(SKILL_REGISTRY['training-evaluation-v2'].meta.estimatedTokens).toBeGreaterThan(0);
+    expect(SKILL_REGISTRY['text-surgery-v2'].meta.estimatedTokens).toBeGreaterThan(0);
+    expect(SKILL_REGISTRY['coaching-actions-v2'].meta.estimatedTokens).toBeGreaterThan(0);
   });
 });

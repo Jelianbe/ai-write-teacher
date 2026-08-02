@@ -32,7 +32,7 @@ describe('Skill 装载验证', () => {
       const prompt = buildSystemPrompt('P2_PRACTICE_LOOP', attitude);
       expect(prompt).toMatch(/# SKILL: 症候诊断/i);
       expect(prompt).toMatch(/# SKILL: 认知反馈/i);
-      expect(prompt).toMatch(/# SKILL: 教学动作库/i);
+      expect(prompt).toMatch(/# SKILL: 教学方法目录/i);
       expect(prompt).not.toMatch(/# SKILL: 进阶阶段指引/i);
     }
   });

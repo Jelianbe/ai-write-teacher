@@ -45,13 +45,9 @@ import { meta as validationRulesMeta, content as validationRulesContent } from '
 import { meta as attitudeDoubaoMeta, content as attitudeDoubaoContent } from './attitude-doubao';
 import { meta as attitudeYueshengMeta, content as attitudeYueshengContent } from './attitude-yuesheng';
 import { meta as attitudeSenseiMeta, content as attitudeSenseiContent } from './attitude-sensei';
-import { meta as trainingTemplatesMeta, content as trainingTemplatesContent } from './training-templates';
-import { meta as trainingLoopMeta, content as trainingLoopContent } from './training-loop';
-import { meta as trainingEvaluationMeta, content as trainingEvaluationContent } from './training-evaluation';
 import { meta as beginnerPathMeta, content as beginnerPathContent } from './beginner-path';
 import { meta as diagnosisConfirmationMeta, content as diagnosisConfirmationContent } from './diagnosis-confirmation';
 import { meta as syndromeDiagnosisMeta, content as syndromeDiagnosisContent } from './syndrome-diagnosis';
-import { meta as coachingActionsMeta, content as coachingActionsContent } from './coaching-actions';
 import { meta as advancedPhasesMeta, content as advancedPhasesContent } from './advanced-phases';
 import { meta as techniqueLibraryMeta, content as techniqueLibraryContent } from './technique-library';
 import { meta as gapDetectorMeta, content as gapDetectorContent } from './gap-detector';
@@ -59,7 +55,6 @@ import { meta as feedbackCognitionMeta, content as feedbackCognitionContent } fr
 import { meta as teachingModesMeta, content as teachingModesContent } from './teaching-modes';
 import { meta as demonstrationMeta, content as demonstrationContent } from './demonstration';
 import { meta as comparisonMeta, content as comparisonContent } from './comparison';
-import { meta as textSurgeryMeta, content as textSurgeryContent } from './text-surgery';
 import { meta as coachingRhythmMeta, content as coachingRhythmContent } from './coaching-rhythm';
 import { meta as narrativeDesignMeta, content as narrativeDesignContent } from './narrative-design';
 import { meta as plotDesignMeta, content as plotDesignContent } from './plot-design';
@@ -91,21 +86,16 @@ export const SKILL_REGISTRY: Record<string, Skill> = {
   'attitude-doubao': { meta: attitudeDoubaoMeta, content: attitudeDoubaoContent },
   'attitude-yuesheng': { meta: attitudeYueshengMeta, content: attitudeYueshengContent },
   'attitude-sensei': { meta: attitudeSenseiMeta, content: attitudeSenseiContent },
-  'training-templates': { meta: trainingTemplatesMeta, content: trainingTemplatesContent },
-  'training-loop': { meta: trainingLoopMeta, content: trainingLoopContent },
-  'training-evaluation': { meta: trainingEvaluationMeta, content: trainingEvaluationContent },
   'beginner-path': { meta: beginnerPathMeta, content: beginnerPathContent },
   'diagnosis-confirmation': { meta: diagnosisConfirmationMeta, content: diagnosisConfirmationContent },
   'feedback-cognition': { meta: feedbackCognitionMeta, content: feedbackCognitionContent },
   'syndrome-diagnosis': { meta: syndromeDiagnosisMeta, content: syndromeDiagnosisContent },
-  'coaching-actions': { meta: coachingActionsMeta, content: coachingActionsContent },
   'advanced-phases': { meta: advancedPhasesMeta, content: advancedPhasesContent },
   'technique-library': { meta: techniqueLibraryMeta, content: techniqueLibraryContent },
   'teaching-modes': { meta: teachingModesMeta, content: teachingModesContent },
   'gap-detector': { meta: gapDetectorMeta, content: gapDetectorContent },
   'demonstration': { meta: demonstrationMeta, content: demonstrationContent },
   'comparison': { meta: comparisonMeta, content: comparisonContent },
-  'text-surgery': { meta: textSurgeryMeta, content: textSurgeryContent },
   'coaching-rhythm': { meta: coachingRhythmMeta, content: coachingRhythmContent },
   'narrative-design': { meta: narrativeDesignMeta, content: narrativeDesignContent },
   'plot-design': { meta: plotDesignMeta, content: plotDesignContent },
