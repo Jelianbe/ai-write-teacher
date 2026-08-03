@@ -34,7 +34,7 @@
 
 ```bash
 # 克隆仓库
-git clone https://github.com/YueSheng/yuesheng-android.git
+git clone https://github.com/Jelianbe/ai-write-teacher.git
 cd yuesheng-android
 
 # 安装依赖
