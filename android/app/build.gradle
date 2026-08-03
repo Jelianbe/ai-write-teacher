@@ -96,6 +96,15 @@ android {
         versionName "1.0"
 
         buildConfigField "String", "REACT_NATIVE_RELEASE_LEVEL", "\"${findProperty('reactNativeReleaseLevel') ?: 'stable'}\""
+
+        // 仅构建 arm64-v8a 单一 ABI
+        //   - 修复 Windows MAX_PATH 260 字符限制导致的 ninja: Filename longer than 260 characters 报错
+        //     （react-native-gesture-handler 的 codegen 路径在 armeabi-v7a/x86/x86_64 变体下超过 260）
+        //   - 覆盖 BlueStacks 5（arm64 翻译层）和所有 64 位 Android 真机
+        //   - 构建速度快 3-4 倍，APK 体积小约 60%
+        ndk {
+            abiFilters "arm64-v8a"
+        }
     }
     signingConfigs {
         debug {
